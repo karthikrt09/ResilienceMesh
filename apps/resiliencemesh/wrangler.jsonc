@@ -1,0 +1,10 @@
+// Cloudflare Workers static-assets config for the resiliencemesh site (ADR-007).
+// The Worker serves this folder as-is: no script, no build step. Its _headers file
+// applies. Set the Worker's "Root directory" to apps/resiliencemesh in Cloudflare.
+{
+  "name": "resiliencemesh-demo",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "."
+  }
+}

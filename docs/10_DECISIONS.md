@@ -62,6 +62,11 @@ Requirements:
 Decision (recommended): Cloudflare Pages, one project per site (`*.pages.dev`), with a `_headers` file per site. Netlify, which uses the same `_headers` format, is the equivalent fallback. Use GitHub Pages only if neither is possible, because it cannot set per-file headers such as the sandbox-worker CSP.
 CORS/runtime considerations: three origins exercise the spec's "second origin" interoperability check for real. Cloudflare also hosts the optional publisher-funded proxy (ADR-008) in the same account.
 
+Update (2026-12-04): the owner created the projects as **Cloudflare Workers** with Git builds (Workers & Pages → Create), not as Pages projects. Each site folder now has:
+- `wrangler.jsonc`: an assets-only Worker named `<app>-demo`, with no script, serving the folder as-is (`assets.directory: "."`);
+- `.assetsignore`: keeps `wrangler.jsonc`, `.assetsignore` and `tests/` off the site.
+Workers static assets apply the same `_headers` file. `wrangler deploy --dry-run` confirms that `.well-known/` is published. Per Worker, in Cloudflare: Settings → Build → Root directory `apps/<app>`, Deploy command `npx wrangler deploy`, and branch control set to the branch that holds the sites.
+
 ## ADR-008: Inference (LLM router) and the "no mandatory LLM" rule
 Status: Option A accepted for Phase 1 (2026-12-04; owner instruction "Use browser://mock as the default Phase 1 router"). Option B (paid proxy) still needs an owner decision.
 Conflict: `CLAUDE.md` excludes "mandatory LLM dependence". The spec (§4, §6) and the official README require a runnable agent network with a router, plus a UI to configure the LLM and keys. The specification wins (authority order).

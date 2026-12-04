@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ResilienceMesh — wildfire help, coordinated by agent websites (demo)</title>
+  <meta name="description" content="ResilienceMesh coordinates California wildfire help by asking independent agent websites such as FireScan, with your consent. Synthetic fixture data; not an official warning service.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="site.js"></script>
+  <script type="module" src="js/rm-ui.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <p class="brand">ResilienceMesh</p>
+    <p class="tagline">Wildfire help for California, coordinated across independent agent websites — with your consent at every step.</p>
+  </header>
+  <aside class="safety-banner" role="note" aria-label="Safety notice">
+    <strong>Demonstration only.</strong> ResilienceMesh uses synthetic fixture data and is not an official emergency-warning service.
+    Follow official emergency alerts and local authorities. <strong>Call 911</strong> if you are in immediate danger.
+  </aside>
+  <main id="main">
+    <h1>Check wildfire risk for a place</h1>
+    <p>ResilienceMesh does not hold wildfire data. Its coordinator asks <strong>FireScan</strong>, a separate agent website, and only after you approve the contact on a consent card in the assistant below.
+      The answer is exactly one of <code>RISK_SIGNAL_PRESENT</code>, <code>NO_IDENTIFIED_RISK</code> or <code>UNKNOWN</code>; <code>UNKNOWN</code> never means safe.</p>
+
+    <div class="layout-two">
+      <section aria-labelledby="ask-heading">
+        <h2 id="ask-heading">Ask</h2>
+        <form id="ask-form" class="check-form">
+          <label for="place-select">Demo place (fictional)</label>
+          <select id="place-select" name="place"></select>
+          <label for="question">Your question (optional)</label>
+          <input id="question" name="question" type="text" maxlength="90" autocomplete="off" placeholder="Is there a wildfire risk near me?">
+          <button type="submit" id="ask-button">Ask FireScan through the assistant</button>
+        </form>
+        <h2 id="result-heading">Result</h2>
+        <div id="rm-result" class="result" tabindex="-1" aria-live="polite" aria-labelledby="result-heading" hidden></div>
+      </section>
+
+      <section aria-labelledby="activity-heading">
+        <h2 id="activity-heading">Agent activity</h2>
+        <div class="activity">
+          <p id="activity-empty" class="note">No activity yet. Each step the coordinator takes, each consent you give, and what FireScan returns appears here.</p>
+          <ol id="activity-list" aria-live="polite"></ol>
+        </div>
+        <h2 id="guidance-heading">Official guidance</h2>
+        <ul>
+          <li><strong>In immediate danger, call 911</strong> and follow instructions from local authorities.</li>
+          <li><a href="https://www.caloes.ca.gov/" rel="noopener">California Governor's Office of Emergency Services (Cal OES)</a></li>
+          <li><a href="https://www.fire.ca.gov/" rel="noopener">CAL FIRE</a></li>
+          <li><a href="https://www.ready.gov/wildfires" rel="noopener">Ready.gov — Wildfires</a></li>
+        </ul>
+      </section>
+    </div>
+
+    <section aria-labelledby="how-heading">
+      <h2 id="how-heading">How the agent websites work together</h2>
+      <ol class="flow">
+        <li>Your request goes to ResilienceMesh's coordinator, which runs in your browser.</li>
+        <li>Before anything is sent to FireScan, the runtime shows a consent card naming FireScan, its address and your request. Nothing reaches FireScan until you choose Allow.</li>
+        <li>On Allow, your browser reads FireScan's public files (agent-manifest.json and its network), loads FireScan's action bridge, and runs FireScan's own assistant here.</li>
+        <li>FireScan's assistant calls FireScan's shared read action <code>check_location_risk</code>. Its structured result — status, sources, update times, mode and freshness — is shown above, unchanged.</li>
+        <li>If you decline, or FireScan cannot be reached, the result is <code>UNKNOWN</code>.</li>
+      </ol>
+    </section>
+
+    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">ResilienceMesh assistant</h2>
+      <p>Ask about a demo place's wildfire risk, or use the form above. The assistant asks FireScan only with your consent.</p>
+      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). ResilienceMesh has no actions that change anything.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the official guidance above.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <p>ResilienceMesh is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). Places are fictional and no personal data is collected. Not affiliated with CAL FIRE, Cal OES or any agency.</p>
+  </footer>
+</body>
+</html>

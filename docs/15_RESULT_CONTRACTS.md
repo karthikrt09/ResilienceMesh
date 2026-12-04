@@ -1,3 +1,5 @@
+> **Phase 1 note (ADR-014):** the implemented contract is `contracts/fire-risk-result.schema.json` (FireRiskResult/v1). Optional fields are omitted, never `null`, because the runtime's schema subset has no null type. ResilienceMesh adds its own UNKNOWN reasons when FireScan gives no usable result: `CONSENT_DECLINED`, `SOURCE_UNAVAILABLE`, `MALFORMED_RESPONSE`, `NOT_CONSULTED` and `ASSISTANT_ERROR` (ADR-013).
+
 # Result Contracts: FireRiskResult and ShelterResult
 
 Phase 0 concepts. In Phase 1 these become JSON Schemas under `contracts/`. Each owning site's bridge read returns these shapes, which satisfies spec §2.1: "Structured outputs SHOULD also declare schemas". The shapes preserve source semantics: the site never rewrites an official status into a stronger claim.

@@ -1,0 +1,85 @@
+// ResilienceMesh's page object. The page's form and the assistant's actions
+// (site-actions.js) call these methods. No DOM access here, so Node tests import it.
+import { DEFAULT_QUESTION, DEMO_PLACES, FIRESCAN } from "./config.js";
+
+/**
+ * Official resources shown with every answer. ResilienceMesh is not an emergency service.
+ */
+export const OFFICIAL_GUIDANCE = {
+  emergency: "If you are in immediate danger, call 911 and follow instructions from local authorities.",
+  notice: "ResilienceMesh is a demonstration, not an official emergency-warning service. Results in this phase come from synthetic fixture data.",
+  resources: [
+    { name: "California Governor's Office of Emergency Services (Cal OES)", url: "https://www.caloes.ca.gov/" },
+    { name: "CAL FIRE", url: "https://www.fire.ca.gov/" },
+    { name: "Ready.gov — Wildfires", url: "https://www.ready.gov/wildfires" },
+  ],
+  // Partner agent websites ResilienceMesh may ask, with the visitor's consent.
+  partners: [
+    { name: FIRESCAN.label, url: new URL("./", FIRESCAN.networkUrl).href, offers: "Wildfire evacuation risk signals for demo places, with sources and freshness." },
+  ],
+};
+
+/**
+ * The question the page sends, kept under the consent card's 140 visible characters.
+ */
+export const MAX_REQUEST_CHARS = 140;
+
+export class ResilienceMeshPage {
+  constructor() {
+    this.selected = null;
+  }
+
+  /**
+   * Choose a demonstration place by id.
+   *
+   * :param locationId: A DEMO_PLACES id.
+   * :return: {ok: true, place} or {ok: false, reason}.
+   */
+  selectPlace(locationId) {
+    const place = DEMO_PLACES.find((candidate) => candidate.locationId === locationId);
+    if (!place) return { ok: false, reason: "Unknown demo location." };
+    this.selected = place;
+    return { ok: true, place: { ...place } };
+  }
+
+  /**
+   * Build the message the page sends to the assistant for a place and question.
+   *
+   * :param question: The visitor's question (defaults to the standard one).
+   * :return: The message text, at most MAX_REQUEST_CHARS characters.
+   */
+  composeRequest(question) {
+    const place = this.selected || DEMO_PLACES[0];
+    const asked = String(question || DEFAULT_QUESTION).trim().replace(/\s+/g, " ") || DEFAULT_QUESTION;
+    const suffix = ` Location: ${place.name} (${place.locationId}).`;
+    const room = MAX_REQUEST_CHARS - suffix.length;
+    const trimmed = asked.length > room ? `${asked.slice(0, room - 1)}…` : asked;
+    return `${trimmed}${suffix}`;
+  }
+
+  /**
+   * Read the selected place and the demonstration places.
+   *
+   * :return: Plain JSON data.
+   */
+  getSelectedLocation() {
+    return {
+      selected: this.selected ? { ...this.selected } : null,
+      places: DEMO_PLACES.map((place) => ({ ...place })),
+      note: "Fictional demonstration places. No real location or personal data is collected.",
+    };
+  }
+
+  /**
+   * Read the official guidance shown with every answer.
+   *
+   * :return: The guidance.
+   */
+  getOfficialGuidance() {
+    return JSON.parse(JSON.stringify(OFFICIAL_GUIDANCE));
+  }
+}
+
+export class App {
+  static page = new ResilienceMeshPage();
+}

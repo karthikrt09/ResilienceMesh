@@ -63,7 +63,7 @@ Decision (recommended): Cloudflare Pages, one project per site (`*.pages.dev`), 
 CORS/runtime considerations: three origins exercise the spec's "second origin" interoperability check for real. Cloudflare also hosts the optional publisher-funded proxy (ADR-008) in the same account.
 
 ## ADR-008: Inference (LLM router) and the "no mandatory LLM" rule
-Status: Proposed. **Owner decision required on the paid option.**
+Status: Option A accepted for Phase 1 (2026-12-04; owner instruction "Use browser://mock as the default Phase 1 router"). Option B (paid proxy) still needs an owner decision.
 Conflict: `CLAUDE.md` excludes "mandatory LLM dependence". The spec (§4, §6) and the official README require a runnable agent network with a router, plus a UI to configure the LLM and keys. The specification wins (authority order).
 Evidence: the reference runtime ships a keyless deterministic `browser://mock` router. We verified it in Chromium: a caller site with `llm_router: {base_url: "browser://mock", mock: true, byok_router: "https://api.otari.ai/api/v1"}` showed the consent card, loaded the partner's network and bridge cross-origin, and returned the partner's real bridge-read data, with no key and no external request. `build_network.mjs --check` accepts that manifest. With a key, the same page upgrades to the real `byok_router`.
 Limitation: the mock calls **every** tool available to an agent once, in order, with the user's text as `request`, and answers with raw tool output. So in mock mode:
@@ -79,6 +79,13 @@ Phase 1 spike to settle A:
 - verify that the outcome is still labelled and correct in mock mode;
 - verify that the conditional skip is shown in LLM mode.
 
+Phase 1 spike result (2026-12-04): option A works for ResilienceMesh -> FireScan.
+- The coordinator lists FireScan's network URL first in its `tools`, so the mock calls FireScan first, with the visitor's text as `request`.
+- FireScan's `check_location_risk` resolves a demo id or name from free text. The mock's verbatim request therefore gives a deterministic, correct result. ResilienceMesh's form composes "<question> Location: <name> (<id>)." (at most 140 characters, the consent card's visible length).
+- The mock then also calls `safety_guide` and the read-only `website_*` tools. They are harmless, because Phase 1 has no write tools.
+- The page's result panel never reads model text. It shows FireScan's structured receipt (ADR-013), so the status, sources and times are correct in mock and LLM mode alike.
+- The conditional ShelterFind skip is untested until Phase 2/3.
+
 ## ADR-009: Cross-site data transport (bridge actions)
 Status: Accepted (2026-12-04)
 Finding: in the reference runtime, a peer network running in the caller's browser can reach the peer's live data only through actions the peer shares in `bridge/bridge-actions.js` (a hidden iframe on the peer's origin, with origin-checked messaging). Spec §1.2 and §3.2 call cross-site action transport an extension that is not required for MVP conformance. It is still the official example mechanism, and it is consistent with spec §3.4 ("origin-validated browser messaging").
@@ -87,6 +94,11 @@ Decision:
 - ShelterFind shares read-only `find_open_shelters` and `get_shelter_details`.
 - ShelterFind shares one write, `hold_demo_space`: `effect: "irreversible"`, `confirmsInWindow: true`, `callerOrigins` = the exact ResilienceMesh origin (never `"*"`). It opens ShelterFind's own window, which shows the simulated-hold review.
 Reads that expose only public published information may use `"*"`, so any agent site can reuse them. That decision is recorded per action in Phase 1 and Phase 3.
+
+Phase 1 (2026-12-04): FireScan shares exactly two reads with `callerOrigins: ["*"]`:
+- `check_location_risk`, which returns a FireRiskResult and is validated by `outputSchema` on both sides of the bridge;
+- `list_demo_locations`.
+Both expose only synthetic public fixture data. The separate incident-context read was folded into `check_location_risk` (`context.nearbyIncidents`), which keeps the mock-mode tool list short. An e2e test proves that an unrelated site on another origin (127.0.0.1:8082) can call FireScan. ResilienceMesh publishes a bridge page (the build requires it) but shares no actions.
 MCP is not used, because a static site cannot host an MCP server, and a hosted MCP facade conflicts with "no complicated backend".
 
 ## ADR-010: Effects and human approval
@@ -95,7 +107,11 @@ Finding: the patched reference runtime runs `effect: "write"` actions without a 
 Decision: no action in any of our sites uses `effect: "write"`. Every state change is `irreversible` (runtime dialog), or a bridge write confirmed in the owner's window. A unit test enforces this. ResilienceMesh's Action Review shows destination origin, action, arguments, simulation label and request ID before the runtime dispatches.
 
 ## ADR-011: Repository layout
-Status: Proposed (2026-12-04)
+Status: Accepted for Phase 1 (2026-12-04), as built. Differences from the proposal:
+- `tests/` at the root holds the unit and conformance tests for both sites. `tests/support/site-kit.mjs` adapts the official `agentified.test.mjs` checks.
+- `apps/*/tests/` holds only the official helpers (ScriptedModel and the DOM stubs), copied unchanged by `tools/sync.mjs`.
+- The vendored skill is in `tools/agentify-website/` (see its `UPSTREAM.md`).
+- Local hosts: ResilienceMesh is `127.0.0.1:8080`, FireScan is `localhost:8081`, and the e2e-only third-party caller is `127.0.0.1:8082`. A different port is a different origin, so no third loopback name is needed.
 Decision:
 ```text
 apps/
@@ -116,3 +132,20 @@ docs/  prompts/
 ## ADR-012: Live data sources
 Status: Pending (validation blocked)
 Decision so far: there are no approved live integrations. Candidates and what remains to verify are in `docs/07_DATA_SOURCES_AND_EXTERNAL_RESOURCES.md`. Phase 0 could not reach the official hosts from this environment (proxy/DNS block), so endpoints, fields, terms and CORS are unverified. Fixture mode is unaffected.
+
+## ADR-013: ResilienceMesh shows FireScan's structured result, observed from page code
+Status: Accepted (2026-12-04)
+Problem: the coordinator's chat answer is model text. With the mock it is raw JSON, and with a real model it could misstate a status. The page must show FireScan's status, sources and freshness exactly, and must show UNKNOWN when FireScan did not answer.
+Decision: `apps/resiliencemesh/js/rm-ui.js` attaches a pure `RiskObserver` (`js/risk-observer.js`) to public engine surfaces, without changing the runtime:
+- it listens to `engine.trace` events (`run`, `consent`, `remote_fetch`, `remote_call`, `composition_limit`);
+- it wraps `engine.onConsent`, after site.js has installed its focus-handling wrapper;
+- it wraps `engine.actions.execute`, which returns the receipt of FireScan's bridge read. The runtime has already validated that receipt against `outputSchema`, and the observer validates it again against the contract.
+The result panel then shows:
+- FireScan's FireRiskResult, unchanged; or
+- ResilienceMesh-level UNKNOWN with `CONSENT_DECLINED`, `SOURCE_UNAVAILABLE`, `MALFORMED_RESPONSE`, `NOT_CONSULTED` or `ASSISTANT_ERROR`.
+The Agent activity panel lists the observed steps: the request, the consent, the fetch of FireScan's public files, FireScan's agent run and the action result. It shows evidence, not model reasoning.
+Trade-off: wrapping `engine.actions.execute` relies on a runtime method that the spec does not define. It is pinned by ADR-001 and covered by e2e tests, and it would need review if the runtime is upgraded.
+
+## ADR-014: FireRiskResult has no null values
+Status: Accepted (2026-12-04)
+The runtime's schema subset has no `null` type and no `oneOf`, and it rejects unexpected keys. So optional fields (`recordId`, `url`, `updatedAt`, `attribution`, `note`, location fields) are **omitted** when unknown, never set to null. `contracts/fire-risk-result.schema.json` is the source of truth. `tools/sync.mjs` copies it into each site as an ES module, and a test checks that the copies match. This supersedes the `| null` notation in `docs/15_RESULT_CONTRACTS.md`.

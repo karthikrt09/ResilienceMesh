@@ -1,0 +1,97 @@
+{
+  "title": "firescan.FireRiskResult/v1",
+  "description": "Result of FireScan's check_location_risk. Uses only the JSON Schema subset the official browser runtime validates (no null type, no oneOf); optional fields are omitted instead of null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "status", "mode", "query", "location", "signals", "context", "unknownReasons", "sources", "scenarioTime", "disclaimer", "generatedAt"],
+  "properties": {
+    "schema": { "type": "string", "enum": ["firescan.FireRiskResult/v1"] },
+    "status": { "type": "string", "enum": ["RISK_SIGNAL_PRESENT", "NO_IDENTIFIED_RISK", "UNKNOWN"] },
+    "mode": { "type": "string", "enum": ["fixture", "live", "cached"] },
+    "query": { "type": "string", "maxLength": 200 },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resolved"],
+      "properties": {
+        "resolved": { "type": "boolean" },
+        "locationId": { "type": "string", "maxLength": 80 },
+        "label": { "type": "string", "maxLength": 200 },
+        "county": { "type": "string", "maxLength": 80 },
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
+    },
+    "signals": {
+      "type": "array",
+      "maxItems": 20,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["type", "officialLabel", "zoneId", "sourceName"],
+        "properties": {
+          "type": { "type": "string", "enum": ["EVACUATION_ORDER", "EVACUATION_WARNING", "SHELTER_IN_PLACE", "OTHER_OFFICIAL"] },
+          "officialLabel": { "type": "string", "maxLength": 120 },
+          "zoneId": { "type": "string", "maxLength": 80 },
+          "zoneName": { "type": "string", "maxLength": 200 },
+          "county": { "type": "string", "maxLength": 80 },
+          "sourceName": { "type": "string", "maxLength": 200 }
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nearbyIncidents", "note"],
+      "properties": {
+        "nearbyIncidents": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["incidentId", "name", "distanceKm", "sourceName"],
+            "properties": {
+              "incidentId": { "type": "string", "maxLength": 80 },
+              "name": { "type": "string", "maxLength": 200 },
+              "distanceKm": { "type": "number", "minimum": 0 },
+              "acres": { "type": "number", "minimum": 0 },
+              "containmentPct": { "type": "number", "minimum": 0, "maximum": 100 },
+              "sourceName": { "type": "string", "maxLength": 200 }
+            }
+          }
+        },
+        "note": { "type": "string", "maxLength": 300 }
+      }
+    },
+    "unknownReasons": {
+      "type": "array",
+      "maxItems": 10,
+      "items": { "type": "string", "enum": ["LOCATION_UNRESOLVED", "LOCATION_AMBIGUOUS", "OUT_OF_COVERAGE", "SOURCE_STALE", "SOURCE_UNAVAILABLE", "MALFORMED_RESPONSE", "UNRECOGNIZED_STATUS"] }
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind", "retrievedAt", "mode", "freshness"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 200 },
+          "kind": { "type": "string", "enum": ["evacuation_zones", "incidents"] },
+          "recordId": { "type": "string", "maxLength": 120 },
+          "url": { "type": "string", "maxLength": 500 },
+          "updatedAt": { "type": "string", "maxLength": 40 },
+          "retrievedAt": { "type": "string", "maxLength": 40 },
+          "mode": { "type": "string", "enum": ["fixture", "live", "cached"] },
+          "freshness": { "type": "string", "enum": ["fresh", "stale", "unknown"] },
+          "attribution": { "type": "string", "maxLength": 300 },
+          "note": { "type": "string", "maxLength": 300 }
+        }
+      }
+    },
+    "scenarioTime": { "type": "string", "maxLength": 40 },
+    "disclaimer": { "type": "string", "maxLength": 400 },
+    "generatedAt": { "type": "string", "maxLength": 40 }
+  }
+}

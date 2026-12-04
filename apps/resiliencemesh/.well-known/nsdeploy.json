@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "resiliencemesh",
+      "front_man": "resiliencemesh_coordinator",
+      "aliases": [
+        "resiliencemesh",
+        "resiliencemesh_coordinator"
+      ],
+      "url": "resiliencemesh"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -14,12 +14,12 @@ Actions:
 
 | Action | Effect | Shared via bridge | Returns |
 |---|---|---|---|
-| `check_location_risk` | read | yes | `FireRiskResult` |
-| `find_nearby_incidents` | read | yes | incident context list |
-| `get_incident_details` | read | yes | one incident with `SourceRef` |
-| `get_firescan_state` | read | no (page only) | page facts |
+| `check_location_risk` | read | yes, `callerOrigins: ["*"]` | `FireRiskResult` (validated by `outputSchema`) |
+| `list_demo_locations` | read | yes, `callerOrigins: ["*"]` | the demo places and fixture mode |
 
-`check_evacuation_status` is folded into `check_location_risk`, because its signals are the evacuation zones.
+As built in Phase 1: `check_evacuation_status` and the incident reads (`find_nearby_incidents`, `get_incident_details`) are folded into `check_location_risk`, which returns the incident context in `context.nearbyIncidents`. `get_firescan_state` was dropped, because the page holds no other state. A short tool list keeps mock-mode runs focused (ADR-008, ADR-009).
+
+ResilienceMesh's own actions (Phase 1, both local-only reads): `get_selected_location` and `get_official_guidance`. ResilienceMesh shares no bridge actions.
 
 ## ShelterFind
 

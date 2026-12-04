@@ -1,0 +1,83 @@
+{
+  "brand": "ResilienceMesh Coordinator",
+  "networks": [
+    {
+      "name": "resiliencemesh",
+      "front_man": "resiliencemesh_coordinator",
+      "hocon": "./resiliencemesh.network.json",
+      "description": "Coordinates California wildfire help for demo places: asks the FireScan agent website for an evacuation risk signal with sources and freshness, with the visitor's consent. Synthetic fixture data.",
+      "tags": [
+        "agentified-website",
+        "wildfire",
+        "california",
+        "coordinator",
+        "demo-fixture-data"
+      ],
+      "sample_queries": [
+        "Is there a wildfire risk near Cedar Hollow?",
+        "Check Laurel Flats for a wildfire evacuation risk signal.",
+        "What is the wildfire status for Granite Gap?",
+        "What should I do if I am in immediate danger?",
+        "Can you book a shelter bed for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "ResilienceMesh calls only FireScan, after the visitor approves each contact on the runtime's consent card. FireScan's origin is local-development only; it changes to FireScan's https origin before hosting."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "resiliencemesh",
+    "front_man": "resiliencemesh_coordinator",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1e3a8a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "resiliencemesh",
+        "front_man": "resiliencemesh_coordinator",
+        "aliases": [
+          "resiliencemesh",
+          "resiliencemesh_coordinator"
+        ],
+        "url": "resiliencemesh"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_selected_location",
+      "get_official_guidance"
+    ]
+  }
+}

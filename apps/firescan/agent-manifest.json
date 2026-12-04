@@ -1,0 +1,80 @@
+{
+  "brand": "FireScan Assistant",
+  "networks": [
+    {
+      "name": "firescan",
+      "front_man": "firescan_assistant",
+      "hocon": "./firescan.network.json",
+      "description": "Check a demo California location for an authoritative wildfire evacuation risk signal, with sources and freshness. Synthetic fixture data.",
+      "tags": [
+        "agentified-website",
+        "wildfire",
+        "california",
+        "demo-fixture-data"
+      ],
+      "sample_queries": [
+        "Is there a wildfire risk near Cedar Hollow?",
+        "Check demo-laurel-flats for an evacuation risk signal.",
+        "What is the wildfire status for Granite Gap?",
+        "Which demo locations can you check?",
+        "Can you reserve a shelter bed for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "FireScan calls no other site. Other agent sites may call its network; it shares read-only actions through its bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "firescan",
+    "front_man": "firescan_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#9a3412"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "firescan",
+        "front_man": "firescan_assistant",
+        "aliases": [
+          "firescan",
+          "firescan_assistant"
+        ],
+        "url": "firescan"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_location_risk",
+      "list_demo_locations"
+    ]
+  }
+}

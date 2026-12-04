@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Neighbourhood Notes — test caller for FireScan</title>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Neighbourhood Notes (test-only caller)</h1>
+    <p>An unrelated agent website used by the e2e suite to show that FireScan's shared capability works for any compatible caller, not only ResilienceMesh.</p>
+    <section id="assistant" aria-labelledby="assistant-heading">
+      <h2 id="assistant-heading">Assistant</h2>
+      <p id="assistant-status" role="status">Connecting the assistant…</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

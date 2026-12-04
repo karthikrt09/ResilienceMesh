@@ -2,7 +2,7 @@
 
 ## Current phase
 
-Phase 0 complete (2026-12-04), with live data validation carried forward as blocker B1. Phase 1 has not started.
+Phase 1 is complete (2026-12-04): ResilienceMesh -> FireScan, fixture mode and the `browser://mock` default router, all tests passing. **Stopped before Phase 2**, as instructed. Not deployed: the sites run on localhost only.
 
 ## Completed
 
@@ -34,29 +34,59 @@ Known issues/blockers:
 
 Next best action: start Phase 1 with the prompt below.
 
-## Next action (exact prompt for Phase 1)
+
+### 2026-12-04: Phase 1 (ResilienceMesh -> FireScan)
+Completed:
+- **FireScan** (`apps/firescan`, `http://localhost:8081/`), a standalone human page:
+  - checks 4 fictional demo places for exactly `RISK_SIGNAL_PRESENT`, `NO_IDENTIFIED_RISK` or `UNKNOWN`;
+  - UNKNOWN reasons: `OUT_OF_COVERAGE`, `SOURCE_STALE`, `LOCATION_UNRESOLVED`, `LOCATION_AMBIGUOUS`, `UNRECOGNIZED_STATUS`;
+  - shows the source, source update time, retrieval time, FIXTURE mode and freshness for every result;
+  - has its own assistant, chat and AI settings;
+  - publishes the `firescan` network and every public artifact;
+  - shares the reads `check_location_risk` and `list_demo_locations` through its bridge with `"*"`.
+- **ResilienceMesh** (`apps/resiliencemesh`, `http://127.0.0.1:8080/`), a standalone page:
+  - a place form, a result panel, an Agent activity panel, official guidance, and its own assistant, chat and AI settings;
+  - its coordinator network (`resiliencemesh_coordinator` + `safety_guide`) names FireScan by network URL, with `link_labels` and `allowed_peers`;
+  - the runtime shows a consent card before contacting FireScan; on Allow it fetches FireScan's public files and runs FireScan's front agent in the visitor's browser on the mock router;
+  - FireScan's structured result is shown unchanged; a decline, an unreachable FireScan or a malformed result shows UNKNOWN (ADR-013).
+- **Tooling:**
+  - official skill vendored, pinned and unchanged (`tools/agentify-website/UPSTREAM.md`);
+  - `tools/sync.mjs` (runtime, contract and official test-helper copies, with `--check`);
+  - `tools/build.mjs` (the official build for both sites, with `--check`);
+  - `tools/lint.mjs`.
+- **Contract:** `contracts/fire-risk-result.schema.json` (ADR-014).
+- **Tests:**
+  - `tests/` (conformance, FireScan and ResilienceMesh unit/integration);
+  - `e2e/phase1.test.mjs`, 11 Chromium tests, including a third-party caller site on 127.0.0.1:8082 that reuses FireScan.
+
+Tests run (`npm test`, 2026-12-04):
+- `npm run lint`: OK.
+- `npm run build -- --check` (official `build_network.mjs --check` for both sites): OK, no warnings.
+- `npm run test:unit`: 48 pass, 0 fail. This covers the template checks, the risk engine, the contract, the bridge outputSchema, consent-before-contact in the real runner, the observer, and conformance including spec negatives.
+- `npm run test:e2e`: 11 pass, 0 fail. This covers both standalone sites, all three statuses via ResilienceMesh, zero FireScan requests before Allow, Decline sends nothing, FireScan offline gives UNKNOWN, third-party reuse, `check_partner.mjs`, and CORS on the public artifacts.
+
+Decisions: ADR-008 option A accepted with the spike result; ADR-009, ADR-011 Phase 1 notes; new ADR-013 and ADR-014.
+
+Known issues and deviations:
+- Local URLs only: before hosting, FireScan's https network URL must replace `http://localhost:8081/firescan` in `apps/resiliencemesh/js/config.js`, the hocon `tools` and `link_labels`, and `allowed_peers`. The build prints this reminder.
+- In mock mode the chat answer is the mock's raw JSON summary. The page's result panel is the readable answer. With a visitor's key, the same network runs on a real model.
+- ResilienceMesh wraps `engine.actions.execute` and `engine.onConsent` from page code (ADR-013); the runtime is unchanged.
+- The e2e third-party caller is test-only. Its `partner_rules` deliberately omits a read action, so the build warns for that fixture only.
+- B1 (live data validation) and B2 (DevPost rules) remain open. They do not affect fixture mode.
+
+Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is blocked by B1; see Next action.
+
+## Next action
+
+Phase 1 is done. Wait for the owner. In the phase plan, Phase 2 is **optional live FireScan sources** (`prompts/02_ADD_LIVE_FIRESCAN.md`), which is still blocked by B1: no live adapter is approved, because the endpoints, terms and CORS of the official hosts were unverifiable in Phase 0. Options for the owner:
+1. Unblock B1 first: validate the CAL FIRE and Cal OES endpoints from an environment that can reach them, then run Phase 2.
+2. Skip optional Phase 2 for now and go to Phase 3 (`prompts/03_BUILD_SHELTERFIND.md`), whose fixture-only path does not depend on B1.
+
+Suggested prompt for option 2:
 
 ```text
-Phase 0 is complete. Read CLAUDE.md, docs/10_DECISIONS.md, docs/12_SPEC_REQUIREMENTS_EXTRACT.md,
-docs/14_PHASE0_REPORT.md and docs/15_RESULT_CONTRACTS.md, then execute
-prompts/01_BUILD_RESILIENCEMESH_FIRESCAN.md with these constraints:
-
-- Approved: ADR-002 (official agentify-website runtime copied unchanged, static vanilla ES-module
-  sites), ADR-003 hub topology, ADR-009 bridge-shared reads, ADR-010 no `effect: "write"`,
-  ADR-011 layout (apps/resiliencemesh, apps/firescan, contracts/, tools/, e2e/).
-- Inference: use ADR-008 option A (default router browser://mock + BYOK with Otari default).
-  Start with a time-boxed spike that proves a mock-friendly coordinator design and the
-  two-origin FireScan call in Chromium; record the result in ADR-008 before building further.
-- Pin the official repo at ffae6f28aeb936b8ed05708c0b88a411736d1f34 in tools/ and verify runtime/
-  byte-equality in a test.
-- FireScan: fixture-only check_location_risk returning FireRiskResult for at least three
-  synthetic demo locations (RISK_SIGNAL_PRESENT, NO_IDENTIFIED_RISK, UNKNOWN), shared via its
-  bridge; a usable human page; its own assistant.
-- ResilienceMesh: location + question UI, coordinator network calling FireScan by network URL
-  after consent, consolidated answer with source/fixture labels, Agent activity panel.
-- Tests: unit tests per site, build_network --check, check_partner, and Playwright two-origin E2E
-  (consent shown before any FireScan request, Decline sends nothing, all three risk branches,
-  FireScan offline -> UNKNOWN never "safe").
-- Do not add ShelterFind, live APIs, maps, a database or a paid proxy. Do not deploy unless I
-  provide a hosting account. Stop when Phase 1 exit criteria pass and update docs 10 and 11.
+Phase 1 is complete. Read CLAUDE.md, docs/10_DECISIONS.md, docs/11_PROGRESS.md and
+docs/15_RESULT_CONTRACTS.md, then execute prompts/03_BUILD_SHELTERFIND.md in fixture mode,
+following the FireScan pattern (bridge-shared reads, own assistant, same test layers).
+Keep browser://mock as the default router. Stop when its exit criteria pass.
 ```

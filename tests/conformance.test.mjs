@@ -1,0 +1,140 @@
+// Repository-level conformance checks for both agent websites (spec: Worldwide Agentic
+// Web MVP Profile 0.3; official skill agentify-website). Static checks only; the browser
+// suites in e2e/ check the same artifacts over HTTP.
+// Run: npm run test:unit
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { access, readFile } from "node:fs/promises";
+import path from "node:path";
+import test from "node:test";
+import { pathToFileURL } from "node:url";
+import { ROOT } from "./support/site-kit.mjs";
+
+const SITES = [
+  { app: "firescan", network: "firescan", front: "firescan_assistant" },
+  { app: "resiliencemesh", network: "resiliencemesh", front: "resiliencemesh_coordinator" },
+];
+const PUBLIC = (network) => [
+  "agent-manifest.json", `${network}.network.json`, "links.json", "agent-mcp.json",
+  ".well-known/nsdeploy.json", ".well-known/nsdeploy-agent.json",
+];
+const runtimeUrl = (rel) => pathToFileURL(path.join(ROOT, "tools/agentify-website/runtime", rel)).href;
+const json = async (rel) => JSON.parse(await readFile(path.join(ROOT, rel), "utf8"));
+
+/**
+ * Run a repository tool and return its exit status and output.
+ *
+ * :param args: Arguments to node.
+ * :return: {status, output}.
+ */
+function run(args) {
+  const result = spawnSync(process.execPath, args, { cwd: ROOT, encoding: "utf8" });
+  return { status: result.status, output: `${result.stdout}${result.stderr}` };
+}
+
+test("runtime copies, contracts and official test helpers match their pinned sources", () => {
+  const result = run(["tools/sync.mjs", "--check"]);
+  assert.equal(result.status, 0, result.output);
+});
+
+test("official build_network --check passes with no warnings for both sites", () => {
+  for (const site of SITES) {
+    const result = run([
+      "tools/agentify-website/scripts/build_network.mjs", `apps/${site.app}/${site.app}.hocon`,
+      "--manifest", `apps/${site.app}/agent-manifest.json`, "--check",
+    ]);
+    assert.equal(result.status, 0, result.output);
+    assert.ok(!/WARNING/.test(result.output), result.output);
+  }
+});
+
+test("lint passes", () => {
+  const result = run(["tools/lint.mjs"]);
+  assert.equal(result.status, 0, result.output);
+});
+
+test("each site publishes the required public artifacts, its page, runtime and bridge", async () => {
+  for (const site of SITES) {
+    for (const rel of [
+      ...PUBLIC(site.network), "index.html", "site.js", "site-actions.js",
+      "runtime/index.js", "runtime/sandbox-worker.js", "bridge/action-bridge.html", "bridge/agent-manifest.json",
+    ]) {
+      await assert.doesNotReject(access(path.join(ROOT, "apps", site.app, rel)), `${site.app}/${rel} is missing`);
+    }
+  }
+});
+
+test("_headers lets other origins read every public artifact and keeps the bridge frameable", async () => {
+  for (const site of SITES) {
+    const headers = await readFile(path.join(ROOT, "apps", site.app, "_headers"), "utf8");
+    for (const rel of PUBLIC(site.network)) {
+      assert.match(headers, new RegExp(`^/${rel.replace(/\./g, "\\.")}\\n\\s+Access-Control-Allow-Origin: \\*`, "m"), `${site.app}: /${rel}`);
+    }
+    assert.ok(!/^\s+X-Frame-Options/m.test(headers) && !/^\s+Content-Security-Policy:.*frame-ancestors/m.test(headers));
+  }
+});
+
+test("manifests: one network each, mock router by default with a BYOK upgrade, closed peer policy", async () => {
+  for (const site of SITES) {
+    const manifest = await json(`apps/${site.app}/agent-manifest.json`);
+    assert.equal(manifest.networks.length, 1);
+    const [entry] = manifest.networks;
+    assert.equal(entry.name, site.network);
+    assert.equal(entry.front_man, site.front);
+    assert.equal(entry.hocon, `./${site.network}.network.json`);
+    assert.deepEqual(manifest.llm_router, { base_url: "browser://mock", mock: true, byok_router: "https://api.otari.ai/api/v1" });
+    assert.equal(manifest.peer_policy.mode, "closed");
+    assert.equal(manifest.actions.bridge, "./bridge/action-bridge.html");
+    assert.equal(manifest.linking.exports[0].url, site.network);
+    assert.equal(manifest.agent_mcp.available, false);
+    assert.ok(!("link_slots" in manifest));
+    const links = await json(`apps/${site.app}/links.json`);
+    assert.deepEqual(links, { version: 1, networks: { [site.network]: {} } });
+  }
+});
+
+test("FireScan calls no other site; ResilienceMesh calls only FireScan", async () => {
+  assert.deepEqual((await json("apps/firescan/agent-manifest.json")).allowed_peers, []);
+  const firescanNetwork = await json("apps/firescan/firescan.network.json");
+  for (const agent of firescanNetwork.tools) assert.ok(!(agent.tools || []).some((ref) => /^https?:/.test(ref)));
+  assert.deepEqual((await json("apps/resiliencemesh/agent-manifest.json")).allowed_peers, ["http://localhost:8081"]);
+});
+
+test("spec negatives: validateNetwork rejects a network whose agent names a missing tool", async () => {
+  const { AgentNetwork, validateNetwork } = await import(runtimeUrl("kernel.js"));
+  const config = await json("apps/resiliencemesh/resiliencemesh.network.json");
+  const broken = structuredClone(config);
+  broken.tools[0].tools = ["no_such_agent"];
+  assert.notDeepEqual(validateNetwork(new AgentNetwork(broken, "resiliencemesh")).errors, []);
+  assert.deepEqual(validateNetwork(new AgentNetwork(config, "resiliencemesh")).errors, []);
+});
+
+test("spec negatives: a closed peer policy refuses an unlisted origin", async () => {
+  const { manifestAllowsPeer } = await import(runtimeUrl("engine.js"));
+  const manifest = await json("apps/resiliencemesh/agent-manifest.json");
+  assert.equal(manifestAllowsPeer("http://localhost:8081/firescan", manifest), true);
+  assert.equal(manifestAllowsPeer("http://localhost:8082/firescan", manifest), false);
+  const firescan = await json("apps/firescan/agent-manifest.json");
+  assert.equal(manifestAllowsPeer("http://127.0.0.1:8080/resiliencemesh", firescan), false);
+});
+
+test("spec negatives: composition cycles and depth over 5 are refused", async () => {
+  const { RemoteRegistry } = await import(runtimeUrl("remote.js"));
+  const registry = new RemoteRegistry();
+  const chain = ["http://127.0.0.1:8080::resiliencemesh", "http://localhost:8081::firescan"];
+  assert.throws(() => registry.checkCycle(chain, "http://localhost:8081", "firescan"), (error) => error.code === "COMPOSITION_CYCLE");
+  const deep = ["a::1", "b::2", "c::3", "d::4", "e::5"];
+  assert.throws(() => registry.checkCycle(deep, "http://f", "6"), (error) => error.code === "COMPOSITION_DEPTH");
+  assert.doesNotThrow(() => registry.checkCycle(chain.slice(0, 1), "http://localhost:8081", "firescan"));
+});
+
+test("safety copy: both pages say demo, not an official warning service, and 911", async () => {
+  for (const site of SITES) {
+    const page = await readFile(path.join(ROOT, "apps", site.app, "index.html"), "utf8");
+    assert.match(page, /Demonstration only/);
+    assert.match(page, /not an official emergency-warning service/);
+    assert.match(page, /Call 911/);
+    assert.match(page, /data-ns-slot="chat"/);
+    assert.match(page, /data-ns-slot="settings"/);
+  }
+});

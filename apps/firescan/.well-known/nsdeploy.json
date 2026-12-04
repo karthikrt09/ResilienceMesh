@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "firescan",
+      "front_man": "firescan_assistant",
+      "aliases": [
+        "firescan",
+        "firescan_assistant"
+      ],
+      "url": "firescan"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -36,3 +36,31 @@ The full core demonstration must run from deterministic local fixtures without r
 ## First instruction to Claude Code
 
 Read `CLAUDE.md`, `README.md`, and every file in `docs/`. Then execute `prompts/00_BOOTSTRAP_SPEC_AND_DATA.md`. Do not begin feature development until Phase 0 is complete.
+
+## Run Phase 1 locally (ResilienceMesh -> FireScan)
+
+Needs Node 22 or later. Playwright (Chromium) is needed only for the e2e tests. There are no runtime dependencies: both sites are static.
+
+```bash
+node tools/agentify-website/scripts/serve_site.mjs apps/firescan --port 8081 --open-as localhost
+```
+
+```bash
+node tools/agentify-website/scripts/serve_site.mjs apps/resiliencemesh --port 8080 --open-as 127.0.0.1
+```
+
+Then open:
+- http://localhost:8081/ for FireScan;
+- http://127.0.0.1:8080/ for ResilienceMesh.
+
+The two sites must run on different origins, as above. Both use the keyless `browser://mock` router by default; add a key under "AI model settings" to use a real model.
+
+Tests:
+
+```bash
+npm test
+```
+
+This runs lint, sync and the official build check, the unit and conformance tests, and the Chromium e2e suite. The e2e suite starts its own servers on ports 8080–8082, so stop any servers you started first.
+
+Layout: `apps/` (one static site per folder), `contracts/` (result schemas), `tools/` (the vendored official skill, plus the sync, build and lint tools), `tests/`, `e2e/`. See `docs/10_DECISIONS.md` (ADR-011) and `docs/11_PROGRESS.md`.

@@ -11,9 +11,12 @@
 
 Exit: conformance and data-source decisions documented; official example runs locally.
 
+Status (2026-12-04): done, except live data-source verification, which was blocked by the network (carried into Phases 2 and 3). See `docs/14_PHASE0_REPORT.md`.
+
 ## Phase 1: ResilienceMesh and FireScan fixture flow, Days 3–6
 
-- Scaffold independently deployable sites.
+- Spike: mock-friendly coordinator plus a two-origin FireScan call (ADR-008).
+- Scaffold independently deployable sites using the official runtime (ADR-002, ADR-011).
 - Build useful normal human interfaces.
 - Add deterministic wildfire fixtures.
 - Add exact required network JSON/runtime.

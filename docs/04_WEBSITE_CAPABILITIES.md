@@ -1,68 +1,64 @@
 # Website Capabilities
 
-Capability names below are conceptual until mapped to the official specification.
+Mapped to the official mechanism in Phase 0. A capability is a **site action** registered with the runtime. Each one has a name, a description, a JSON Schema input and an effect. On the site's own page it becomes a `website_<name>` tool for that site's assistant. When it is shared in `bridge/bridge-actions.js`, it becomes available to that site's network when another agent site loads it. Effects use only `read` or `irreversible` (ADR-010).
 
-## FireScan
+## FireScan (read-only)
 
 Human features:
+- Search a California demo location (fixed synthetic list in the MVP)
+- Display risk status (`RISK_SIGNAL_PRESENT` / `NO_IDENTIFIED_RISK` / `UNKNOWN`)
+- Display official signals and nearby incident context
+- Show source, timestamps and fixture/live mode
 
-- Search a California location
-- Display wildfire/incident context
-- Display evacuation status where authoritative data is available
-- Show source and freshness
+Actions:
 
-Agent capabilities:
+| Action | Effect | Shared via bridge | Returns |
+|---|---|---|---|
+| `check_location_risk` | read | yes | `FireRiskResult` |
+| `find_nearby_incidents` | read | yes | incident context list |
+| `get_incident_details` | read | yes | one incident with `SourceRef` |
+| `get_firescan_state` | read | no (page only) | page facts |
 
-- `check_location_risk`
-- `find_nearby_incidents`
-- `check_evacuation_status`
-- `get_incident_details`
-
-MVP actions are read-only.
+`check_evacuation_status` is folded into `check_location_risk`, because its signals are the evacuation zones.
 
 ## ShelterFind
 
 Human features:
-
 - Search nearby published shelters
-- Show open/closed status as provided by source
-- Show capacity only when supplied and sufficiently fresh
-- Filter pet/accessibility information only when available
+- Show the published status as provided by the source
+- Show capacity only when it is supplied and fresh; otherwise show Unknown
+- Filter on pet and accessibility information only when the source provides it
+- Simulated-holds panel, audit log and reset
 
-Agent capabilities:
+Actions:
 
-- `find_open_shelters`
-- `get_shelter_details`
-- `check_published_capacity`
-- `hold_demo_space`
+| Action | Effect | Shared via bridge | Returns |
+|---|---|---|---|
+| `find_open_shelters` | read | yes | `ShelterResult` |
+| `get_shelter_details` | read | yes | one shelter |
+| `check_published_capacity` | read | yes | capacity block with `asOf` / `state` |
+| `hold_demo_space` | irreversible | yes: write window, `confirmsInWindow`, `callerOrigins` = exact RM origin | `DemoHoldReceipt` |
 
-`hold_demo_space` is synthetic and requires human approval.
+`hold_demo_space` is synthetic, idempotent per `requestId`, and always requires human confirmation in ShelterFind's window.
 
 ## ResilienceMesh
 
 Human features:
-
 - Location/question entry
-- Consolidated risk and shelter answer
-- Source/freshness labels
-- Action Review and audit activity
+- Consolidated risk and shelter answer, with source and freshness labels
+- Action Review (destination origin, action, arguments, simulation label, request ID)
+- Agent activity panel (from the runtime trace: router, contacted origins, consent decisions, calls, errors, receipts)
+- Conformance page (invalid network, cycle, over-budget and denied-origin demonstrations)
 
-Coordinator behavior:
+Coordinator behaviour (network):
+- Call the FireScan network with one short request (< 140 characters, location only)
+- Interpret Risk / No Risk / Unknown without changing the source's meaning; partner failure → Unknown
+- On `RISK_SIGNAL_PRESENT`, call the ShelterFind network
+- Consolidate the results
+- Offer the simulated hold. The hold runs only after Action Review approval and ShelterFind window confirmation.
 
-- Discover/call FireScan
-- Interpret Risk/No Risk/Unknown without altering source meaning
-- Conditionally discover/call ShelterFind
-- Consolidate results
-- Obtain approval
-- Invoke approved simulated action
+Local actions: `get_demo_locations` (read) and `get_session_state` (read). It has no write actions.
 
-## MobilityHub, stretch only
+## MobilityHub (stretch only)
 
-Potential capabilities:
-
-- `find_transport_options`
-- `find_nearest_stop`
-- `get_service_status`
-- `get_route_options`
-
-Do not represent route discovery as emergency dispatch or booking.
+`find_transport_options`, `find_nearest_stop`, `get_service_status`, `get_route_options`. All of these are reads. MobilityHub never represents route discovery as dispatch or booking.

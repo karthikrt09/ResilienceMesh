@@ -4,6 +4,17 @@
 
 Generate tests from the exact specification extract. Validate required public JSON/runtime paths, schemas, startup behavior, browser runtime, and official inter-site mechanism.
 
+## Official tooling (every site, every phase)
+
+- `build_network.mjs <net>.hocon --manifest agent-manifest.json --check`: no errors or warnings.
+- `check_partner.mjs <network URL> [--origin <caller>]` against local and deployed sites.
+- `runtime/` is byte-identical to the pinned official copy.
+- No action uses `effect: "write"` (ADR-010).
+- Consent: no partner request before Allow; Decline sends nothing; a denied origin is refused.
+- Key isolation: partner server logs show no `Authorization` header or key cookie (separate host names).
+- Spec §6 negatives: invalid network, cycle, over-budget, denied origin give visible errors.
+- The official validation script, once it is published.
+
 ## FireScan tests
 
 - Risk fixture

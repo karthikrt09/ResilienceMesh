@@ -57,7 +57,7 @@ The two sites must run on different origins, as above. ResilienceMesh calls Fire
 
 Hosted (Cloudflare Workers, deployed from this repository on every push):
 - FireScan: https://firescan-demo.karthikrt-rt.workers.dev/
-- ResilienceMesh: https://resiliencemesh-demo.karthikrt-rt.workers.dev/ Both use the keyless `browser://mock` router by default; add a key under "AI model settings" to use a real model.
+- ResilienceMesh: https://resiliencemesh.karthikrt-rt.workers.dev/ Both use the keyless `browser://mock` router by default; add a key under "AI model settings" to use a real model.
 
 Tests:
 

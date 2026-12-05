@@ -34,8 +34,9 @@ export const DEMO_PLACES = [
 export const DEFAULT_QUESTION = "Is there a wildfire risk near me?";
 
 /**
- * Real California places, checked with FireScan's live official data. The ids are the ones FireScan
- * publishes in list_live_places; town-centre coordinates stay on FireScan's side.
+ * Featured real California places, checked with FireScan's live official data. The ids are
+ * the ones FireScan publishes in list_live_places. Any other California Census place can be
+ * searched (./place-search.js); boundaries and coordinates stay on FireScan's side.
  */
 export const LIVE_PLACES = [
   ["live-altadena", "Altadena", "Los Angeles"],
@@ -70,4 +71,4 @@ export const LIVE_PLACES = [
   ["live-thousand-oaks", "Thousand Oaks", "Ventura"],
   ["live-three-rivers", "Three Rivers", "Tulare"],
   ["live-yreka", "Yreka", "Siskiyou"],
-].map(([locationId, name, county]) => ({ locationId, name, label: `${name}, ${county} County`, live: true }));
+].map(([locationId, name, county]) => ({ locationId, name, county, label: `${name}, ${county} County`, live: true }));

@@ -322,3 +322,23 @@ test("live: a chat turn prefers the receipt that resolved a place", async () => 
   demo.onReceipt({ base: FIRESCAN.origin, name: FIRESCAN.liveActionName }, { status: "succeeded", result: await liveEngine.checkLiveLocationRisk("Cedar Hollow", { fetch: () => { throw new Error("no network"); } }) });
   assert.equal(demo.outcome().result.mode, "fixture");
 });
+
+test("live: any searched California place composes a request within the limit that FireScan resolves to that place", () => {
+  const all = App.page.listAllRealPlaces();
+  assert.ok(all.length > 1600);
+  for (const { locationId } of all) {
+    assert.equal(App.page.selectPlace(locationId).ok, true, locationId);
+    const text = App.page.composeRequest("Is there a wildfire risk near me right now, and what should I do?");
+    assert.ok(text.length <= 140, `${locationId}: ${text.length}`);
+    assert.equal(liveEngine.resolveLivePlace(text).location?.locationId, locationId);
+  }
+  App.page.selectPlace("demo-cedar-hollow");
+});
+
+test("live: the place search finds one place, or says why not", () => {
+  assert.deepEqual(App.page.findRealPlace("Porterville, Tulare County"), { ok: true, locationId: "live-porterville", label: "Porterville, Tulare County" });
+  assert.equal(App.page.findRealPlace("porterville").locationId, "live-porterville");
+  assert.deepEqual(App.page.findRealPlace("Bayview"), { ok: false, reason: "LOCATION_AMBIGUOUS" });
+  assert.deepEqual(App.page.findRealPlace("Atlantis"), { ok: false, reason: "LOCATION_UNRESOLVED" });
+  assert.equal(App.page.selectPlace("live-nowhere").ok, false);
+});

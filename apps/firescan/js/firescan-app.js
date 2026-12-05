@@ -3,7 +3,7 @@
 // people and agents share one set of rules. No DOM access here: the bridge frame has no
 // page, and Node tests import this module directly.
 import { checkLocationRisk, listDemoLocations, resolveLocation } from "./risk-engine.js";
-import { checkLiveLocationRisk, listLivePlaces } from "./live/live-engine.js";
+import { checkLiveLocationRisk, listAllLivePlaces, listLivePlaces, resolveLivePlace } from "./live/live-engine.js";
 
 /**
  * FireScan's operations and the page's last result.
@@ -56,16 +56,37 @@ export class FireScanPage {
   }
 
   /**
-   * List the real places live mode can check.
+   * List the featured real places, and say how many more a live check knows.
    *
-   * :return: {mode, note, places}.
+   * :return: {mode, note, totalPlaces, places}.
    */
   listLivePlaces() {
+    const totalPlaces = listAllLivePlaces().length;
     return {
       mode: "live",
-      note: "Real California town centres. Live checks read public CAL FIRE, Cal OES and NIFC services at the time of the check; you can also give coordinates as \"lat, lon\". Not an official warning service.",
+      note: `Featured real places. A live check also knows every other California city and census-designated community by name (${totalPlaces} in all, from official Census boundaries), and coordinates as "lat, lon". It reads public CAL FIRE, Cal OES and NIFC services at the time of the check. Not an official warning service.`,
+      totalPlaces,
       places: listLivePlaces().map(({ placeId, name, label, county }) => ({ placeId, name, label, county })),
     };
+  }
+
+  /**
+   * Every real place a live check knows, for the page's search suggestions.
+   *
+   * :return: [{placeId, label}].
+   */
+  listAllLivePlaces() {
+    return listAllLivePlaces();
+  }
+
+  /**
+   * Whether a query names one real place or coordinates (no network).
+   *
+   * :param query: Typed text.
+   * :return: The resolved location, or null.
+   */
+  resolveLivePlace(query) {
+    return resolveLivePlace(query).location || null;
   }
 
   /**

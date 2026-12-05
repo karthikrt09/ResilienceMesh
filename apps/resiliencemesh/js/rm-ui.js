@@ -38,6 +38,27 @@ const liveNote = document.querySelector("#rm-live-note");
 const kpiMode = document.querySelector("#kpi-mode");
 const kpiModeLabel = document.querySelector("#kpi-mode-label");
 const askButton = document.querySelector("#ask-button");
+const search = document.querySelector("#place-search");
+const searchHelp = document.querySelector("#place-search-help");
+
+// Search suggestions: every California Census place (the browser filters as you type).
+const allPlaces = App.page.listAllRealPlaces();
+document.querySelector("#rm-all-places").replaceChildren(...allPlaces.map((place) => Object.assign(document.createElement("option"), { value: place.label })));
+document.querySelector("#rm-place-count").textContent = allPlaces.length.toLocaleString("en-US");
+const searchHelpText = searchHelp.innerHTML;
+
+/**
+ * The place the form will ask about: a searched real place, else the list's choice.
+ *
+ * :return: {locationId} or {error} when search text names no single place.
+ */
+function chosenPlace() {
+  const text = search.value.trim();
+  if (!text) return { locationId: select.value };
+  const found = App.page.findRealPlace(text);
+  if (found.ok) return { locationId: found.locationId };
+  return { error: found.reason === "LOCATION_AMBIGUOUS" ? "Several places match. Pick one from the suggestions, with its county." : "No California city or community matches. Pick one from the suggestions." };
+}
 
 /**
  * The data the selected place uses: "live" for a real place, else "fixture" (ADR-017).
@@ -45,6 +66,7 @@ const askButton = document.querySelector("#ask-button");
  * :return: The mode.
  */
 function currentMode() {
+  if (search.value.trim()) return "live";
   return LIVE_PLACES.some((place) => place.locationId === select.value) ? "live" : "fixture";
 }
 
@@ -63,8 +85,11 @@ function showKpiMode(mode) {
  */
 function showMode() {
   const live = currentMode() === "live";
-  placeMode.textContent = live ? "Live · official data" : "Demo · synthetic";
-  placeMode.className = `place-mode place-mode-${live ? "live" : "fixture"}`;
+  const unmatched = Boolean(chosenPlace().error);
+  placeMode.textContent = unmatched ? "No place matched yet" : live ? "Live · official data" : "Demo · synthetic";
+  placeMode.className = `place-mode place-mode-${unmatched ? "none" : live ? "live" : "fixture"}`;
+  searchHelp.innerHTML = searchHelpText;
+  searchHelp.classList.remove("field-error");
   askButton.textContent = live ? "Check live with FireScan" : "Check with FireScan";
   liveNote.hidden = !live;
   showKpiMode(live ? "live" : "fixture");
@@ -96,7 +121,11 @@ select.replaceChildren(
   group("Real places · live official data", [...LIVE_PLACES].sort((a, b) => a.label.localeCompare(b.label))),
 );
 App.page.selectPlace(select.value);
-select.addEventListener("change", showMode);
+select.addEventListener("change", () => {
+  search.value = "";
+  showMode();
+});
+search.addEventListener("input", showMode);
 showMode();
 
 // Quick actions: one click picks a place and asks, like choosing it and pressing the button.
@@ -113,6 +142,7 @@ for (const [place, kind] of QUICK) {
   chip.textContent = `${place.name} · ${kind}`;
   chip.addEventListener("click", () => {
     select.value = place.locationId;
+    search.value = "";
     showMode();
     form.requestSubmit();
   });
@@ -266,7 +296,14 @@ if (engine) observe(engine);
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  App.page.selectPlace(select.value);
+  const chosen = chosenPlace();
+  if (chosen.error) {
+    searchHelp.textContent = chosen.error;
+    searchHelp.classList.add("field-error");
+    search.focus();
+    return;
+  }
+  App.page.selectPlace(chosen.locationId);
   const text = App.page.composeRequest(question.value);
   const input = document.querySelector("#ns-input");
   const send = document.querySelector("#ns-send");

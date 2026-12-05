@@ -65,6 +65,9 @@ Rules:
 - `NO_IDENTIFIED_RISK` needs: the Cal OES county inventory says the county's evacuation data is in use, both zone sources answered, and neither lists an active zone at the point. Otherwise, with no signal, the result is `UNKNOWN`.
 - Advisory maps to `OTHER_OFFICIAL`; any status other than Order, Warning, Shelter in Place, Advisory or Normal is `UNRECOGNIZED_STATUS`.
 - A query naming no live place or coordinates returns `UNKNOWN` (`LOCATION_UNRESOLVED`) without any request; a point outside California returns `OUT_OF_COVERAGE` without any request.
+- Places (ADR-018): any California Census place (every city and census-designated community) by name, "name, county", label or `live-…` id, plus a few featured towns without a Census boundary, and coordinates. A shared name resolves to its one incorporated city, else `LOCATION_AMBIGUOUS` until the county is given. A request naming a `demo-…` id is never a live place.
+- Area checked: a Census place's official boundary, read live from the California Department of Technology layer and simplified to about 200 m; coordinates and featured towns without a boundary are checked at their point. If the boundary cannot be read, the result is `UNKNOWN` and no zone service is queried. Any active zone touching the boundary is a signal; the boundary source's note says a zone may cover only part of the place. Coverage needs every county the area touches to be in use.
+- Sources: two zone sources, the county inventory, the place boundary (`kind: "place_boundaries"`, only for a boundary check) and the incident feed. `location.label` says which area was checked: "(real place, official city boundary)", "(… community boundary)" or "(… town centre)".
 
 ## `ShelterResult` (owned by ShelterFind; `find_open_shelters`)
 

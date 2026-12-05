@@ -55,7 +55,7 @@ export class ActionDefinitions {
   static checkLiveLocationRisk(policy) {
     return {
       name: "check_live_location_risk",
-      description: "Check one REAL California place against live official sources (CAL FIRE and Cal OES evacuation zones, the Cal OES county coverage inventory, NIFC wildfire incidents), read at the moment of the call. Pass a live place id or name from website_list_live_places, or coordinates as \"lat, lon\". Returns the same FireRiskResult as check_location_risk, with mode \"live\": status RISK_SIGNAL_PRESENT, NO_IDENTIFIED_RISK or UNKNOWN, the official zone status in the source's own words, each record's update time and freshness, and sources with attribution. A query naming no live place returns UNKNOWN (LOCATION_UNRESOLVED) without contacting any service. Changes nothing. UNKNOWN never means safe; a stale signal is still reported, marked stale.",
+      description: "Check one REAL California place against live official sources (CAL FIRE and Cal OES evacuation zones, the Cal OES county coverage inventory, NIFC wildfire incidents), read at the moment of the call. Pass any California city or census-designated community by name (add its county, e.g. \"Paradise, Butte County\", when the name is shared), a live place id, or coordinates as \"lat, lon\". A named place is checked against its official Census boundary, read live, so a zone anywhere in the place counts. Returns the same FireRiskResult as check_location_risk, with mode \"live\": status RISK_SIGNAL_PRESENT, NO_IDENTIFIED_RISK or UNKNOWN, the official zone status in the source's own words, each record's update time and freshness, and sources with attribution. A query naming no live place returns UNKNOWN (LOCATION_UNRESOLVED) without contacting any service. Changes nothing. UNKNOWN never means safe; a stale signal is still reported, marked stale.",
       effect: "read",
       timeoutMs: 30000,
       ...policy,
@@ -68,7 +68,7 @@ export class ActionDefinitions {
             type: "string",
             minLength: 1,
             maxLength: 200,
-            description: "A live place id such as live-paradise, a place name such as Paradise, or coordinates such as 34.448, -119.243.",
+            description: "A California city or community name such as Paradise or Porterville, a live place id such as live-paradise, or coordinates such as 34.448, -119.243.",
           },
         },
       },
@@ -97,7 +97,7 @@ export class ActionDefinitions {
   static listLivePlaces(policy) {
     return {
       name: "list_live_places",
-      description: "List the real California places FireScan's live check knows by name, with ids and counties. Coordinates (\"lat, lon\") also work for any California point. Changes nothing.",
+      description: "List FireScan's featured real California places, with ids and counties, and the total number of places a live check knows by name (every California city and census-designated community). Coordinates (\"lat, lon\") also work for any California point. Changes nothing.",
       effect: "read",
       ...policy,
       inputSchema: {

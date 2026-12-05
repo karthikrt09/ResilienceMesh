@@ -9,7 +9,7 @@
 export const STATUS_TEXT = {
   RISK_SIGNAL_PRESENT: {
     headline: "Risk signal present",
-    detail: "An evacuation zone in the source data covers this location with an official status. Follow official instructions for your area.",
+    detail: "An evacuation zone in the source data covers this location, or part of this place, with an official status. Follow official instructions for your area.",
   },
   NO_IDENTIFIED_RISK: {
     headline: "No identified risk in these sources",
@@ -27,7 +27,7 @@ export const STATUS_TEXT = {
 export const REASON_TEXT = {
   LOCATION_UNRESOLVED: "The location was not recognized. Choose a demo place, or, in live mode, a live place or coordinates.",
   LOCATION_AMBIGUOUS: "The request named more than one location.",
-  OUT_OF_COVERAGE: "No evacuation-zone source covers this location. Live mode: the point is outside California, or its county does not publish evacuation data to the statewide layers.",
+  OUT_OF_COVERAGE: "No evacuation-zone source covers this location. Live mode: the point is outside California, or a county the place touches does not publish evacuation data to the statewide layers.",
   SOURCE_STALE: "The evacuation-zone source is out of date.",
   SOURCE_UNAVAILABLE: "A data source could not be reached.",
   MALFORMED_RESPONSE: "A data source returned data that could not be read.",

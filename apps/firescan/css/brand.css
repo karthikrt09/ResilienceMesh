@@ -315,6 +315,9 @@ ul.kpis, ol.steps-grid { list-style: none; margin-left: 0; padding-left: 0; }
 .place-mode { display: inline-block; margin-left: 8px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; border-radius: 999px; padding: 2px 8px; vertical-align: middle; border: 1px solid currentColor; }
 .place-mode-live { color: var(--green); background: rgba(53, 214, 154, 0.1); }
 .place-mode-fixture { color: #b39dff; background: rgba(154, 123, 255, 0.1); }
+.place-mode-none { color: var(--muted); background: rgba(255, 255, 255, 0.06); }
+.field-help { margin: 6px 0 0; font-size: 0.82rem; }
+.field-help.field-error { color: #ffb3a8; }
 select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
 .chip-live::before, .chip-demo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
 .chip-live::before { background: var(--green); box-shadow: 0 0 6px var(--green); }

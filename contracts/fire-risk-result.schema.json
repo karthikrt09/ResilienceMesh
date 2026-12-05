@@ -81,7 +81,7 @@
         "required": ["name", "kind", "retrievedAt", "mode", "freshness"],
         "properties": {
           "name": { "type": "string", "maxLength": 200 },
-          "kind": { "type": "string", "enum": ["evacuation_zones", "incidents"] },
+          "kind": { "type": "string", "enum": ["evacuation_zones", "incidents", "place_boundaries"] },
           "recordId": { "type": "string", "maxLength": 120 },
           "url": { "type": "string", "maxLength": 500 },
           "updatedAt": { "type": "string", "maxLength": 40 },

@@ -10,6 +10,8 @@ const form = document.querySelector("#check-form");
 const button = document.querySelector("#check-button");
 const output = document.querySelector("#result");
 const liveNote = document.querySelector("#live-note");
+const suggestions = document.querySelector("#all-places");
+const placeCount = document.querySelector("#place-count");
 
 /**
  * Build an option group.
@@ -35,10 +37,15 @@ function group(label, places) {
 // fictional Cedar Hollow stays selected by default (the deterministic judging path).
 select.replaceChildren(
   group("Demo places · synthetic (fictional)", App.page.listDemoLocations().locations.map((location) => ({ value: location.locationId, label: location.label }))),
-  group("Real places · live official data", App.page.listLivePlaces().places
+  group("Featured real places · live official data", App.page.listLivePlaces().places
     .map((place) => ({ value: place.placeId, label: `${place.name}, ${place.county} County` }))
     .sort((a, b) => a.label.localeCompare(b.label))),
 );
+
+// Search suggestions: every California Census place (the browser filters as you type).
+const allPlaces = App.page.listAllLivePlaces();
+suggestions.replaceChildren(...allPlaces.map((place) => Object.assign(document.createElement("option"), { value: place.label })));
+placeCount.textContent = allPlaces.length.toLocaleString("en-US");
 
 /**
  * Which data a query will use: demo places by id or name, everything else live.
@@ -63,9 +70,12 @@ function currentQuery() {
  * Show which data the current choice uses.
  */
 function showMode() {
-  const live = modeFor(currentQuery()) === "live";
-  placeMode.textContent = live ? "Live · official data" : "Demo · synthetic";
-  placeMode.className = `place-mode place-mode-${live ? "live" : "fixture"}`;
+  const query = currentQuery();
+  const live = modeFor(query) === "live";
+  const typed = freeText.value.trim();
+  const unmatched = live && typed.length > 0 && !App.page.resolveLivePlace(typed);
+  placeMode.textContent = unmatched ? "No place matched yet" : live ? "Live · official data" : "Demo · synthetic";
+  placeMode.className = `place-mode place-mode-${unmatched ? "none" : live ? "live" : "fixture"}`;
   button.textContent = live ? "Check live official data" : "Check wildfire risk";
   liveNote.hidden = !live;
 }

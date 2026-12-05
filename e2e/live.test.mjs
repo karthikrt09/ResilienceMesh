@@ -1,5 +1,5 @@
-// Phase 2 browser suite: FireScan's live mode and ResilienceMesh's Live (beta) switch
-// (ADR-017). The official ArcGIS services are answered by Playwright from the saved real
+// Phase 2 browser suite: FireScan's live mode and ResilienceMesh's real places (ADR-017,
+// ADR-018). The official ArcGIS services are answered by Playwright from the saved real
 // responses in tests/fixtures/live, so no test reaches the internet; any other request to
 // an ArcGIS host fails the test. Run: npm run test:e2e
 import assert from "node:assert/strict";
@@ -51,10 +51,14 @@ test("FireScan live: one list with demo and real places; typed coordinates go li
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
   const seen = await serveLive(context, "advisory-zone");
   assert.equal(await page.inputValue("#location-select"), "demo-cedar-hollow");
-  assert.deepEqual(await page.locator("#location-select optgroup").evaluateAll((groups) => groups.map((g) => g.label)), ["Demo places · synthetic (fictional)", "Real places · live official data"]);
+  assert.deepEqual(await page.locator("#location-select optgroup").evaluateAll((groups) => groups.map((g) => g.label)), ["Demo places · synthetic (fictional)", "Featured real places · live official data"]);
+  assert.ok(await page.locator("#all-places option").count() > 1600, "every California place is suggested");
+  assert.match(await page.innerText("#place-count"), /^1,6\d\d$/);
   assert.ok(await page.locator('#location-select optgroup:nth-of-type(2) option').count() >= 30);
   assert.match(await page.innerText("#place-mode"), /Demo/i);
   assert.equal(await page.isVisible("#live-note"), false);
+  await page.fill("#location-text", "Atlantis");
+  assert.match(await page.innerText("#place-mode"), /No place matched/i);
   await page.fill("#location-text", (await scenarioInfo("advisory-zone")).query);
   assert.match(await page.innerText("#place-mode"), /Live/i);
   assert.equal(await page.isVisible("#live-note"), true);
@@ -109,6 +113,45 @@ test("ResilienceMesh: a demo place is the default; a real place asks FireScan's 
   assert.match(text, /check_live_location_risk/);
   assert.match(await page.locator("#activity-list").textContent(), /check_live_location_risk returned NO_IDENTIFIED_RISK from live official data/);
   assert.ok(seen.length >= 7);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("FireScan live: any California city typed in the search is checked against its official boundary", async () => {
+  const { page, context, errors } = await openPage(env.browser, URLS.firescan);
+  const seen = await serveLive(context, "covered-no-zone");
+  await page.fill("#location-text", "Porterville, Tulare County");
+  assert.match(await page.innerText("#place-mode"), /Live/i);
+  await page.click("#check-button");
+  await waitForStatus(page, "#result");
+  const text = await page.locator("#result").innerText();
+  assert.match(text, /Porterville, Tulare County \(real place, official city boundary\)/);
+  assert.match(text, /only part of the place/);
+  assert.ok(seen.some((url) => url.includes("California_Census_Designated_Places_2025")), "the boundary was read");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("ResilienceMesh: the place search sends any California city to FireScan's live check; an unknown name is stopped first", async () => {
+  const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
+  const seen = await serveLive(context, "covered-no-zone");
+  assert.ok(await page.locator("#rm-all-places option").count() > 1600);
+  assert.match(await page.innerText("#rm-place-count"), /^1,6\d\d$/);
+  await page.fill("#place-search", "Atlantis");
+  await page.click("#ask-button");
+  assert.match(await page.innerText("#place-search-help"), /No California city or community matches/);
+  assert.equal(await page.locator(".ns-consent").count(), 0, "nothing was sent");
+  await page.fill("#place-search", "porterville");
+  assert.match(await page.innerText("#rm-place-count"), /^1,6\d\d$/, "the count survives the help text reset");
+  assert.equal(await page.innerText("#kpi-mode"), "LIVE");
+  await page.click("#ask-button");
+  const card = page.locator(".ns-consent").last();
+  await card.waitFor({ timeout: 10000 });
+  assert.match(await card.innerText(), /Porterville \(live-porterville\)/);
+  await card.getByRole("button", { name: "Allow", exact: true }).click();
+  await waitForStatus(page, "#rm-result");
+  assert.match(await page.locator("#rm-result").innerText(), /Porterville, Tulare County/);
+  assert.ok(seen.length >= 8);
   assert.deepEqual(errors, []);
   await context.close();
 });

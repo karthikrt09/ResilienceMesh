@@ -2,24 +2,31 @@
 // fixture mode, built from official public services read at the moment of the check.
 //
 // Rules, in order:
-// 1. A point outside California, or a query naming no live place or coordinates, is
+// 1. A point outside California, or a query naming no real place or coordinates, is
 //    UNKNOWN, and nothing is fetched.
-// 2. Every active zone that contains the point, in either zone source, is a signal:
+// 2. The area checked is the place's official Census boundary, read live (ADR-018), or the
+//    point for coordinates and the few places without one. If the boundary cannot be read,
+//    the result is UNKNOWN: a centre point alone could miss an order elsewhere in the place.
+// 3. Every active zone that touches that area, in either zone source, is a signal:
 //    Evacuation Order, Evacuation Warning, Shelter in Place, or Advisory (OTHER_OFFICIAL).
 //    The source's own words are kept. Any signal makes the status RISK_SIGNAL_PRESENT.
 //    A zone record older than SIGNAL_STALE_AFTER_DAYS is still reported, but marked stale.
-// 3. NO_IDENTIFIED_RISK needs all three of: the Cal OES inventory says this county's
-//    evacuation data is in use; both zone sources answered; neither has a zone here.
-// 4. Anything else is UNKNOWN, with its reasons. UNKNOWN never means safe.
+// 4. NO_IDENTIFIED_RISK needs all three of: the Cal OES inventory says the evacuation data
+//    of every county the area touches is in use; both zone sources answered; neither has a
+//    zone there.
+// 5. Anything else is UNKNOWN, with its reasons. UNKNOWN never means safe.
 // Nearby incidents (NIFC) are context only and never change the status.
 import { distanceKm, PROXIMITY_NOTE, RESULT_SCHEMA_ID, SIGNAL_TYPES } from "../risk-engine.js";
-import { epochToIso, layerLastEdit, queryAtPoint } from "./arcgis.js";
+import { epochToIso, layerLastEdit, queryLayer, readPlaceBoundary } from "./arcgis.js";
+import { censusPlaces, PlaceIndex } from "../place-search.js";
 import {
   CALIFORNIA_BOX,
   INCIDENTS_STALE_AFTER_HOURS,
   LIVE_DISCLAIMER,
   LIVE_INCIDENT_CONTEXT_KM,
-  LIVE_PLACES,
+  BOUNDARY_SIMPLIFY_DEGREES,
+  EXTRA_PLACES,
+  FEATURED_PLACE_IDS,
   LIVE_SOURCES,
   REQUEST_TIMEOUT_MS,
   SIGNAL_STALE_AFTER_DAYS,
@@ -34,16 +41,6 @@ const LIVE_SIGNAL_TYPES = { ...SIGNAL_TYPES, advisory: "OTHER_OFFICIAL" };
 const NO_SIGNAL_STATUSES = new Set(["normal"]);
 
 /**
- * Lower-case text and turn every run of non-alphanumerics into one space, padded.
- *
- * :param text: Any text.
- * :return: The normalized text.
- */
-function normalize(text) {
-  return ` ${String(text || "").toLowerCase().replace(/[^a-z0-9.-]+/g, " ").trim()} `;
-}
-
-/**
  * Cut text to a contract length.
  *
  * :param value: Any value.
@@ -55,13 +52,37 @@ function clip(value, max) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
 }
 
+const PLACES = new PlaceIndex([...censusPlaces(), ...EXTRA_PLACES]);
+
 /**
- * List the live places.
+ * The result label for a place, saying what area is checked.
  *
- * :return: Copies of the places.
+ * :param place: An index entry.
+ * :return: "Paradise, Butte County (real place, official city boundary)" or similar.
+ */
+function resultLabel(place) {
+  const area = place.geoid ? `official ${place.kind} boundary` : "town centre";
+  return `${place.label} (real place, ${area})`;
+}
+
+/**
+ * List the featured live places, shown first in the place list.
+ *
+ * :return: [{placeId, name, county, label, lat, lon}].
  */
 export function listLivePlaces() {
-  return LIVE_PLACES.map((place) => ({ ...place }));
+  return FEATURED_PLACE_IDS.map((id) => PLACES.byId.get(id)).map((place) => ({
+    placeId: place.placeId, name: place.name, county: place.county, label: resultLabel(place), lat: place.lat, lon: place.lon,
+  }));
+}
+
+/**
+ * Every real place a live check knows by name, for search suggestions.
+ *
+ * :return: [{placeId, label}], sorted by label.
+ */
+export function listAllLivePlaces() {
+  return PLACES.places.map(({ placeId, label }) => ({ placeId, label })).sort((a, b) => a.label.localeCompare(b.label));
 }
 
 /**
@@ -80,16 +101,12 @@ export function resolveLivePlace(query) {
       return { location: { locationId: `coords:${lat.toFixed(4)},${lon.toFixed(4)}`, label: `${lat.toFixed(4)}, ${lon.toFixed(4)} (coordinates)`, lat, lon } };
     }
   }
-  const text = normalize(raw);
-  const matches = LIVE_PLACES.filter((place) => text.includes(normalize(place.placeId)) || text.includes(normalize(place.name)));
-  // "South Lake Tahoe" also contains no other place; keep the longest name when one
-  // match's name contains another's.
-  const distinct = matches.filter((place) => !matches.some((other) => other !== place && normalize(other.name).includes(normalize(place.name))));
-  if (distinct.length === 1) {
-    const place = distinct[0];
-    return { location: { locationId: place.placeId, label: place.label, county: place.county, lat: place.lat, lon: place.lon } };
-  }
-  return { reason: distinct.length ? "LOCATION_AMBIGUOUS" : "LOCATION_UNRESOLVED" };
+  const found = PLACES.find(raw);
+  if (!found.place) return { reason: found.reason };
+  const place = found.place;
+  const location = { locationId: place.placeId, label: resultLabel(place), county: place.county, lat: place.lat, lon: place.lon };
+  if (place.geoid) location.geoid = place.geoid;
+  return { location };
 }
 
 /**
@@ -232,15 +249,27 @@ export async function checkLiveLocationRisk(query, options = {}) {
     return finish("UNKNOWN");
   }
 
-  const { calfireZones, caloesZones, coverage, incidents } = LIVE_SOURCES;
+  const { calfireZones, caloesZones, coverage, incidents, placeBoundaries } = LIVE_SOURCES;
   const point = { lat: location.lat, lon: location.lon };
+  // The area: the place's official boundary, or the point itself.
+  let area = { point };
+  let boundaryRead = null;
+  if (location.geoid) {
+    boundaryRead = await settle(readPlaceBoundary(fetchImpl, placeBoundaries, location.geoid, { ...request, simplifyDegrees: BOUNDARY_SIMPLIFY_DEGREES }));
+    if (!boundaryRead.ok) {
+      reasons.add(boundaryRead.error.reason);
+      result.sources.push(sourceRef(placeBoundaries, boundaryRead, retrievedAt, "fresh", ""));
+      return finish("UNKNOWN");
+    }
+    area = { polygon: boundaryRead.value };
+  }
   const [coverageRead, calfireRead, caloesRead, calfireMeta, caloesMeta, incidentRead, incidentMeta] = await Promise.all([
-    settle(queryAtPoint(fetchImpl, coverage.layerUrl, point, { ...request, outFields: Object.values(coverage.fields) })),
-    settle(queryAtPoint(fetchImpl, calfireZones.layerUrl, point, { ...request, outFields: ["OBJECTID", ...Object.values(calfireZones.fields)] })),
-    settle(queryAtPoint(fetchImpl, caloesZones.layerUrl, point, { ...request, outFields: ["OBJECTID", ...Object.values(caloesZones.fields)] })),
+    settle(queryLayer(fetchImpl, coverage.layerUrl, area, { ...request, outFields: Object.values(coverage.fields) })),
+    settle(queryLayer(fetchImpl, calfireZones.layerUrl, area, { ...request, outFields: ["OBJECTID", ...Object.values(calfireZones.fields)] })),
+    settle(queryLayer(fetchImpl, caloesZones.layerUrl, area, { ...request, outFields: ["OBJECTID", ...Object.values(caloesZones.fields)] })),
     settle(layerLastEdit(fetchImpl, calfireZones.layerUrl, request)),
     settle(layerLastEdit(fetchImpl, caloesZones.layerUrl, request)),
-    settle(queryAtPoint(fetchImpl, incidents.layerUrl, point, { ...request, where: "IncidentTypeCategory = 'WF'", distanceKm: LIVE_INCIDENT_CONTEXT_KM, returnGeometry: true, outFields: Object.values(incidents.fields) })),
+    settle(queryLayer(fetchImpl, incidents.layerUrl, { point }, { ...request, where: "IncidentTypeCategory = 'WF'", distanceKm: LIVE_INCIDENT_CONTEXT_KM, returnGeometry: true, outFields: Object.values(incidents.fields) })),
     settle(layerLastEdit(fetchImpl, incidents.layerUrl, request)),
   ]);
 
@@ -252,15 +281,19 @@ export async function checkLiveLocationRisk(query, options = {}) {
     reasons.add(coverageRead.error.reason);
   } else if (coverageRead.value.length === 0) {
     reasons.add("OUT_OF_COVERAGE");
-    coverageNote = "No California county contains this point.";
+    coverageNote = "No California county contains this place.";
   } else {
-    const county = coverageRead.value[0].attributes;
-    const name = clip(county[coverage.fields.county], 80);
-    if (name && !result.location.county) result.location.county = name;
-    covered = county[coverage.fields.inUse] === "Yes" && county[coverage.fields.acquisition] === "Acquired";
+    // A place can touch more than one county; every one must publish its zones.
+    const counties = coverageRead.value.map((feature) => feature.attributes);
+    const name = (county) => clip(county[coverage.fields.county], 80);
+    const inUse = (county) => county[coverage.fields.inUse] === "Yes" && county[coverage.fields.acquisition] === "Acquired";
+    if (!result.location.county && name(counties[0])) result.location.county = name(counties[0]);
+    covered = counties.every(inUse);
+    const missing = counties.filter((county) => !inUse(county));
+    const whose = (list) => `${list.map(name).join(" and ")} ${list.length > 1 ? "counties'" : "County's"}`;
     coverageNote = covered
-      ? `${name} County's evacuation data is in use in the statewide layers.`
-      : `${name} County's evacuation data is not in use in the statewide layers (${clip(county[coverage.fields.acquisition] || "no status", 40)}), so no zone status can be confirmed here.`;
+      ? clip(`${whose(counties)} evacuation data is in use in the statewide layers.`, 300)
+      : clip(`${whose(missing)} evacuation data is not in use in the statewide layers (${clip(missing[0][coverage.fields.acquisition] || "no status", 40)}), so no zone status can be confirmed there.`, 300);
     if (!covered) reasons.add("OUT_OF_COVERAGE");
   }
 
@@ -311,6 +344,9 @@ export async function checkLiveLocationRisk(query, options = {}) {
   result.sources.push(sourceRef(calfireZones, { ...calfireRead, updatedAt: zoneUpdated(calfireMeta) }, retrievedAt, "fresh", zoneNote(calfireMeta)));
   result.sources.push(sourceRef(caloesZones, { ...caloesRead, updatedAt: zoneUpdated(caloesMeta) }, retrievedAt, "fresh", zoneNote(caloesMeta)));
   result.sources.push(sourceRef(coverage, coverageInfo, retrievedAt, "fresh", coverageNote || "Read live at the time shown."));
+  if (boundaryRead) {
+    result.sources.push(sourceRef(placeBoundaries, boundaryRead, retrievedAt, "fresh", `Zones are matched to ${location.label.replace(/ \(real place.*$/, "")}'s official boundary (simplified to about 200 m), so a zone listed may cover only part of the place. Find your own zone on your county's official evacuation page.`));
+  }
   const incidentsUpdated = zoneUpdated(incidentMeta);
   const incidentAgeHours = incidentsUpdated ? (nowMs - Date.parse(incidentsUpdated)) / 3600000 : NaN;
   const incidentFreshness = Number.isFinite(incidentAgeHours) ? (incidentAgeHours > INCIDENTS_STALE_AFTER_HOURS ? "stale" : "fresh") : "unknown";

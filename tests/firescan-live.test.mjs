@@ -59,14 +59,16 @@ async function editedQuery(scenario, key, edit) {
   return () => respond({ ...body, features: edit(body.features) });
 }
 
-test("live: a covered town with no active zone is NO_IDENTIFIED_RISK, with four live sources", async () => {
+test("live: a covered town with no active zone is NO_IDENTIFIED_RISK, with five live sources", async () => {
   const { result } = await run("covered-no-zone");
   assert.equal(result.status, "NO_IDENTIFIED_RISK");
   assert.equal(result.mode, "live");
   assert.deepEqual(result.unknownReasons, []);
   assert.equal(result.location.locationId, "live-ojai");
   assert.equal(result.location.county, "Ventura");
-  assert.equal(result.sources.length, 4);
+  assert.match(result.location.label, /official city boundary/);
+  assert.equal(result.sources.length, 5);
+  assert.match(result.sources.find((source) => source.kind === "place_boundaries").note, /only part of the place/);
   for (const source of result.sources) {
     assert.equal(source.mode, "live");
     assert.ok(source.attribution, `${source.name} needs attribution`);
@@ -251,11 +253,82 @@ test("live: the shared bridge read returns a valid live result to another site, 
   const listPlan = registry.prepare({ kind: "action", action: `${BASE}/firescan#list_live_places`, arguments: {} });
   const [listed] = await registry.execute(listPlan, async () => true, "t");
   assert.equal(listed.result.mode, "live");
-  assert.equal(listed.result.places.length, config.LIVE_PLACES.length);
+  assert.equal(listed.result.places.length, config.FEATURED_PLACE_IDS.length);
+  assert.ok(listed.result.totalPlaces > 1600);
 });
 
 test("live: the recorded scenarios cover all three statuses", async () => {
   const statuses = new Set();
   for (const scenario of Object.keys(SCENARIOS)) statuses.add((await run(scenario)).result.status);
   assert.deepEqual([...statuses].sort(), ["NO_IDENTIFIED_RISK", "RISK_SIGNAL_PRESENT", "UNKNOWN"]);
+});
+
+/**
+ * Wrap a saved scenario's fetch so each request's init (method, body) is kept.
+ *
+ * :param scenario: The scenario folder.
+ * :param overrides: As savedFetch.
+ * :return: {fetch, requests: [{url, init}]}.
+ */
+async function recordingFetch(scenario, overrides) {
+  const saved = await savedFetch(scenario, overrides);
+  const requests = [];
+  return { requests, fetch: (url, init) => { requests.push({ url: String(url), init }); return saved.fetch(url, init); } };
+}
+
+test("live: a named place is checked against its official boundary; zones are queried with that polygon by POST", async () => {
+  const info = await scenarioInfo("covered-no-zone");
+  const { fetch, requests } = await recordingFetch("covered-no-zone");
+  const result = await live.checkLiveLocationRisk("Ojai", { fetch, now: Date.parse(info.recordedAt) });
+  validateData(FIRE_RISK_RESULT_SCHEMA, result, "result");
+  assert.equal(result.status, "NO_IDENTIFIED_RISK");
+  const boundary = requests.find((request) => request.url.startsWith(config.LIVE_SOURCES.placeBoundaries.layerUrl));
+  assert.equal(new URL(boundary.url).searchParams.get("where"), "GEOID = '0653476'");
+  for (const source of [config.LIVE_SOURCES.calfireZones, config.LIVE_SOURCES.caloesZones, config.LIVE_SOURCES.coverage]) {
+    const zone = requests.find((request) => request.url === `${source.layerUrl}/query`);
+    assert.ok(zone, `${source.id} is queried by POST`);
+    assert.equal(zone.init.method, "POST");
+    const form = new URLSearchParams(zone.init.body);
+    assert.equal(form.get("geometryType"), "esriGeometryPolygon");
+    assert.ok(JSON.parse(form.get("geometry")).rings.length >= 1);
+  }
+  // Incidents stay a distance from the place's point.
+  const incidents = requests.find((request) => request.url.startsWith(`${config.LIVE_SOURCES.incidents.layerUrl}/query?`));
+  assert.equal(new URL(incidents.url).searchParams.get("geometryType"), "esriGeometryPoint");
+});
+
+test("live: a place boundary that cannot be read is UNKNOWN, and no zone is queried", async () => {
+  for (const [override, reason] of [
+    [() => respond({}, 503), "SOURCE_UNAVAILABLE"],
+    [() => respond({ features: [] }), "MALFORMED_RESPONSE"],
+    [() => respond({ features: [{ attributes: { GEOID: "0653476" }, geometry: { rings: [[[0, 0]]] } }] }), "MALFORMED_RESPONSE"],
+  ]) {
+    const { result, calls } = await run("covered-no-zone", { overrides: { "cdt-places-query": override } });
+    assert.equal(result.status, "UNKNOWN");
+    assert.deepEqual(result.unknownReasons, [reason]);
+    assert.equal(calls.length, 1, "only the boundary was requested");
+    assert.equal(result.sources[0].kind, "place_boundaries");
+    assert.equal(result.sources[0].freshness, "unknown");
+  }
+});
+
+test("live: a place touching a county that publishes no evacuation data is UNKNOWN, never safe", async () => {
+  const override = await editedQuery("covered-no-zone", "caloes-coverage-query", (features) => [
+    ...features,
+    { attributes: { CountyName: "Kern", DataInUse: "No", DataAcqStatus: "No Data" } },
+  ]);
+  const { result } = await run("covered-no-zone", { overrides: { "caloes-coverage-query": override } });
+  assert.equal(result.status, "UNKNOWN");
+  assert.deepEqual(result.unknownReasons, ["OUT_OF_COVERAGE"]);
+  assert.match(result.sources.find((source) => source.name.includes("Inventory")).note, /Kern County's evacuation data is not in use/);
+});
+
+test("live: coordinates and places without a Census boundary are checked at their point", async () => {
+  const { result, calls } = await run("covered-no-zone", { query: "34.448, -119.2429" });
+  assert.equal(result.status, "NO_IDENTIFIED_RISK");
+  assert.ok(!calls.some((url) => url.startsWith(config.LIVE_SOURCES.placeBoundaries.layerUrl)));
+  assert.equal(result.sources.length, 4);
+  const bigSur = await run("covered-no-zone", { query: "Big Sur" });
+  assert.match(bigSur.result.location.label, /town centre/);
+  assert.ok(!bigSur.calls.some((url) => url.startsWith(config.LIVE_SOURCES.placeBoundaries.layerUrl)));
 });

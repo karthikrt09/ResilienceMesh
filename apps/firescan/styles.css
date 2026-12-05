@@ -24,7 +24,7 @@ body {
 @media (max-width: 900px) { .command-grid, .info-grid { grid-template-columns: minmax(0, 1fr); } }
 .card > h2 { font-size: 1.1rem; margin: 0 0 12px; }
 .card p { margin: 0 0 10px; }
-.check-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; }
+.check-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
 .check-form button { justify-self: start; }
 @media (max-width: 640px) { .check-form { grid-template-columns: minmax(0, 1fr); } }
 .result { overflow-wrap: anywhere; }

@@ -1,5 +1,6 @@
 // A minimal, read-only ArcGIS REST client for FireScan's live sources. It builds plain GET
-// URLs, enforces a timeout, and sorts every failure into one of FireScan's UNKNOWN reasons,
+// URLs (a form POST, which browsers send without a preflight, when a place boundary is too
+// long for a URL), enforces a timeout, and sorts every failure into one of FireScan's UNKNOWN reasons,
 // so the rules engine never has to guess what went wrong.
 
 /**
@@ -21,18 +22,21 @@ export class LiveSourceError extends Error {
  *
  * :param fetchImpl: A fetch function (the browser's, or a test double).
  * :param url: The full URL.
- * :param options: {timeoutMs, signal}.
+ * :param options: {timeoutMs, signal, form}: form, when given, is sent as a urlencoded POST body.
  * :return: The parsed JSON.
  * :raises LiveSourceError: On timeout, network error, HTTP error or bad JSON.
  */
-export async function getJson(fetchImpl, url, { timeoutMs = 8000, signal } = {}) {
+export async function getJson(fetchImpl, url, { timeoutMs = 8000, signal, form } = {}) {
   const controller = new AbortController();
   const onAbort = () => controller.abort();
   signal?.addEventListener?.("abort", onAbort, { once: true });
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
   try {
-    response = await fetchImpl(url, { method: "GET", signal: controller.signal, credentials: "omit", headers: { Accept: "application/json" } });
+    const init = form
+      ? { method: "POST", body: form, headers: { Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" } }
+      : { method: "GET", headers: { Accept: "application/json" } };
+    response = await fetchImpl(url, { ...init, signal: controller.signal, credentials: "omit" });
   } catch (error) {
     throw new LiveSourceError("SOURCE_UNAVAILABLE", controller.signal.aborted ? `No answer within ${Math.round(timeoutMs / 1000)} s.` : "The service could not be reached.");
   } finally {
@@ -50,20 +54,39 @@ export async function getJson(fetchImpl, url, { timeoutMs = 8000, signal } = {})
 }
 
 /**
- * Query a feature layer for the features at one point.
+ * Check an ArcGIS query answer and return its features.
+ *
+ * :param body: The parsed answer.
+ * :return: The features' list of {attributes, geometry}.
+ * :raises LiveSourceError: On an ArcGIS error body or a missing feature list.
+ */
+function featuresOf(body) {
+  if (body && body.error) {
+    throw new LiveSourceError("SOURCE_UNAVAILABLE", `The service reported an error (${String(body.error.code || "no code")}).`);
+  }
+  if (!body || !Array.isArray(body.features) || body.features.some((feature) => !feature || typeof feature.attributes !== "object" || feature.attributes === null)) {
+    throw new LiveSourceError("MALFORMED_RESPONSE", "The service's answer had no valid feature list.");
+  }
+  return body.features;
+}
+
+/**
+ * Query a feature layer for the features touching an area: a point or a polygon.
  *
  * :param fetchImpl: A fetch function.
  * :param layerUrl: The layer URL (…/FeatureServer/0).
- * :param point: {lat, lon} in WGS84.
+ * :param area: {point: {lat, lon}} or {polygon: {rings}} in WGS84.
  * :param options: {outFields, where, distanceKm, returnGeometry, timeoutMs, signal}.
  * :return: The features' list of {attributes, geometry}.
  * :raises LiveSourceError: As getJson, plus an ArcGIS error body or a missing feature list.
  */
-export async function queryAtPoint(fetchImpl, layerUrl, point, options = {}) {
+export async function queryLayer(fetchImpl, layerUrl, area, options = {}) {
   const params = new URLSearchParams({
     where: options.where || "1=1",
-    geometry: `${point.lon},${point.lat}`,
-    geometryType: "esriGeometryPoint",
+    geometry: area.polygon
+      ? JSON.stringify({ rings: area.polygon.rings, spatialReference: { wkid: 4326 } })
+      : `${area.point.lon},${area.point.lat}`,
+    geometryType: area.polygon ? "esriGeometryPolygon" : "esriGeometryPoint",
     inSR: "4326",
     spatialRel: "esriSpatialRelIntersects",
     outFields: (options.outFields || ["*"]).join(","),
@@ -76,14 +99,51 @@ export async function queryAtPoint(fetchImpl, layerUrl, point, options = {}) {
     params.set("distance", String(options.distanceKm));
     params.set("units", "esriSRUnit_Kilometer");
   }
-  const body = await getJson(fetchImpl, `${layerUrl}/query?${params}`, options);
-  if (body && body.error) {
-    throw new LiveSourceError("SOURCE_UNAVAILABLE", `The service reported an error (${String(body.error.code || "no code")}).`);
-  }
-  if (!body || !Array.isArray(body.features) || body.features.some((feature) => !feature || typeof feature.attributes !== "object" || feature.attributes === null)) {
-    throw new LiveSourceError("MALFORMED_RESPONSE", "The service's answer had no valid feature list.");
-  }
-  return body.features;
+  const body = area.polygon
+    ? await getJson(fetchImpl, `${layerUrl}/query`, { ...options, form: params.toString() })
+    : await getJson(fetchImpl, `${layerUrl}/query?${params}`, options);
+  return featuresOf(body);
+}
+
+/**
+ * Query a feature layer for the features at one point.
+ *
+ * :param fetchImpl: A fetch function.
+ * :param layerUrl: The layer URL.
+ * :param point: {lat, lon} in WGS84.
+ * :param options: As queryLayer.
+ * :return: The features.
+ */
+export function queryAtPoint(fetchImpl, layerUrl, point, options = {}) {
+  return queryLayer(fetchImpl, layerUrl, { point }, options);
+}
+
+/**
+ * Read one Census place's official boundary, simplified.
+ *
+ * :param fetchImpl: A fetch function.
+ * :param source: The place boundary source ({layerUrl, fields}).
+ * :param geoid: The Census GEOID, seven digits.
+ * :param options: {simplifyDegrees, timeoutMs, signal}.
+ * :return: {rings} in WGS84.
+ * :raises LiveSourceError: As queryLayer, or MALFORMED_RESPONSE when no usable polygon comes back.
+ */
+export async function readPlaceBoundary(fetchImpl, source, geoid, options = {}) {
+  if (!/^\d{7}$/.test(String(geoid))) throw new LiveSourceError("MALFORMED_RESPONSE", "The place has no valid Census id.");
+  const params = new URLSearchParams({
+    where: `${source.fields.geoid} = '${geoid}'`,
+    outFields: source.fields.geoid,
+    returnGeometry: "true",
+    outSR: "4326",
+    maxAllowableOffset: String(options.simplifyDegrees || 0.002),
+    geometryPrecision: "5",
+    f: "json",
+  });
+  const features = featuresOf(await getJson(fetchImpl, `${source.layerUrl}/query?${params}`, options));
+  const rings = features[0]?.geometry?.rings;
+  const valid = Array.isArray(rings) && rings.length > 0 && rings.every((ring) => Array.isArray(ring) && ring.length >= 4 && ring.every((point) => Array.isArray(point) && point.length >= 2 && point.every(Number.isFinite)));
+  if (features.length !== 1 || !valid) throw new LiveSourceError("MALFORMED_RESPONSE", "The boundary service did not return one usable place boundary.");
+  return { rings };
 }
 
 /**

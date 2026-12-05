@@ -1,6 +1,18 @@
 // ResilienceMesh's page object. The page's form and the assistant's actions
 // (site-actions.js) call these methods. No DOM access here, so Node tests import it.
 import { DEFAULT_QUESTION, DEMO_PLACES, FIRESCAN, LIVE_PLACES } from "./config.js";
+import { censusPlaces, PlaceIndex } from "./place-search.js";
+
+// Every California Census place, for the place search. ResilienceMesh only suggests places
+// and sends the chosen one's id; FireScan does the check (ADR-018).
+// Featured places that are not Census places (Big Sur, Idyllwild) are added.
+const census = censusPlaces();
+const censusIds = new Set(census.map((place) => place.placeId));
+const REAL_PLACES = new PlaceIndex([
+  ...census,
+  ...LIVE_PLACES.filter((place) => !censusIds.has(place.locationId))
+    .map((place) => ({ placeId: place.locationId, name: place.name, county: place.county, kind: "community" })),
+]);
 
 /**
  * Official resources shown with every answer. ResilienceMesh is not an emergency service.
@@ -30,16 +42,39 @@ export class ResilienceMeshPage {
   }
 
   /**
-   * Choose a demonstration place by id.
+   * Choose a place by id: a demo place, or any real California place.
    *
-   * :param locationId: A DEMO_PLACES id.
+   * :param locationId: A DEMO_PLACES id or a real place id (live-…).
    * :return: {ok: true, place} or {ok: false, reason}.
    */
   selectPlace(locationId) {
-    const place = [...DEMO_PLACES, ...LIVE_PLACES].find((candidate) => candidate.locationId === locationId);
+    let place = [...DEMO_PLACES, ...LIVE_PLACES].find((candidate) => candidate.locationId === locationId);
+    const real = !place && REAL_PLACES.byId.get(locationId);
+    if (real) place = { locationId: real.placeId, name: real.name, label: real.label, live: true };
     if (!place) return { ok: false, reason: "Unknown place." };
     this.selected = place;
     return { ok: true, place: { ...place } };
+  }
+
+  /**
+   * Find the real California place typed text names (no network).
+   *
+   * :param text: A name, "name, county" or a suggestion label.
+   * :return: {ok: true, locationId, label} or {ok: false, reason}.
+   */
+  findRealPlace(text) {
+    const found = REAL_PLACES.find(text);
+    if (!found.place) return { ok: false, reason: found.reason };
+    return { ok: true, locationId: found.place.placeId, label: found.place.label };
+  }
+
+  /**
+   * Every real place, for search suggestions.
+   *
+   * :return: [{locationId, label}], sorted by label.
+   */
+  listAllRealPlaces() {
+    return REAL_PLACES.places.map((place) => ({ locationId: place.placeId, label: place.label })).sort((a, b) => a.label.localeCompare(b.label));
   }
 
   /**
@@ -70,7 +105,7 @@ export class ResilienceMeshPage {
       selected: this.selected ? { ...this.selected } : null,
       places: DEMO_PLACES.map((place) => ({ ...place })),
       livePlaces: LIVE_PLACES.map((place) => ({ ...place })),
-      note: "places are fictional demonstration places (synthetic data); livePlaces are real town centres that FireScan checks against live official data. No visitor location or personal data is collected.",
+      note: "places are fictional demonstration places (synthetic data); livePlaces are featured real places, and any other California city or census-designated community can be searched by name. FireScan checks real places against live official data. No visitor location or personal data is collected.",
     };
   }
 

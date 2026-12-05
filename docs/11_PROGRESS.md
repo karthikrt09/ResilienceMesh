@@ -132,6 +132,7 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 - Note: Cloudflare's GitHub check for `firescan-demo` reports "failure" with a zero-second duration, while the dashboard shows the same commit Ready and active. Trust the dashboard, or the hosted files.
 
 - Place picker redesign (owner feedback: only 4 places showed): the Demo/Real switch is removed. Both sites now use one grouped list (4 demo places, 32 verified real towns). A Demo/Live tag follows the selection; the FireScan text box auto-detects real places and coordinates. ResilienceMesh quick actions mix demo and live places. Option text is readable in the dark theme.
+- Every California city (ADR-018, owner request: some cities were missing): 1,619 official Census places plus 2 featured towns, searchable on both sites with suggestions. A named place is checked against its official boundary, read live, so an order anywhere in the place counts (live smoke: Porterville `RISK_SIGNAL_PRESENT` with 16 stale 2023 order records; Los Angeles and Paradise `NO_IDENTIFIED_RISK`; San Francisco `UNKNOWN`). Tests: 89 unit, 17 browser, all from saved real responses.
 
 ## Next action
 

@@ -63,8 +63,10 @@
                 <select id="location-select" name="location" class="input"></select>
               </div>
               <div class="field">
-                <label for="location-text" id="location-text-label">Or type a place or coordinates <span class="hint">(lat, lon; optional)</span></label>
-                <input id="location-text" name="location-text" class="input" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Paradise or 34.448, -119.243">
+                <label for="location-text" id="location-text-label">Search any California place <span class="hint">(or lat, lon)</span></label>
+                <input id="location-text" name="location-text" class="input" type="text" maxlength="200" autocomplete="off" list="all-places" aria-describedby="location-text-help" placeholder="e.g. Porterville or 34.45, -119.24">
+                <datalist id="all-places"></datalist>
+                <p id="location-text-help" class="hint field-help"><span id="place-count">1,600+</span> cities and communities: every official Census place, plus a few well-known towns. A searched place replaces the one picked in the list.</p>
               </div>
               <button type="submit" id="check-button" class="btn btn-primary">Check wildfire risk</button>
             </form>
@@ -77,7 +79,7 @@
 
         <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
           <h2 id="assistant-heading">Ask FireScan</h2>
-          <p class="assistant-note">Ask about a demo location's wildfire evacuation risk signal; the assistant uses the same check as the form. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). With your own key, your messages and this page's data go to the LLM provider you choose in the settings below. FireScan has no actions that change anything.</p>
+          <p class="assistant-note">Ask about a demo place or a real California city's wildfire evacuation risk signal; the assistant uses the same checks as the form. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). With your own key, your messages and this page's data go to the LLM provider you choose in the settings below. FireScan has no actions that change anything.</p>
           <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
           <div id="agent-app">
             <div data-ns-slot="header"></div>
@@ -94,10 +96,11 @@
         <section id="data" class="card" aria-labelledby="data-heading">
           <h2 id="data-heading">About the data</h2>
       <p><strong>Demo places (default):</strong> four fictional places with synthetic evacuation-zone and incident feeds. Freshness is judged against a fixed scenario time, so results are reproducible.</p>
-          <p><strong>Real places (live, beta):</strong> read at the moment you check, from public official services:</p>
+          <p><strong>Real places (live, beta):</strong> every California city and census-designated community, or any California coordinates, read at the moment you check from public official services:</p>
           <ul class="data-sources">
-            <li>CAL FIRE, <em>California Evacuation Status Zones</em>, and Cal OES, <em>California Evacuation Aggregation Layer</em>: active evacuation zones. An Evacuation Order, Warning, Shelter in Place or Advisory that contains the place is a risk signal, quoted in the source's own words.</li>
-            <li>Cal OES, <em>County Evacuation Inventory</em>: whether the county publishes evacuation data at all. If it does not, the answer is UNKNOWN, never safe.</li>
+            <li>California Department of Technology, <em>California 2025 Census Designated Places</em>: the place's official boundary, so an order anywhere in the place is found, not only at its centre. The list of names ships with the page; no geocoding service is used.</li>
+            <li>CAL FIRE, <em>California Evacuation Status Zones</em>, and Cal OES, <em>California Evacuation Aggregation Layer</em>: active evacuation zones. An Evacuation Order, Warning, Shelter in Place or Advisory that touches the place (or contains the coordinates) is a risk signal, quoted in the source's own words. A signal may cover only part of a place: check your own zone on your county's page.</li>
+            <li>Cal OES, <em>County Evacuation Inventory</em>: whether each county the place touches publishes evacuation data at all. If it does not, the answer is UNKNOWN, never safe.</li>
             <li>National Interagency Fire Center, <em>WFIGS current wildfire incidents</em>: nearby fires, as context only.</li>
           </ul>
           <p>Every result names each source, its own update time, when FireScan read it, the mode and its freshness. A zone record older than 7 days is still reported, marked stale. The agencies do not verify or certify this data.</p>

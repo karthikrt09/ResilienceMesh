@@ -125,6 +125,12 @@
                 <select id="place-select" name="place" class="input"></select>
               </div>
               <div class="field">
+                <label for="place-search" id="place-search-label">Or search any California place <span class="hint">(optional)</span></label>
+                <input id="place-search" name="place-search" class="input" type="text" maxlength="120" autocomplete="off" list="rm-all-places" aria-describedby="place-search-help" placeholder="Start typing, e.g. Porterville">
+                <datalist id="rm-all-places"></datalist>
+                <p id="place-search-help" class="hint field-help"><span id="rm-place-count">1,600+</span> cities and communities: every official Census place, plus a few well-known towns. A searched place replaces the one picked in the list.</p>
+              </div>
+              <div class="field">
                 <label for="question">Question <span class="hint">(optional)</span></label>
                 <input id="question" name="question" class="input" type="text" maxlength="90" autocomplete="off" placeholder="Is there a wildfire risk near me?">
               </div>

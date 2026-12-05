@@ -233,7 +233,8 @@ export const FIRE_RISK_RESULT_SCHEMA = {
             "type": "string",
             "enum": [
               "evacuation_zones",
-              "incidents"
+              "incidents",
+              "place_boundaries"
             ]
           },
           "recordId": {

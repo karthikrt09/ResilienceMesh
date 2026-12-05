@@ -42,7 +42,7 @@
     # The name the consent card shows for each partner network, keyed by the exact URL
     # in the calling agent's "tools".
     "link_labels": {
-        "http://localhost:8081/firescan": "FireScan"
+        "https://firescan-demo.karthikrt-rt.workers.dev/firescan": "FireScan"
     },
 
     "commondefs": {
@@ -115,11 +115,11 @@ You are the assistant on the {site_name} website. You help people check wildfire
 {wildfire_rules}
 How to work:
 - For official safety guidance and links, ask safety_guide.
-- For a place's wildfire or evacuation risk, ask http://localhost:8081/firescan (FireScan) once, with the place name and its demo id, such as "Wildfire risk status for Cedar Hollow (demo-cedar-hollow)?". If the visitor's message names no place, call website_get_selected_location first.
+- For a place's wildfire or evacuation risk, ask https://firescan-demo.karthikrt-rt.workers.dev/firescan (FireScan) once, with the place name and its demo id, such as "Wildfire risk status for Cedar Hollow (demo-cedar-hollow)?". If the visitor's message names no place, call website_get_selected_location first.
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ["http://localhost:8081/firescan", "safety_guide"]
+            "tools": ["https://firescan-demo.karthikrt-rt.workers.dev/firescan", "safety_guide"]
         },
         {
             "name": "safety_guide",

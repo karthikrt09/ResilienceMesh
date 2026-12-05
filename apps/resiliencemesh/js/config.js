@@ -4,12 +4,13 @@
 
 /**
  * FireScan's published network, addressed as the spec requires: the folder that holds
- * its agent-manifest.json, then the network name (spec §3.2). Local-development URL;
- * Phase 6 replaces it with FireScan's https URL before hosting.
+ * its agent-manifest.json, then the network name (spec §3.2). This is FireScan's hosted
+ * https address (Cloudflare Workers). The e2e suite rewrites it to a local FireScan in a
+ * temporary copy (e2e/harness.mjs), so the committed site always points at the hosted one.
  */
 export const FIRESCAN = {
-  networkUrl: "http://localhost:8081/firescan",
-  origin: "http://localhost:8081",
+  networkUrl: "https://firescan-demo.karthikrt-rt.workers.dev/firescan",
+  origin: "https://firescan-demo.karthikrt-rt.workers.dev",
   label: "FireScan",
   // The tool name the runtime derives from the URL's path (runtime/runner.js).
   toolName: "firescan",

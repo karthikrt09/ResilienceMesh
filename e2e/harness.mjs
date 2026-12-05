@@ -6,12 +6,14 @@ import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { spawnSync } from "node:child_process";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SERVE = path.join(ROOT, "tools/agentify-website/scripts/serve_site.mjs");
 const BUILD = path.join(ROOT, "tools/agentify-website/scripts/build_network.mjs");
+
+export const LOCAL_FIRESCAN_ORIGIN = "http://localhost:8081";
 
 export const URLS = {
   resiliencemesh: "http://127.0.0.1:8080/",
@@ -107,6 +109,32 @@ export async function buildCaller(tmp) {
 }
 
 /**
+ * Copy ResilienceMesh into a temporary folder and point it at the local FireScan.
+ *
+ * The committed site calls FireScan's hosted https URL. The browser tests need a FireScan
+ * they control (request logs, an offline case), so this copy swaps FireScan's hosted
+ * origin for http://localhost:8081 in the config, the network source and the manifest,
+ * then rebuilds the copy with the official build script.
+ *
+ * :param tmp: The temporary folder.
+ * :return: The site folder.
+ */
+export async function localResilienceMesh(tmp) {
+  const dir = path.join(tmp, "resiliencemesh");
+  await cp(path.join(ROOT, "apps/resiliencemesh"), dir, { recursive: true });
+  const { FIRESCAN } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
+  for (const rel of ["js/config.js", "resiliencemesh.hocon", "agent-manifest.json"]) {
+    const file = path.join(dir, rel);
+    const text = await readFile(file, "utf8");
+    if (!text.includes(FIRESCAN.origin)) throw new Error(`${rel} does not name FireScan's origin ${FIRESCAN.origin}`);
+    await writeFile(file, text.split(FIRESCAN.origin).join(LOCAL_FIRESCAN_ORIGIN));
+  }
+  const run = spawnSync(process.execPath, [BUILD, path.join(dir, "resiliencemesh.hocon"), "--manifest", path.join(dir, "agent-manifest.json")], { encoding: "utf8" });
+  if (run.status !== 0) throw new Error(`local ResilienceMesh build failed:\n${run.stdout}${run.stderr}`);
+  return dir;
+}
+
+/**
  * Start all three sites and a browser.
  *
  * :return: {servers, browser, tmp, close()}.
@@ -115,7 +143,7 @@ export async function startAll() {
   const tmp = await mkdtemp(path.join(os.tmpdir(), "rm-e2e-"));
   const servers = {
     firescan: new SiteServer(path.join(ROOT, "apps/firescan"), 8081, "localhost", path.join(tmp, "firescan.jsonl")),
-    resiliencemesh: new SiteServer(path.join(ROOT, "apps/resiliencemesh"), 8080, "127.0.0.1", path.join(tmp, "resiliencemesh.jsonl")),
+    resiliencemesh: new SiteServer(await localResilienceMesh(tmp), 8080, "127.0.0.1", path.join(tmp, "resiliencemesh.jsonl")),
     caller: new SiteServer(await buildCaller(tmp), 8082, "127.0.0.1", path.join(tmp, "caller.jsonl")),
   };
   for (const server of Object.values(servers)) await server.start();

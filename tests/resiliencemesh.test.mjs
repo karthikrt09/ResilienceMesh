@@ -33,6 +33,7 @@ test("template: the consent card gets focus, then focus returns to the chat", as
 });
 
 test("partner: FireScan's network URL agrees across config, tools, link_labels and allowed_peers", () => {
+  assert.match(FIRESCAN.networkUrl, /^https:\/\//, "The committed site must point at FireScan's hosted https URL.");
   const front = kit.agentNetwork.getAgentSpec(kit.agentNetwork.findFrontMan());
   assert.ok(front.tools.includes(FIRESCAN.networkUrl));
   assert.equal(kit.agentNetwork.classifyTool(FIRESCAN.networkUrl).kind, "remote");
@@ -69,10 +70,10 @@ test("runner: FireScan is not contacted until the visitor allows it, and a decli
   await kit.runtime.runner.runAgent(ctx, ctx.frontMan, "Is there a wildfire risk near Cedar Hollow?", null, []);
   assert.equal(asked.length, 1);
   assert.equal(asked[0].peerLabel, "FireScan");
-  assert.equal(asked[0].peerOrigin, "localhost:8081");
+  assert.equal(asked[0].peerOrigin, new URL(FIRESCAN.origin).host);
   assert.equal(fetched, 0, "FireScan was fetched although the visitor declined.");
   const toolResult = model.calls[1].messages.find((m) => m.role === "tool").content;
-  assert.match(toolResult, /The user declined to contact localhost:8081/);
+  assert.ok(toolResult.includes(`The user declined to contact ${new URL(FIRESCAN.origin).host}`), toolResult);
   assert.ok(notes.some((n) => n.kind === "consent" && n.decision === "declined"));
 });
 
@@ -102,8 +103,8 @@ test("page: composed requests name the place and fit the consent card's 140 char
 
 // ---- RiskObserver ---------------------------------------------------------------
 
-const PEER_HOST = "localhost:8081";
-const FIRESCAN_ENTRY = { base: "http://localhost:8081", name: "check_location_risk" };
+const PEER_HOST = new URL(FIRESCAN.origin).host;
+const FIRESCAN_ENTRY = { base: FIRESCAN.origin, name: "check_location_risk" };
 
 /**
  * Drive an observer through a turn.
@@ -126,7 +127,7 @@ function turn(events, { consent, receipt, entry = FIRESCAN_ENTRY, source = "form
 
 const fetchOk = [
   { kind: "remote_fetch", phase: "start", peerOrigin: PEER_HOST, url: FIRESCAN.networkUrl },
-  { kind: "remote_fetch", phase: "end", status: "ok", peerOrigin: PEER_HOST, network: "firescan", fetchedUrls: { manifest: "http://localhost:8081/agent-manifest.json" } },
+  { kind: "remote_fetch", phase: "end", status: "ok", peerOrigin: PEER_HOST, network: "firescan", fetchedUrls: { manifest: `${FIRESCAN.origin}/agent-manifest.json` } },
   { kind: "remote_call", phase: "start", peerOrigin: PEER_HOST },
   { kind: "remote_call", phase: "end", status: "ok", peerOrigin: PEER_HOST },
 ];
@@ -191,7 +192,7 @@ test("observer: receipts from another origin or action are ignored", () => {
   const result = fireEngine.checkLocationRisk("demo-cedar-hollow");
   const other = turn([], { consent: "allow", receipt: { status: "succeeded", result }, entry: { base: "http://localhost:9999", name: "check_location_risk" } });
   assert.equal(other.outcome().reason, "NOT_CONSULTED");
-  const otherAction = turn([], { consent: "allow", receipt: { status: "succeeded", result: {} }, entry: { base: "http://localhost:8081", name: "list_demo_locations" } });
+  const otherAction = turn([], { consent: "allow", receipt: { status: "succeeded", result: {} }, entry: { base: FIRESCAN.origin, name: "list_demo_locations" } });
   assert.equal(otherAction.outcome().reason, "NOT_CONSULTED");
 });
 

@@ -97,7 +97,9 @@ test("FireScan calls no other site; ResilienceMesh calls only FireScan", async (
   assert.deepEqual((await json("apps/firescan/agent-manifest.json")).allowed_peers, []);
   const firescanNetwork = await json("apps/firescan/firescan.network.json");
   for (const agent of firescanNetwork.tools) assert.ok(!(agent.tools || []).some((ref) => /^https?:/.test(ref)));
-  assert.deepEqual((await json("apps/resiliencemesh/agent-manifest.json")).allowed_peers, ["http://localhost:8081"]);
+  const { FIRESCAN } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
+  assert.deepEqual((await json("apps/resiliencemesh/agent-manifest.json")).allowed_peers, [FIRESCAN.origin]);
+  assert.match(FIRESCAN.origin, /^https:\/\/[^/]+$/, "ResilienceMesh must call FireScan's hosted https origin.");
 });
 
 test("spec negatives: validateNetwork rejects a network whose agent names a missing tool", async () => {
@@ -112,7 +114,8 @@ test("spec negatives: validateNetwork rejects a network whose agent names a miss
 test("spec negatives: a closed peer policy refuses an unlisted origin", async () => {
   const { manifestAllowsPeer } = await import(runtimeUrl("engine.js"));
   const manifest = await json("apps/resiliencemesh/agent-manifest.json");
-  assert.equal(manifestAllowsPeer("http://localhost:8081/firescan", manifest), true);
+  assert.equal(manifestAllowsPeer(manifest.allowed_peers[0] + "/firescan", manifest), true);
+  assert.equal(manifestAllowsPeer("http://localhost:8081/firescan", manifest), false);
   assert.equal(manifestAllowsPeer("http://localhost:8082/firescan", manifest), false);
   const firescan = await json("apps/firescan/agent-manifest.json");
   assert.equal(manifestAllowsPeer("http://127.0.0.1:8080/resiliencemesh", firescan), false);

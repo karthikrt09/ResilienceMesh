@@ -81,7 +81,9 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 - Each site folder has `wrangler.jsonc` (an assets-only Worker) and `.assetsignore` (ADR-007 update). `wrangler deploy --dry-run` passes for both.
 - Worker build settings: production branch `claude/magical-meitner-ewd5am`, root directory `/apps/<app>`, no build command, deploy command `npx wrangler deploy`.
 - The first builds failed because they ran on `main`, which has no `apps/` folder yet. The branch setting is now fixed.
-- Next: confirm both Workers deploy, record their `*.workers.dev` URLs, then switch ResilienceMesh from FireScan's localhost URL to the hosted https URL (config, hocon `tools` and `link_labels`, `allowed_peers`), rebuild, rerun all tests, and run `check_partner.mjs` against the hosted FireScan.
+- 2026-12-05: FireScan is live at https://firescan-demo.karthikrt-rt.workers.dev/ (owner verified the page and `agent-manifest.json`). The owner enabled workers.dev, and both Workers use a dedicated `resiliencemesh-builds` token.
+- ResilienceMesh now calls FireScan's hosted URL `https://firescan-demo.karthikrt-rt.workers.dev/firescan` in its config, hocon `tools`/`link_labels` and `allowed_peers`. The e2e harness rewrites a temporary copy to `http://localhost:8081`, so the browser tests still control FireScan. Unit: 48 pass; e2e: 11 pass.
+- Next: confirm the `resiliencemesh-demo` deploy, then test the hosted ResilienceMesh -> hosted FireScan flow in a browser. This cloud environment cannot reach workers.dev, so the owner checks it. Also set Build watch paths to `apps/<app>/*`.
 
 ## Next action
 

@@ -28,12 +28,12 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "http://localhost:8081"
+    "https://firescan-demo.karthikrt-rt.workers.dev"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "ResilienceMesh calls only FireScan, after the visitor approves each contact on the runtime's consent card. FireScan's origin is local-development only; it changes to FireScan's https origin before hosting."
+    "note": "ResilienceMesh calls only FireScan (hosted on Cloudflare Workers), after the visitor approves each contact on the runtime's consent card."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

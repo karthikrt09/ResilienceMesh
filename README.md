@@ -53,7 +53,11 @@ Then open:
 - http://localhost:8081/ for FireScan;
 - http://127.0.0.1:8080/ for ResilienceMesh.
 
-The two sites must run on different origins, as above. Both use the keyless `browser://mock` router by default; add a key under "AI model settings" to use a real model.
+The two sites must run on different origins, as above. ResilienceMesh calls FireScan's **hosted** address (`https://firescan-demo.karthikrt-rt.workers.dev/firescan`, set in `apps/resiliencemesh/js/config.js`), so a local ResilienceMesh works even without the local FireScan running. The e2e tests point a temporary copy at the local FireScan instead.
+
+Hosted (Cloudflare Workers, deployed from this repository on every push):
+- FireScan: https://firescan-demo.karthikrt-rt.workers.dev/
+- ResilienceMesh: https://resiliencemesh-demo.karthikrt-rt.workers.dev/ Both use the keyless `browser://mock` router by default; add a key under "AI model settings" to use a real model.
 
 Tests:
 

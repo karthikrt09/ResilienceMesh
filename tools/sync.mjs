@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Copies the pinned official runtime, its official test helpers and our shared contracts
-// into each app.
+// Copies the pinned official runtime, its official test helpers, our shared contracts and
+// our shared page modules (shared/) into each app.
 //
 //   node tools/sync.mjs          write the copies
 //   node tools/sync.mjs --check  exit 1 if any copy differs from its source
@@ -16,6 +16,10 @@ const RUNTIME = path.join(ROOT, "tools/agentify-website/runtime");
 export const APPS = ["resiliencemesh", "firescan"];
 const CONTRACTS = [
   { source: "contracts/fire-risk-result.schema.json", exportName: "FIRE_RISK_RESULT_SCHEMA", target: "js/contracts/fire-risk-result.schema.js" },
+];
+// Our own page modules shared by every site, copied unchanged into apps/<site>/<target>.
+const SHARED = [
+  { source: "shared/js/chat-tidy.js", target: "js/chat-tidy.js" },
 ];
 // The official test helpers, copied unchanged into each app's tests/ folder.
 const TEMPLATE_TESTS = path.join(ROOT, "tools/agentify-website/templates/tests");
@@ -88,6 +92,18 @@ export async function sync(check) {
       } else {
         await mkdir(path.dirname(out), { recursive: true });
         await writeFile(out, text);
+      }
+    }
+    for (const shared of SHARED) {
+      const source = await readFile(path.join(ROOT, shared.source));
+      const out = path.join(ROOT, "apps", app, shared.target);
+      if (check) {
+        let current = null;
+        try { current = await readFile(out); } catch {}
+        if (!current || !source.equals(current)) problems.push(`${app}: ${shared.target} differs from ${shared.source}`);
+      } else {
+        await mkdir(path.dirname(out), { recursive: true });
+        await writeFile(out, source);
       }
     }
     for (const helper of TEST_HELPERS) {

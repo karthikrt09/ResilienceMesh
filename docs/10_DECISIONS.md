@@ -154,3 +154,12 @@ Trade-off: wrapping `engine.actions.execute` relies on a runtime method that the
 ## ADR-014: FireRiskResult has no null values
 Status: Accepted (2026-12-04)
 The runtime's schema subset has no `null` type and no `oneOf`, and it rejects unexpected keys. So optional fields (`recordId`, `url`, `updatedAt`, `attribution`, `note`, location fields) are **omitted** when unknown, never set to null. `contracts/fire-risk-result.schema.json` is the source of truth. `tools/sync.mjs` copies it into each site as an ES module, and a test checks that the copies match. This supersedes the `| null` notation in `docs/15_RESULT_CONTRACTS.md`.
+
+## ADR-015: Readable demo UI: progress strip, side-by-side assistant, tidied mock replies
+Status: Accepted (2026-12-05, after owner feedback on the hosted demo)
+Problem: on the hosted ResilienceMesh, the consent card appeared in the chat far below the button, so the visitor did not see the result appear above. The page was crowded, and the mock's raw JSON reply filled the chat.
+Decision:
+- ResilienceMesh is a two-column workspace: ask, progress, result and guidance on the left, the assistant (chat, agents, settings) on the right. On a phone the columns stack.
+- A three-step progress strip (`js/progress.js`, pure and unit-tested) appears under the button: Your approval, FireScan checks, Result. While the consent card waits, it shows "Your approval is needed" with a button that focuses the card. When the answer arrives, the page scrolls to the result.
+- The activity log is collapsed under the result ("How this answer was produced"), and "How it works" moved to the footer.
+- `shared/js/chat-tidy.js` is copied to both sites by `tools/sync.mjs`. In mock mode only, it replaces the mock's raw reply bubble with a labelled one-sentence summary from the page's own structured result. The raw output stays, unchanged, under a collapsed "Technical details". A real model's reply is never touched. This is page DOM only; the runtime is unchanged.

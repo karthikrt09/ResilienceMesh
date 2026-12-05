@@ -85,6 +85,11 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 - ResilienceMesh now calls FireScan's hosted URL `https://firescan-demo.karthikrt-rt.workers.dev/firescan` in its config, hocon `tools`/`link_labels` and `allowed_peers`. The e2e harness rewrites a temporary copy to `http://localhost:8081`, so the browser tests still control FireScan. Unit: 48 pass; e2e: 11 pass.
 - Next: confirm the `resiliencemesh` Worker deploy, then test the hosted ResilienceMesh -> hosted FireScan flow in a browser. This cloud environment cannot reach workers.dev, so the owner checks it. Also set Build watch paths to `apps/<app>/*`.
 
+### 2026-12-05: Hosted demo verified, UI redesign
+- The owner verified hosted ResilienceMesh -> hosted FireScan in a browser: a consent card for `firescan-demo.karthikrt-rt.workers.dev`, then RISK_SIGNAL_PRESENT with sources and freshness.
+- Following the owner's feedback, the ResilienceMesh UI was redesigned (ADR-015): a two-column workspace, a progress strip with an approval prompt, scroll to the result, a collapsed activity log, and tidied mock replies in both sites' chats.
+- Tests: unit 52 pass; e2e 12 pass. The new e2e checks cover the approval prompt, the progress states, the tidied chat with the raw output kept, and a phone layout with no sideways scroll and the result in view.
+
 ## Next action
 
 Phase 1 is done. Wait for the owner. In the phase plan, Phase 2 is **optional live FireScan sources** (`prompts/02_ADD_LIVE_FIRESCAN.md`), which is still blocked by B1: no live adapter is approved, because the endpoints, terms and CORS of the official hosts were unverifiable in Phase 0. Options for the owner:

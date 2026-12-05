@@ -71,7 +71,9 @@ test("FireScan standalone: its own assistant answers through its local read acti
   await page.click("#ns-send");
   await page.waitForFunction(() => document.querySelector("#result")?.dataset.status === "RISK_SIGNAL_PRESENT", null, { timeout: 20000 });
   assert.equal(await page.inputValue("#location-select"), "demo-cedar-hollow");
-  await page.waitForFunction(() => /mock summary/.test(document.querySelector("#ns-msgs")?.innerText || ""), null, { timeout: 20000 });
+  await page.waitForSelector("#ns-msgs .mock-tidied", { timeout: 20000 });
+  assert.match(await page.locator(".mock-tidied .mock-summary").last().innerText(), /FireScan checked Cedar Hollow .*: RISK_SIGNAL_PRESENT/);
+  assert.match(await page.locator(".mock-tidied .mock-raw pre").last().textContent(), /^\(mock summary\)/, "The raw mock output must stay available.");
   assert.equal(await page.locator(".ns-consent").count(), 0, "FireScan's own assistant contacted another site.");
   assert.deepEqual(errors, []);
   await context.close();
@@ -98,6 +100,9 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
     assert.match(words, /FireScan/);
     assert.match(words, /localhost:8081/);
     assert.match(words, /demo-cedar-hollow/);
+    // The page says, next to the button, that approval is needed.
+    assert.equal(await page.isVisible("#action-needed"), true);
+    assert.equal(await page.getAttribute('#progress [data-step="approval"]', "data-state"), "active");
     // Keyboard users land on the card.
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("ns-consent-title")), true);
     assert.deepEqual(await env.servers.firescan.requests(), [], "FireScan was contacted before the visitor allowed it.");
@@ -108,8 +113,13 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
   assert.match(result.text, /2026-08-15 17:55 UTC/);
   assert.match(result.text, /FIXTURE/);
   assert.match(result.text, /fresh/);
-  assert.match(result.text, /Answered by FireScan \(http:\/\/localhost:8081\)/);
-  const activity = await page.locator("#activity-list").innerText();
+  assert.match(result.text, /Answered by FireScan \(localhost:8081\)/);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done"]);
+  assert.equal(await page.isVisible("#action-needed"), false);
+  // The chat shows one plain sentence, not the mock's raw JSON.
+  await page.waitForSelector("#ns-msgs .mock-tidied");
+  assert.match(await page.locator(".mock-tidied .mock-summary").last().innerText(), /FireScan answered RISK_SIGNAL_PRESENT/);
+  const activity = await page.locator("#activity-list").textContent();
   for (const step of [/Asked your permission to contact FireScan/, /You allowed/, /Loaded FireScan's published network “firescan”/, /check_location_risk returned RISK_SIGNAL_PRESENT/]) assert.match(activity, step);
   // FireScan saw only cross-origin reads of its public files, with no credentials.
   const requests = await env.servers.firescan.requests();
@@ -148,7 +158,8 @@ test("ResilienceMesh -> FireScan: Decline sends nothing to FireScan and shows UN
   assert.equal(result.status, "UNKNOWN");
   assert.equal(result.reason, "CONSENT_DECLINED");
   assert.match(result.text, /Do not assume it is safe/);
-  assert.match(await page.locator("#activity-list").innerText(), /You declined\. Nothing was sent to FireScan\./);
+  assert.match(await page.locator("#activity-list").textContent(), /You declined\. Nothing was sent to FireScan\./);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["failed", "skipped", "done"]);
   assert.deepEqual(await env.servers.firescan.requests(), []);
   assert.deepEqual(errors, []);
   await context.close();
@@ -161,11 +172,28 @@ test("ResilienceMesh -> FireScan offline: UNKNOWN / SOURCE_UNAVAILABLE, never a 
     const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow");
     assert.equal(result.status, "UNKNOWN");
     assert.equal(result.reason, "SOURCE_UNAVAILABLE");
-    assert.match(await page.locator("#activity-list").innerText(), /Could not load FireScan/);
+    assert.match(await page.locator("#activity-list").textContent(), /Could not load FireScan/);
     await context.close();
   } finally {
     await env.servers.firescan.start();
   }
+});
+
+test("ResilienceMesh on a phone: no sideways scrolling, and the result comes into view", async () => {
+  const context = await env.browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.goto(URLS.resiliencemesh);
+  await page.waitForSelector(".ns-input", { timeout: 15000 });
+  const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow");
+  assert.equal(result.status, "RISK_SIGNAL_PRESENT");
+  await page.waitForTimeout(800);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "The page scrolls sideways on a phone.");
+  const box = await page.locator("#result-card").boundingBox();
+  assert.ok(box && box.y < 844 && box.y + box.height > 0, "The result is not in view after the answer.");
+  assert.deepEqual(errors, []);
+  await context.close();
 });
 
 test("reuse: an unrelated third-party site calls FireScan's shared capability too", async () => {

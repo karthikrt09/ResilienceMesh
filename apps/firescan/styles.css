@@ -147,3 +147,10 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
 }
+
+/* The mock reply, tidied by js/chat-tidy.js */
+#agent-app .ns-msg.mock-tidied { white-space: normal; }
+.mock-label { display: inline-block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #92400e; background: #fef3c7; border-radius: 4px; padding: 1px 6px; }
+.mock-summary { margin: 6px 0; }
+.mock-raw summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); }
+.mock-raw pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.75rem; max-height: 220px; overflow: auto; background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 6px; }

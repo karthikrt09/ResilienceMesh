@@ -51,6 +51,9 @@ export class RiskObserver {
     this.failure = null;
     this.receipt = null;
     this.runError = null;
+    this.consentPending = false;
+    this.allowed = false;
+    this.peerStarted = false;
     this.steps = [];
   }
 
@@ -72,6 +75,17 @@ export class RiskObserver {
   }
 
   /**
+   * Note that the runtime is showing a consent card and waiting for the visitor.
+   *
+   * :param info: The card's info (peerLabel, peerOrigin host, requestText).
+   */
+  onConsentRequested(info) {
+    if (!this.isPeer(info?.peerOrigin)) return;
+    this.involved = true;
+    this.consentPending = true;
+  }
+
+  /**
    * Record the visitor's answer on the consent card.
    *
    * :param info: The card's info (peerLabel, peerOrigin host, requestText).
@@ -80,11 +94,13 @@ export class RiskObserver {
   onConsent(info, decision) {
     if (!this.isPeer(info?.peerOrigin)) return;
     this.involved = true;
+    this.consentPending = false;
     this.step("info", `Asked your permission to contact ${info.peerLabel || this.peer.label} (${info.peerOrigin}) with: “${String(info.requestText || "").slice(0, 140)}”`);
     if (decision === "decline") {
       this.declined = true;
       this.step("warn", `You declined. Nothing was sent to ${this.peer.label}.`);
     } else {
+      this.allowed = true;
       this.step("ok", decision === "always"
         ? `You allowed ${this.peer.label} for the rest of this visit.`
         : `You allowed this one request to ${this.peer.label}.`);
@@ -137,6 +153,7 @@ export class RiskObserver {
       }
     } else if (ev.kind === "remote_fetch" && this.isPeer(ev.peerOrigin)) {
       this.involved = true;
+      this.peerStarted = true;
       if (ev.phase === "start") this.step("info", `Fetching ${this.peer.label}'s public agent-manifest.json and network from ${ev.url}`);
       else if (ev.phase === "end" && ev.status === "error") {
         this.failure = ev.error || "fetch failed";
@@ -146,6 +163,7 @@ export class RiskObserver {
       }
     } else if (ev.kind === "remote_call" && this.isPeer(ev.peerOrigin)) {
       this.involved = true;
+      this.peerStarted = true;
       if (ev.phase === "start") this.step("info", `Running ${this.peer.label}'s own assistant in this browser, with its shared read actions from its bridge.`);
       else if (ev.phase === "end" && ev.status === "error") {
         this.failure = ev.error || "peer error";

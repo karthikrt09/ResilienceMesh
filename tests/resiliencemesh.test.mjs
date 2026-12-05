@@ -204,3 +204,48 @@ test("observer: a consent card for another site does not count as FireScan", () 
   assert.equal(observer.declined, false);
   assert.equal(observer.relevant(), false);
 });
+
+// ---- Progress strip ------------------------------------------------------------
+
+const { progressSteps, needsApproval } = await import(kit.url("js/progress.js"));
+const states = (observer, finished) => progressSteps(observer, finished).map((step) => step.state);
+
+test("progress: waiting for the card, then approved, then answered", () => {
+  const observer = new RiskObserver(FIRESCAN);
+  observer.expectFormTurn("q");
+  observer.onTrace({ kind: "run", phase: "start", id: "p1", input: "q" });
+  assert.deepEqual(states(observer, false), ["active", "todo", "todo"]);
+  assert.equal(needsApproval(observer), false);
+  const info = { peerLabel: "FireScan", peerOrigin: PEER_HOST, requestText: "q" };
+  observer.onConsentRequested(info);
+  assert.equal(needsApproval(observer), true);
+  assert.equal(progressSteps(observer, false)[0].detail, "Waiting for you");
+  observer.onConsent(info, "allow");
+  assert.equal(needsApproval(observer), false);
+  assert.deepEqual(states(observer, false), ["done", "active", "todo"]);
+  observer.onReceipt(FIRESCAN_ENTRY, { status: "succeeded", result: fireEngine.checkLocationRisk("demo-cedar-hollow") });
+  observer.onTrace({ kind: "run", phase: "end", id: "p1", status: "ok" });
+  const finished = progressSteps(observer, true);
+  assert.deepEqual(finished.map((s) => s.state), ["done", "done", "done"]);
+  assert.equal(finished[2].detail, "RISK_SIGNAL_PRESENT");
+});
+
+test("progress: a decline marks approval failed and FireScan not contacted", () => {
+  const observer = turn([], { consent: "decline" });
+  const steps = progressSteps(observer, true);
+  assert.deepEqual(steps.map((s) => s.state), ["failed", "skipped", "done"]);
+  assert.equal(steps[1].detail, "Not contacted");
+  assert.equal(steps[2].detail, "UNKNOWN (CONSENT_DECLINED)");
+});
+
+test("progress: an unreachable FireScan marks the check failed", () => {
+  const observer = turn([{ kind: "remote_fetch", phase: "end", status: "error", error: "Failed to fetch", peerOrigin: PEER_HOST }], { consent: "allow" });
+  assert.deepEqual(states(observer, true), ["done", "failed", "done"]);
+});
+
+test("progress: a remembered 'Always allow' skips straight to FireScan's check", () => {
+  const observer = new RiskObserver(FIRESCAN);
+  observer.onTrace({ kind: "run", phase: "start", id: "p2", input: "q" });
+  observer.onTrace({ kind: "remote_call", phase: "start", peerOrigin: PEER_HOST });
+  assert.deepEqual(states(observer, false), ["done", "active", "todo"]);
+});

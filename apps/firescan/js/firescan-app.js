@@ -73,7 +73,7 @@ export class FireScanPage {
   /**
    * Every real place a live check knows, for the page's search suggestions.
    *
-   * :return: [{placeId, label}].
+   * :return: [{placeId, name, county, label, kind}].
    */
   listAllLivePlaces() {
     return listAllLivePlaces();

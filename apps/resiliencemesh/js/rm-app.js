@@ -11,7 +11,7 @@ const censusIds = new Set(census.map((place) => place.placeId));
 const REAL_PLACES = new PlaceIndex([
   ...census,
   ...LIVE_PLACES.filter((place) => !censusIds.has(place.locationId))
-    .map((place) => ({ placeId: place.locationId, name: place.name, county: place.county, kind: "community" })),
+    .map((place) => ({ placeId: place.locationId, name: place.name, county: place.county, kind: "town" })),
 ]);
 
 /**
@@ -71,10 +71,12 @@ export class ResilienceMeshPage {
   /**
    * Every real place, for search suggestions.
    *
-   * :return: [{locationId, label}], sorted by label.
+   * :return: [{locationId, name, county, label, kind: "city"|"community"|"town"}], sorted by label.
    */
   listAllRealPlaces() {
-    return REAL_PLACES.places.map((place) => ({ locationId: place.placeId, label: place.label })).sort((a, b) => a.label.localeCompare(b.label));
+    return REAL_PLACES.places
+      .map((place) => ({ locationId: place.placeId, name: place.name, county: place.county, label: place.label, kind: place.kind }))
+      .sort((a, b) => a.label.localeCompare(b.label));
   }
 
   /**

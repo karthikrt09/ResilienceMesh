@@ -177,3 +177,16 @@ export async function openPage(browser, url) {
   await page.waitForSelector(".ns-input", { timeout: 15000 });
   return { page, context, errors };
 }
+
+/**
+ * Choose a place in a site's place search box, as a visitor does: type, then click the
+ * suggestion.
+ *
+ * :param page: The page.
+ * :param query: What to type ("demo" lists the demo places).
+ * :param placeId: The suggestion to click.
+ */
+export async function choosePlace(page, query, placeId) {
+  await page.fill("#place-input", query);
+  await page.click(`#place-options [data-place-id="${placeId}"]`);
+}

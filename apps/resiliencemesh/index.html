@@ -39,7 +39,7 @@
     </nav>
   </header>
   <aside class="safety-banner" role="note" aria-label="Safety notice">
-    <div class="wrap"><strong>Demonstration only</strong> — synthetic data, not an official emergency-warning service. In immediate danger, <strong>Call 911</strong> and follow local authorities.</div>
+    <div class="wrap"><strong>Demonstration only</strong> — demo places use synthetic data, live checks use uncertified public data; not an official emergency-warning service. In immediate danger, <strong>Call 911</strong> and follow local authorities.</div>
   </aside>
 
   <main id="main">
@@ -90,7 +90,7 @@
       <div class="section-head">
         <div>
           <h2 id="command-heading">Wildfire Response Command Center</h2>
-          <p>Ask FireScan, an independent agent website, about a fictional place. Nothing is sent until you approve.</p>
+          <p>Ask FireScan, an independent agent website, about a California place or a fictional demo place. Nothing is sent until you approve.</p>
         </div>
       </div>
 
@@ -117,18 +117,17 @@
         <div class="task">
           <section class="card ask-card" aria-labelledby="ask-heading">
             <h3 id="ask-heading" class="card-title">Check wildfire risk for a place</h3>
-            <p class="lead">Pick a <strong>real place</strong> for live official data, or a <strong>demo place</strong> (fictional) to see each kind of result. You get one of three answers: risk signal present, no identified risk, or unknown. <span class="nowrap">Unknown never means safe.</span></p>
+            <p class="lead">Type a <strong>real California place</strong> for live official data, or type <strong>demo</strong> for a fictional demo place that shows each kind of result. You get one of three answers: risk signal present, no identified risk, or unknown. <span class="nowrap">Unknown never means safe.</span></p>
             <p id="rm-live-note" class="hint small" hidden>Live check: FireScan reads public CAL FIRE, Cal OES and NIFC services when you ask, and answers in the same structure. The agencies do not certify the data, and neither site is an official warning service.</p>
             <form id="ask-form" class="ask-form">
-              <div class="field">
-                <label for="place-select" id="place-select-label">Place <span id="place-mode" class="place-mode place-mode-fixture">Demo · synthetic</span></label>
-                <select id="place-select" name="place" class="input"></select>
-              </div>
-              <div class="field">
-                <label for="place-search" id="place-search-label">Or search any California place <span class="hint">(optional)</span></label>
-                <input id="place-search" name="place-search" class="input" type="text" maxlength="120" autocomplete="off" list="rm-all-places" aria-describedby="place-search-help" placeholder="Start typing, e.g. Porterville">
-                <datalist id="rm-all-places"></datalist>
-                <p id="place-search-help" class="hint field-help"><span id="rm-place-count">1,600+</span> cities and communities: every official Census place, plus a few well-known towns. A searched place replaces the one picked in the list.</p>
+              <div class="field place-field">
+                <label for="place-input" id="place-input-label">Place <span id="place-mode" class="place-mode place-mode-fixture">Demo · synthetic</span></label>
+                <div class="place-input-wrap">
+                  <input id="place-input" name="place" class="input" type="text" maxlength="200" aria-describedby="place-help judge-note" placeholder="Type a California city, e.g. Porterville">
+                  <ul id="place-options" class="place-options" aria-label="Matching places" hidden></ul>
+                </div>
+                <p id="place-help" class="hint field-help">Search <span id="place-count">1,600+</span> California cities and communities: every official Census place.</p>
+                <p id="judge-note" class="judge-note"><span><strong>Judges:</strong> type <kbd>demo</kbd> to pick a fictional demo place with repeatable synthetic data. Anything else is a real place, checked live against official sources.</span></p>
               </div>
               <div class="field">
                 <label for="question">Question <span class="hint">(optional)</span></label>

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { ROOT, URLS, openPage, startAll } from "./harness.mjs";
+import { ROOT, URLS, openPage, startAll, choosePlace } from "./harness.mjs";
 
 let env;
 before(async () => { env = await startAll(); });
@@ -24,7 +24,7 @@ const STATUSES = ["RISK_SIGNAL_PRESENT", "NO_IDENTIFIED_RISK", "UNKNOWN"];
  * :return: The result panel's status and reason.
  */
 async function askResilienceMesh(page, placeId, answer, onCard) {
-  await page.selectOption("#place-select", placeId);
+  await choosePlace(page, "demo", placeId);
   await page.click("#ask-button");
   const card = page.locator(".ns-consent").last();
   await card.waitFor({ timeout: 10000 });
@@ -50,7 +50,7 @@ test("FireScan standalone: the human page gives all three results, with its own 
     "demo-dry-creek-bend": ["UNKNOWN", "SOURCE_STALE"],
   };
   for (const [id, [status, reason]] of Object.entries(expected)) {
-    await page.selectOption("#location-select", id);
+    await choosePlace(page, "demo", id);
     await page.click("#check-button");
     assert.equal(await page.getAttribute("#result", "data-status"), status, id);
     const text = await page.locator("#result").innerText();
@@ -58,7 +58,8 @@ test("FireScan standalone: the human page gives all three results, with its own 
     assert.match(text, /FIXTURE/);
     if (reason) assert.match(text, new RegExp(reason));
   }
-  await page.fill("#location-text", "Springfield");
+  await page.fill("#place-input", "Springfield");
+  await page.keyboard.press("Escape");
   await page.click("#check-button");
   assert.match(await page.locator("#result").innerText(), /LOCATION_UNRESOLVED/);
   assert.deepEqual(errors, []);
@@ -70,7 +71,7 @@ test("FireScan standalone: its own assistant answers through its local read acti
   await page.fill("#ns-input", "Is there a wildfire risk near Cedar Hollow?");
   await page.click("#ns-send");
   await page.waitForFunction(() => document.querySelector("#result")?.dataset.status === "RISK_SIGNAL_PRESENT", null, { timeout: 20000 });
-  assert.equal(await page.inputValue("#location-select"), "demo-cedar-hollow");
+  assert.equal(await page.inputValue("#place-input"), "Demo · Cedar Hollow (fictional), Ventura County");
   await page.waitForSelector("#ns-msgs .mock-tidied", { timeout: 20000 });
   assert.match(await page.locator(".mock-tidied .mock-summary").last().innerText(), /FireScan checked Cedar Hollow .*: RISK_SIGNAL_PRESENT/);
   assert.match(await page.locator(".mock-tidied .mock-raw pre").last().textContent(), /^\(mock summary\)/, "The raw mock output must stay available.");
@@ -85,8 +86,12 @@ test("ResilienceMesh standalone: loads with its own chat and settings, and conta
   assert.match(await page.textContent("#assistant-status"), /connected/i);
   assert.match((await page.locator(".ns-llmbadge").allInnerTexts()).join(" "), /MOCK LLM/);
   assert.ok(await page.getByText("AI model settings").count() > 0);
-  assert.equal(await page.locator("#place-select optgroup:first-of-type option").count(), 4, "Four fictional demo places.");
-  assert.ok(await page.locator("#place-select optgroup:last-of-type option").count() >= 30, "Real places for live checks.");
+  assert.equal(await page.inputValue("#place-input"), "Demo · Cedar Hollow (fictional), Ventura County", "The demo place is the default.");
+  await page.fill("#place-input", "demo");
+  assert.equal(await page.locator("#place-options [role=option]").count(), 4, "Four fictional demo places.");
+  await page.fill("#place-input", "Para");
+  assert.ok(await page.locator('#place-options [data-place-id="live-paradise"]').count() === 1, "Real places for live checks.");
+  await page.keyboard.press("Escape");
   await page.waitForTimeout(500);
   assert.deepEqual(await env.servers.firescan.requests(), [], "ResilienceMesh contacted FireScan before any consent.");
   assert.deepEqual(errors, []);
@@ -140,7 +145,7 @@ test("ResilienceMesh -> FireScan: NO_IDENTIFIED_RISK and FireScan's own UNKNOWN 
   // "Always allow" remembers FireScan for this visit: no new card.
   for (const [place, name, reason] of [["demo-granite-gap", "Granite Gap", "OUT_OF_COVERAGE"], ["demo-dry-creek-bend", "Dry Creek Bend", "SOURCE_STALE"]]) {
     const before = await page.locator(".ns-consent").count();
-    await page.selectOption("#place-select", place);
+    await choosePlace(page, "demo", place);
     await page.click("#ask-button");
     await page.waitForFunction((label) => document.querySelector("#rm-result")?.dataset.status === "UNKNOWN" && document.querySelector("#rm-result").innerText.includes(label), name, { timeout: 30000 });
     assert.equal(await page.locator(".ns-consent").count(), before);

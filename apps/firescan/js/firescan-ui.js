@@ -2,86 +2,57 @@
 // including results the page's own assistant fetched.
 import { App } from "./firescan-app.js";
 import { renderRiskResult } from "./result-view.js";
+import { PlaceCombobox, parseQuery } from "./place-combobox.js";
 
-const select = document.querySelector("#location-select");
 const placeMode = document.querySelector("#place-mode");
-const freeText = document.querySelector("#location-text");
 const form = document.querySelector("#check-form");
 const button = document.querySelector("#check-button");
 const output = document.querySelector("#result");
 const liveNote = document.querySelector("#live-note");
-const suggestions = document.querySelector("#all-places");
-const placeCount = document.querySelector("#place-count");
+const input = document.querySelector("#place-input");
+
+// One search box for every place (ADR-018): "demo" lists the fictional demo places, any
+// other text the real California places. Demo Cedar Hollow is filled in at first, so the
+// default check stays the deterministic judging path.
+const demoPlaces = App.page.listDemoLocations().locations.map((location) => ({ id: location.locationId, name: location.name, county: location.county, kind: "demo" }));
+const realPlaces = App.page.listAllLivePlaces().map((place) => ({ id: place.placeId, name: place.name, county: place.county, kind: place.kind }));
+document.querySelector("#place-count").textContent = realPlaces.length.toLocaleString("en-US");
+const combobox = new PlaceCombobox({
+  input,
+  list: document.querySelector("#place-options"),
+  places: [...demoPlaces, ...realPlaces],
+  featuredIds: App.page.listLivePlaces().places.map((place) => place.placeId),
+  allowCoordinates: true,
+  onChange: () => showMode(),
+});
 
 /**
- * Build an option group.
+ * What the form will check: the chosen place's id, else the typed text.
  *
- * :param label: The group label.
- * :param places: [{value, label}].
- * :return: The <optgroup>.
+ * :return: {query, mode: "fixture"|"live", matched}.
  */
-function group(label, places) {
-  const element = document.createElement("optgroup");
-  element.label = label;
-  element.append(...places.map((place) => {
-    const option = document.createElement("option");
-    option.value = place.value;
-    option.textContent = place.label;
-    return option;
-  }));
-  return element;
-}
-
-// One list, two labelled groups. The place chosen decides the data: a real place is
-// checked live against official sources, a demo place against synthetic fixtures. The
-// fictional Cedar Hollow stays selected by default (the deterministic judging path).
-select.replaceChildren(
-  group("Demo places · synthetic (fictional)", App.page.listDemoLocations().locations.map((location) => ({ value: location.locationId, label: location.label }))),
-  group("Featured real places · live official data", App.page.listLivePlaces().places
-    .map((place) => ({ value: place.placeId, label: `${place.name}, ${place.county} County` }))
-    .sort((a, b) => a.label.localeCompare(b.label))),
-);
-
-// Search suggestions: every California Census place (the browser filters as you type).
-const allPlaces = App.page.listAllLivePlaces();
-suggestions.replaceChildren(...allPlaces.map((place) => Object.assign(document.createElement("option"), { value: place.label })));
-placeCount.textContent = allPlaces.length.toLocaleString("en-US");
-
-/**
- * Which data a query will use: demo places by id or name, everything else live.
- *
- * :param query: The selected id or the typed text.
- * :return: "fixture" or "live".
- */
-function modeFor(query) {
-  return App.page.resolveDemoLocation(query) ? "fixture" : "live";
-}
-
-/**
- * The query the form will send: the typed text, else the selected place.
- *
- * :return: The query.
- */
-function currentQuery() {
-  return freeText.value.trim() || select.value;
+function currentChoice() {
+  const place = combobox.selected;
+  if (place) return { query: place.id, mode: place.kind === "demo" ? "fixture" : "live", matched: true };
+  const text = input.value.trim();
+  const { demo, rest } = parseQuery(text);
+  const demoId = demo ? App.page.resolveDemoLocation(rest) : "";
+  if (demoId) return { query: demoId, mode: "fixture", matched: true };
+  return { query: text, mode: "live", matched: Boolean(text) && !demo && Boolean(App.page.resolveLivePlace(text)) };
 }
 
 /**
  * Show which data the current choice uses.
  */
 function showMode() {
-  const query = currentQuery();
-  const live = modeFor(query) === "live";
-  const typed = freeText.value.trim();
-  const unmatched = live && typed.length > 0 && !App.page.resolveLivePlace(typed);
-  placeMode.textContent = unmatched ? "No place matched yet" : live ? "Live · official data" : "Demo · synthetic";
-  placeMode.className = `place-mode place-mode-${unmatched ? "none" : live ? "live" : "fixture"}`;
+  const { mode, matched } = currentChoice();
+  const live = mode === "live";
+  placeMode.textContent = !matched ? (input.value.trim() ? "Pick a place from the list" : "Type a place") : live ? "Live · official data" : "Demo · synthetic";
+  placeMode.className = `place-mode place-mode-${!matched ? "none" : live ? "live" : "fixture"}`;
   button.textContent = live ? "Check live official data" : "Check wildfire risk";
   liveNote.hidden = !live;
 }
-select.addEventListener("change", showMode);
-freeText.addEventListener("input", showMode);
-showMode();
+combobox.select("demo-cedar-hollow");
 
 /**
  * Show a result in the result card.
@@ -95,20 +66,16 @@ function show(result) {
 }
 
 App.page.onResult((result) => {
-  // Keep the form in step with results the assistant fetched.
+  // Keep the box in step with results the assistant fetched.
   const id = result.location?.locationId;
-  if (id && [...select.options].some((option) => option.value === id)) {
-    select.value = id;
-    freeText.value = "";
-    showMode();
-  }
+  if (id && combobox.selected?.id !== id) combobox.select(id);
   show(result);
 });
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const query = currentQuery();
-  if (modeFor(query) === "fixture") {
+  const { query, mode } = currentChoice();
+  if (mode === "fixture") {
     App.page.checkLocationRisk(query);
     output.focus();
     return;

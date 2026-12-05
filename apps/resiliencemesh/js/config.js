@@ -25,10 +25,10 @@ export const FIRESCAN = {
  * the ones FireScan publishes, so a request can name the place unambiguously.
  */
 export const DEMO_PLACES = [
-  { locationId: "demo-cedar-hollow", name: "Cedar Hollow", label: "Cedar Hollow (fictional), Ventura County" },
-  { locationId: "demo-laurel-flats", name: "Laurel Flats", label: "Laurel Flats (fictional), Ventura County" },
-  { locationId: "demo-granite-gap", name: "Granite Gap", label: "Granite Gap (fictional), Inyo County" },
-  { locationId: "demo-dry-creek-bend", name: "Dry Creek Bend", label: "Dry Creek Bend (fictional), Butte County" },
+  { locationId: "demo-cedar-hollow", name: "Cedar Hollow", county: "Ventura", label: "Cedar Hollow (fictional), Ventura County" },
+  { locationId: "demo-laurel-flats", name: "Laurel Flats", county: "Ventura", label: "Laurel Flats (fictional), Ventura County" },
+  { locationId: "demo-granite-gap", name: "Granite Gap", county: "Inyo", label: "Granite Gap (fictional), Inyo County" },
+  { locationId: "demo-dry-creek-bend", name: "Dry Creek Bend", county: "Butte", label: "Dry Creek Bend (fictional), Butte County" },
 ];
 
 export const DEFAULT_QUESTION = "Is there a wildfire risk near me?";

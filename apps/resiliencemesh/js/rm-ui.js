@@ -10,8 +10,9 @@ import { needsApproval, progressSteps } from "./progress.js";
 import { renderPending, renderRiskResult, renderUnknown } from "./result-view.js";
 import { renderActivity } from "./activity-log.js";
 import { watchMockReplies } from "./chat-tidy.js";
+import { PlaceCombobox, parseQuery } from "./place-combobox.js";
+import { normalizeText } from "./place-search.js";
 
-const select = document.querySelector("#place-select");
 const question = document.querySelector("#question");
 const form = document.querySelector("#ask-form");
 const progressCard = document.querySelector("#progress-card");
@@ -38,36 +39,55 @@ const liveNote = document.querySelector("#rm-live-note");
 const kpiMode = document.querySelector("#kpi-mode");
 const kpiModeLabel = document.querySelector("#kpi-mode-label");
 const askButton = document.querySelector("#ask-button");
-const search = document.querySelector("#place-search");
-const searchHelp = document.querySelector("#place-search-help");
+const input = document.querySelector("#place-input");
+const help = document.querySelector("#place-help");
 
-// Search suggestions: every California Census place (the browser filters as you type).
-const allPlaces = App.page.listAllRealPlaces();
-document.querySelector("#rm-all-places").replaceChildren(...allPlaces.map((place) => Object.assign(document.createElement("option"), { value: place.label })));
-document.querySelector("#rm-place-count").textContent = allPlaces.length.toLocaleString("en-US");
-const searchHelpText = searchHelp.innerHTML;
+// One search box for every place (ADR-018): "demo" lists the fictional demo places, any
+// other text the real California places. Demo Cedar Hollow is filled in at first, so the
+// default check stays the deterministic judging path.
+const realPlaces = App.page.listAllRealPlaces();
+document.querySelector("#place-count").textContent = realPlaces.length.toLocaleString("en-US");
+const helpText = help.innerHTML;
+const combobox = new PlaceCombobox({
+  input,
+  list: document.querySelector("#place-options"),
+  places: [
+    ...DEMO_PLACES.map((place) => ({ id: place.locationId, name: place.name, county: place.county, kind: "demo" })),
+    ...realPlaces.map((place) => ({ id: place.locationId, name: place.name, county: place.county, kind: place.kind })),
+  ],
+  featuredIds: LIVE_PLACES.map((place) => place.locationId),
+  onChange: () => showMode(),
+});
 
 /**
- * The place the form will ask about: a searched real place, else the list's choice.
+ * The place the form will ask about: the chosen suggestion, else the place the text names.
  *
- * :return: {locationId} or {error} when search text names no single place.
+ * :return: {locationId, live} or {error} when the text names no single place.
  */
 function chosenPlace() {
-  const text = search.value.trim();
-  if (!text) return { locationId: select.value };
+  if (combobox.selected) return { locationId: combobox.selected.id, live: combobox.selected.kind !== "demo" };
+  const text = input.value.trim();
+  if (!text) return { error: "Type a place, or type demo for a fictional demo place." };
+  const { demo, rest } = parseQuery(text);
+  if (demo) {
+    const wanted = normalizeText(rest);
+    const place = wanted && DEMO_PLACES.find((candidate) => normalizeText(candidate.name).startsWith(wanted));
+    return place ? { locationId: place.locationId, live: false } : { error: "Pick one of the demo places from the suggestions." };
+  }
   const found = App.page.findRealPlace(text);
-  if (found.ok) return { locationId: found.locationId };
+  if (found.ok) return { locationId: found.locationId, live: true };
   return { error: found.reason === "LOCATION_AMBIGUOUS" ? "Several places match. Pick one from the suggestions, with its county." : "No California city or community matches. Pick one from the suggestions." };
 }
 
 /**
- * The data the selected place uses: "live" for a real place, else "fixture" (ADR-017).
+ * The data the chosen place uses: "live" for a real place, else "fixture" (ADR-017).
  *
  * :return: The mode.
  */
 function currentMode() {
-  if (search.value.trim()) return "live";
-  return LIVE_PLACES.some((place) => place.locationId === select.value) ? "live" : "fixture";
+  const chosen = chosenPlace();
+  if (chosen.error) return parseQuery(input.value).demo ? "fixture" : "live";
+  return chosen.live ? "live" : "fixture";
 }
 
 /**
@@ -86,47 +106,17 @@ function showKpiMode(mode) {
 function showMode() {
   const live = currentMode() === "live";
   const unmatched = Boolean(chosenPlace().error);
-  placeMode.textContent = unmatched ? "No place matched yet" : live ? "Live · official data" : "Demo · synthetic";
+  placeMode.textContent = unmatched ? (input.value.trim() ? "Pick a place from the list" : "Type a place") : live ? "Live · official data" : "Demo · synthetic";
   placeMode.className = `place-mode place-mode-${unmatched ? "none" : live ? "live" : "fixture"}`;
-  searchHelp.innerHTML = searchHelpText;
-  searchHelp.classList.remove("field-error");
+  help.innerHTML = helpText;
+  help.classList.remove("field-error");
   askButton.textContent = live ? "Check live with FireScan" : "Check with FireScan";
   liveNote.hidden = !live;
   showKpiMode(live ? "live" : "fixture");
 }
 
-/**
- * Build an option group.
- *
- * :param label: The group label.
- * :param places: Places with locationId and label.
- * :return: The <optgroup>.
- */
-function group(label, places) {
-  const element = document.createElement("optgroup");
-  element.label = label;
-  element.append(...places.map((place) => {
-    const option = document.createElement("option");
-    option.value = place.locationId;
-    option.textContent = place.label;
-    return option;
-  }));
-  return element;
-}
-
-// One list, two labelled groups: the place chosen decides the data. The fictional Cedar
-// Hollow stays selected by default (the deterministic judging path).
-select.replaceChildren(
-  group("Demo places · synthetic (fictional)", DEMO_PLACES),
-  group("Real places · live official data", [...LIVE_PLACES].sort((a, b) => a.label.localeCompare(b.label))),
-);
-App.page.selectPlace(select.value);
-select.addEventListener("change", () => {
-  search.value = "";
-  showMode();
-});
-search.addEventListener("input", showMode);
-showMode();
+combobox.select("demo-cedar-hollow");
+App.page.selectPlace("demo-cedar-hollow");
 
 // Quick actions: one click picks a place and asks, like choosing it and pressing the button.
 const QUICK = [
@@ -141,14 +131,11 @@ for (const [place, kind] of QUICK) {
   chip.className = `chip chip-${kind}`;
   chip.textContent = `${place.name} · ${kind}`;
   chip.addEventListener("click", () => {
-    select.value = place.locationId;
-    search.value = "";
-    showMode();
+    combobox.select(place.locationId);
     form.requestSubmit();
   });
   quickActions.append(chip);
 }
-select.addEventListener("change", () => App.page.selectPlace(select.value));
 
 const observer = new RiskObserver(FIRESCAN);
 let lastFinished = false;
@@ -298,16 +285,16 @@ form.addEventListener("submit", (event) => {
   event.preventDefault();
   const chosen = chosenPlace();
   if (chosen.error) {
-    searchHelp.textContent = chosen.error;
-    searchHelp.classList.add("field-error");
-    search.focus();
+    help.textContent = chosen.error;
+    help.classList.add("field-error");
+    input.focus();
     return;
   }
   App.page.selectPlace(chosen.locationId);
   const text = App.page.composeRequest(question.value);
-  const input = document.querySelector("#ns-input");
+  const chatInput = document.querySelector("#ns-input");
   const send = document.querySelector("#ns-send");
-  if (!engine || !input || !send) {
+  if (!engine || !chatInput || !send) {
     resultCard.hidden = false;
     renderUnknown(output, "ASSISTANT_ERROR", "The assistant could not load, so FireScan cannot be asked.", "");
     output.focus();
@@ -320,8 +307,8 @@ form.addEventListener("submit", (event) => {
   }
   resultCard.hidden = true;
   observer.expectFormTurn(text, currentMode() === "live" ? FIRESCAN.liveActionName : FIRESCAN.actionName);
-  input.value = text;
+  chatInput.value = text;
   // Focus the chat first, so the consent card can take focus when it appears.
-  input.focus({ preventScroll: true });
+  chatInput.focus({ preventScroll: true });
   send.click();
 });

@@ -79,10 +79,12 @@ export function listLivePlaces() {
 /**
  * Every real place a live check knows by name, for search suggestions.
  *
- * :return: [{placeId, label}], sorted by label.
+ * :return: [{placeId, name, county, label, kind: "city"|"community"|"town"}], sorted by label.
  */
 export function listAllLivePlaces() {
-  return PLACES.places.map(({ placeId, label }) => ({ placeId, label })).sort((a, b) => a.label.localeCompare(b.label));
+  return PLACES.places
+    .map(({ placeId, name, county, label, geoid, kind }) => ({ placeId, name, county, label, kind: geoid ? kind : "town" }))
+    .sort((a, b) => a.label.localeCompare(b.label));
 }
 
 /**

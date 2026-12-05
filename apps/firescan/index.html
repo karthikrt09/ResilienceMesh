@@ -37,7 +37,7 @@
     </nav>
   </header>
   <aside class="safety-banner" role="note" aria-label="Safety notice">
-    <div class="wrap"><strong>Demonstration only.</strong> FireScan uses synthetic fixture data and is not an official emergency-warning service.
+    <div class="wrap"><strong>Demonstration only.</strong> Demo places use synthetic data; live checks read public official data the agencies do not certify. FireScan is not an official emergency-warning service.
     Follow official emergency alerts and local authorities. <strong>Call 911</strong> if you are in immediate danger.</div>
   </aside>
 
@@ -55,24 +55,23 @@
         <div class="task">
           <section id="check" class="card" aria-labelledby="check-heading">
             <h2 id="check-heading">Check a location</h2>
-            <p class="hint small">Pick a <strong>real place</strong> to check live official data, or a <strong>demo place</strong> (fictional, synthetic data) to see each kind of result.</p>
+            <p class="hint small">Type a <strong>real California place</strong> to check live official data, or type <strong>demo</strong> for a fictional demo place (synthetic data) that shows each kind of result.</p>
             <p id="live-note" class="hint small" hidden>Live checks read public CAL FIRE, Cal OES and NIFC services from your browser at the moment you check. FireScan stores nothing. The agencies do not certify the data, and this is not an official warning service.</p>
             <form id="check-form" class="check-form">
-              <div class="field">
-                <label for="location-select" id="location-select-label">Place <span id="place-mode" class="place-mode place-mode-fixture">Demo · synthetic</span></label>
-                <select id="location-select" name="location" class="input"></select>
-              </div>
-              <div class="field">
-                <label for="location-text" id="location-text-label">Search any California place <span class="hint">(or lat, lon)</span></label>
-                <input id="location-text" name="location-text" class="input" type="text" maxlength="200" autocomplete="off" list="all-places" aria-describedby="location-text-help" placeholder="e.g. Porterville or 34.45, -119.24">
-                <datalist id="all-places"></datalist>
-                <p id="location-text-help" class="hint field-help"><span id="place-count">1,600+</span> cities and communities: every official Census place, plus a few well-known towns. A searched place replaces the one picked in the list.</p>
+              <div class="field place-field">
+                <label for="place-input" id="place-input-label">Place <span id="place-mode" class="place-mode place-mode-fixture">Demo · synthetic</span></label>
+                <div class="place-input-wrap">
+                  <input id="place-input" name="place" class="input" type="text" maxlength="200" aria-describedby="place-help judge-note" placeholder="Type a California city, e.g. Porterville">
+                  <ul id="place-options" class="place-options" aria-label="Matching places" hidden></ul>
+                </div>
+                <p id="place-help" class="hint field-help">Search <span id="place-count">1,600+</span> California cities and communities: every official Census place, or coordinates as lat, lon.</p>
+                <p id="judge-note" class="judge-note"><span><strong>Judges:</strong> type <kbd>demo</kbd> to pick a fictional demo place with repeatable synthetic data. Anything else is a real place, checked live against official sources.</span></p>
               </div>
               <button type="submit" id="check-button" class="btn btn-primary">Check wildfire risk</button>
             </form>
           </section>
           <section class="card result-card" aria-label="Result">
-            <p id="result-empty" class="hint">Choose a location and press <strong>Check wildfire risk</strong>. The result shows its sources, their update times, the mode and freshness.</p>
+            <p id="result-empty" class="hint">Choose a place and press <strong>Check wildfire risk</strong>. The result shows its sources, their update times, the mode and freshness.</p>
             <div id="result" class="result" tabindex="-1" aria-live="polite" hidden></div>
           </section>
         </div>

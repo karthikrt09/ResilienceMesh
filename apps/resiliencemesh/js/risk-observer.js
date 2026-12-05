@@ -27,7 +27,8 @@ export const RM_UNKNOWN_REASONS = {
 
 export class RiskObserver {
   /**
-   * :param peer: FireScan's identity: {origin, label, actionName}.
+   * :param peer: FireScan's identity: {origin, label, actionName, liveActionName}.
+   *   actionName is the demo-place read; liveActionName the live official-data read.
    */
   constructor(peer) {
     this.peer = peer;
@@ -50,6 +51,7 @@ export class RiskObserver {
     this.declined = false;
     this.failure = null;
     this.receipt = null;
+    this.receipts = {};
     this.runError = null;
     this.consentPending = false;
     this.allowed = false;
@@ -62,8 +64,35 @@ export class RiskObserver {
    *
    * :param input: The message text.
    */
-  expectFormTurn(input) {
+  expectFormTurn(input, actionName = this.peer.actionName) {
     this.pendingForm = input;
+    this.pendingAction = actionName;
+  }
+
+  /**
+   * The FireScan actions whose results this page shows.
+   *
+   * :return: The action names.
+   */
+  actionNames() {
+    return [this.peer.actionName, this.peer.liveActionName].filter(Boolean);
+  }
+
+  /**
+   * Pick the receipt that answers this turn. A form turn asked for one action (demo or
+   * live), so only that one counts. A chat turn takes the receipt whose result resolved a
+   * place, preferring live, else the demo action's.
+   */
+  choose() {
+    const byName = this.receipts;
+    if (this.expectedAction) {
+      this.receipt = byName[this.expectedAction] || null;
+      return;
+    }
+    const resolved = [this.peer.liveActionName, this.peer.actionName]
+      .map((name) => byName[name])
+      .find((receipt) => receipt?.status === "succeeded" && receipt.result?.location?.resolved);
+    this.receipt = resolved || byName[this.peer.actionName] || byName[this.peer.liveActionName] || null;
   }
 
   step(state, text) {
@@ -116,11 +145,15 @@ export class RiskObserver {
   onReceipt(entry, receipt) {
     let origin = "";
     try { origin = new URL(entry.base).origin; } catch { return; }
-    if (origin !== this.peer.origin || entry.name !== this.peer.actionName || !receipt) return;
+    if (origin !== this.peer.origin || !this.actionNames().includes(entry.name) || !receipt) return;
     this.involved = true;
-    this.receipt = receipt;
-    if (receipt.status === "succeeded") {
-      this.step("ok", `${this.peer.label}'s shared read action ${entry.name} returned ${receipt.result?.status ?? "a result"}.`);
+    this.receipts[entry.name] = receipt;
+    this.choose();
+    if (receipt.status === "succeeded" && receipt.result?.location?.resolved === false && this.receipt !== receipt) {
+      this.step("info", `${this.peer.label}'s shared read action ${entry.name} returned ${receipt.result.status}: it does not know this place, so its answer is not used.`);
+    } else if (receipt.status === "succeeded") {
+      const mode = receipt.result?.mode === "live" ? " from live official data" : "";
+      this.step("ok", `${this.peer.label}'s shared read action ${entry.name} returned ${receipt.result?.status ?? "a result"}${mode}.`);
     } else {
       this.step("warn", `${this.peer.label}'s shared action ${entry.name} did not complete: ${receipt.error || receipt.status}.`);
     }
@@ -137,6 +170,7 @@ export class RiskObserver {
     if (ev.kind === "run" && ev.phase === "start") {
       const fromForm = this.pendingForm !== undefined && this.pendingForm === ev.input;
       this.reset(fromForm ? "form" : "chat", ev.input || "");
+      this.expectedAction = fromForm ? this.pendingAction : null;
       this.pendingForm = undefined;
       this.runSpan = ev.id;
       this.running = true;

@@ -178,3 +178,23 @@ Decision:
 - The KPI tiles show real values for this visit: agent websites connected, the visitor's consent decisions, the latest status, and the data mode. The network graphic shows FireScan as connected and ShelterFind and MobilityHub as planned (dashed).
 - Every element ID, test hook and safety string from ADR-015 is unchanged. The runtime is unchanged; only CSS overrides of its light panel backgrounds were added.
 
+## ADR-017: FireScan live mode from official public ArcGIS services, read in the browser
+Status: Accepted (2026-12-05; the owner approved the terms and all recommendations)
+Context: official wildfire and evacuation data is published for people (maps and pages), not for agents. FireScan's purpose is to turn it into one agent-readable, structured answer.
+Decision:
+- Sources (verified in `docs/07`):
+  - CAL FIRE "California Evacuation Status Zones" and Cal OES "California Evacuation Aggregation Layer": active zones.
+  - Cal OES "County Evacuation Inventory": coverage.
+  - NIFC WFIGS current incidents: context only.
+  - All four send `Access-Control-Allow-Origin: *`, so the visitor's browser (FireScan's page, or FireScan's bridge frame for other sites) reads them directly. There is no relay, no server and no storage.
+  - The CAL FIRE incidents API sends no CORS header and is not used.
+- Terms (owner decision 1): read-only, live, not stored or redistributed, credited per source with a link to its official page, and the agencies' disclaimers carried in every result.
+- Places (decision 2c): nine real town centres (`live-*` ids), and any `"lat, lon"` in California. No geocoding API, no GPS, no addresses.
+- Advisory is a signal of type `OTHER_OFFICIAL` (decision 3). A zone record older than 7 days is still reported, marked stale with its date (decision 4).
+- New shared reads `check_live_location_risk` and `list_live_places` (decision 5). `check_location_risk` and fixture mode are unchanged, and fixture stays the default and the judging path.
+- ResilienceMesh has a "Real places · live (beta)" switch, off by default (decision 6). In live mode a form turn accepts only FireScan's live receipt.
+- Status rules are in `docs/15` ("Live mode"). A point in no active zone is `NO_IDENTIFIED_RISK` only when the county is covered and both zone sources answered.
+- Zone-source freshness: the layers list only active zones and change only when something changes, so their last-edit time is not a heartbeat. A successful live read is `fresh`, with the last data change shown as `updatedAt`. Staleness is judged per zone record instead. The incident feed is stale after 6 hours without a change.
+- Tests never touch the network. `tests/fixtures/live/` holds real responses recorded on 2026-12-05 (`node tests/support/live-fixtures.mjs record` refreshes them). Unit tests inject failures (timeout, HTTP, ArcGIS error body, malformed, unrecognized status), and the browser tests route ArcGIS hosts to the saved responses.
+Consequences: live answers depend on county participation and agency upkeep. Today's data includes 2023 Tulare orders that were never cleared; FireScan reports them as stale rather than hiding them. If an agency adds terms that forbid this use, or removes CORS, live mode answers `UNKNOWN` (`SOURCE_UNAVAILABLE`) and is withdrawn.
+

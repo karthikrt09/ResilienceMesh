@@ -1,7 +1,7 @@
 // Registers FireScan's operations with the agent runtime on FireScan's own page.
 // agent-manifest.json loads this module through "actions.module". Only the names in
 // "actions.agentTools" become model tools, called website_<name>.
-// Both actions only read, so neither needs a confirmation dialog.
+// Every action only reads, so none needs a confirmation dialog.
 import { ActionDefinitions } from "./js/action-definitions.js";
 
 /**
@@ -16,5 +16,7 @@ const LOCAL = { availability: "local-only" };
  */
 export function registerActions(actions) {
   actions.register(ActionDefinitions.checkLocationRisk(LOCAL));
+  actions.register(ActionDefinitions.checkLiveLocationRisk(LOCAL));
   actions.register(ActionDefinitions.listDemoLocations(LOCAL));
+  actions.register(ActionDefinitions.listLivePlaces(LOCAL));
 }

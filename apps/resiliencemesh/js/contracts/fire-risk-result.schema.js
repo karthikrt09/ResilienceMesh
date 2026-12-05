@@ -120,6 +120,22 @@ export const FIRE_RISK_RESULT_SCHEMA = {
           "sourceName": {
             "type": "string",
             "maxLength": 200
+          },
+          "updatedAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "freshness": {
+            "type": "string",
+            "enum": [
+              "fresh",
+              "stale",
+              "unknown"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 300
           }
         }
       }

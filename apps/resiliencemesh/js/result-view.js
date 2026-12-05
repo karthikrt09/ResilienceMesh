@@ -25,9 +25,9 @@ export const STATUS_TEXT = {
  * Plain-language reasons for UNKNOWN.
  */
 export const REASON_TEXT = {
-  LOCATION_UNRESOLVED: "The location was not recognized. Choose one of the demo locations.",
+  LOCATION_UNRESOLVED: "The location was not recognized. Choose a demo place, or, in live mode, a live place or coordinates.",
   LOCATION_AMBIGUOUS: "The request named more than one location.",
-  OUT_OF_COVERAGE: "No evacuation-zone source covers this location.",
+  OUT_OF_COVERAGE: "No evacuation-zone source covers this location. Live mode: the point is outside California, or its county does not publish evacuation data to the statewide layers.",
   SOURCE_STALE: "The evacuation-zone source is out of date.",
   SOURCE_UNAVAILABLE: "A data source could not be reached.",
   MALFORMED_RESPONSE: "A data source returned data that could not be read.",
@@ -80,6 +80,10 @@ export function renderRiskResult(container, result, provenance = "") {
   container.append(badge);
   container.append(el(doc, "p", "status-detail", words.detail));
 
+  if (result.mode === "live") {
+    container.append(el(doc, "p", "mode-banner mode-banner-live", `LIVE · official public data read ${formatTime(result.generatedAt)}. The agencies do not certify it; check the official pages linked below.`));
+  }
+
   const where = result.location?.resolved ? result.location.label : `Unresolved: “${result.query}”`;
   container.append(el(doc, "p", "result-location", `Location: ${where}`));
 
@@ -92,7 +96,11 @@ export function renderRiskResult(container, result, provenance = "") {
   if (result.signals.length) {
     const list = el(doc, "ul", "signals");
     for (const signal of result.signals) {
-      list.append(el(doc, "li", "", `${signal.officialLabel} — zone ${signal.zoneId}${signal.zoneName ? ` (${signal.zoneName})` : ""}. Source: ${signal.sourceName}`));
+      const county = signal.county ? `, ${signal.county}` : "";
+      const updated = signal.updatedAt ? ` Zone record updated ${formatTime(signal.updatedAt)}${signal.freshness ? ` (${signal.freshness})` : ""}.` : "";
+      const item = el(doc, "li", signal.freshness === "stale" ? "signal-stale" : "", `${signal.officialLabel} — zone ${signal.zoneId}${signal.zoneName ? ` (${signal.zoneName})` : ""}${county}. Source: ${signal.sourceName}.${updated}`);
+      if (signal.note) item.append(el(doc, "span", "signal-note", ` ${signal.note}`));
+      list.append(item);
     }
     container.append(el(doc, "h3", "", "Official signals"), list);
   }
@@ -119,8 +127,20 @@ export function renderRiskResult(container, result, provenance = "") {
   table.append(head);
   for (const source of result.sources) {
     const row = el(doc, "tr");
+    const nameCell = el(doc, "td", "source-name");
+    if (source.url) {
+      const link = el(doc, "a", "", source.name);
+      link.href = source.url;
+      link.rel = "noopener";
+      link.target = "_blank";
+      nameCell.append(link);
+    } else {
+      nameCell.textContent = source.name;
+    }
+    if (source.attribution) nameCell.append(el(doc, "span", "source-attribution", source.attribution));
+    if (source.note && source.mode === "live") nameCell.append(el(doc, "span", "source-attribution", source.note));
     row.append(
-      el(doc, "td", "", source.name),
+      nameCell,
       el(doc, "td", "", formatTime(source.updatedAt)),
       el(doc, "td", "", formatTime(source.retrievedAt)),
       el(doc, "td", `mode mode-${source.mode}`, source.mode.toUpperCase()),

@@ -5,7 +5,7 @@
       "name": "firescan",
       "front_man": "firescan_assistant",
       "hocon": "./firescan.network.json",
-      "description": "Check a demo California location for an authoritative wildfire evacuation risk signal, with sources and freshness. Synthetic fixture data.",
+      "description": "Check a California location for an authoritative wildfire evacuation risk signal, with sources and freshness: fictional demo places (synthetic fixture data) or real places (live CAL FIRE, Cal OES and NIFC data).",
       "tags": [
         "agentified-website",
         "wildfire",
@@ -17,6 +17,7 @@
         "Check demo-laurel-flats for an evacuation risk signal.",
         "What is the wildfire status for Granite Gap?",
         "Which demo locations can you check?",
+        "Live check: is there an evacuation order in Paradise?",
         "Can you reserve a shelter bed for me?"
       ]
     }
@@ -74,7 +75,9 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "check_location_risk",
-      "list_demo_locations"
+      "check_live_location_risk",
+      "list_demo_locations",
+      "list_live_places"
     ]
   }
 }

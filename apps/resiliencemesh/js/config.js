@@ -15,6 +15,9 @@ export const FIRESCAN = {
   // The tool name the runtime derives from the URL's path (runtime/runner.js).
   toolName: "firescan",
   actionName: "check_location_risk",
+  // FireScan's live read of official public data (ADR-017), used when the visitor picks
+  // a real place with the Live (beta) switch.
+  liveActionName: "check_live_location_risk",
 };
 
 /**
@@ -29,3 +32,19 @@ export const DEMO_PLACES = [
 ];
 
 export const DEFAULT_QUESTION = "Is there a wildfire risk near me?";
+
+/**
+ * Real California places for the Live (beta) switch. The ids are the ones FireScan
+ * publishes in list_live_places; town-centre coordinates stay on FireScan's side.
+ */
+export const LIVE_PLACES = [
+  ["live-paradise", "Paradise", "Butte"],
+  ["live-malibu", "Malibu", "Los Angeles"],
+  ["live-santa-rosa", "Santa Rosa", "Sonoma"],
+  ["live-ojai", "Ojai", "Ventura"],
+  ["live-big-bear-lake", "Big Bear Lake", "San Bernardino"],
+  ["live-julian", "Julian", "San Diego"],
+  ["live-south-lake-tahoe", "South Lake Tahoe", "El Dorado"],
+  ["live-redding", "Redding", "Shasta"],
+  ["live-san-francisco", "San Francisco", "San Francisco"],
+].map(([locationId, name, county]) => ({ locationId, name, label: `${name}, ${county} County (real place)`, live: true }));

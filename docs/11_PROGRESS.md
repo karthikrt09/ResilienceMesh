@@ -103,9 +103,31 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 - Sign In, the map and invented metrics were left out on purpose.
 - Tests: unit 52 pass; e2e 12 pass. Desktop and phone screenshots were checked; there were no console errors.
 
+### 2026-12-05: Phase 2, FireScan live mode (ADR-017)
+- Owner chose option 1: a personal cloud environment "ResilienceMesh" now allows the official hosts.
+- Verified the sources against the live services (`docs/07`):
+  - CAL FIRE and Cal OES evacuation-zone layers;
+  - the Cal OES county coverage inventory;
+  - NIFC current incidents.
+  - All four send CORS `*`. The CAL FIRE incidents API has no CORS and is not used.
+- The owner approved the terms and all six recommendations.
+- Built FireScan live mode (`apps/firescan/js/live/`):
+  - shared reads `check_live_location_risk` and `list_live_places`;
+  - a "Real places · live (beta)" switch on FireScan's page;
+  - each signal's update time and freshness, and each source's link and attribution, in the result view.
+- ResilienceMesh has the same switch, off by default. Fixture mode and `check_location_risk` are unchanged.
+- Tests:
+  - unit: 76 pass, 19 of them new live tests on recorded real responses, covering three statuses, stale records, coverage, and timeout/HTTP/ArcGIS/malformed/unrecognized failures;
+  - e2e: 15 pass, 3 new, with ArcGIS routed to the recorded responses.
+- A manual live smoke run in Chromium against the real services gave:
+  - Ojai `NO_IDENTIFIED_RISK`;
+  - the Madera Advisory point `RISK_SIGNAL_PRESENT` (stale);
+  - San Francisco `UNKNOWN`;
+  - ResilienceMesh → FireScan live for Paradise `NO_IDENTIFIED_RISK`.
+
 ## Next action
 
-Phase 1 is done. Wait for the owner. In the phase plan, Phase 2 is **optional live FireScan sources** (`prompts/02_ADD_LIVE_FIRESCAN.md`), which is still blocked by B1: no live adapter is approved, because the endpoints, terms and CORS of the official hosts were unverifiable in Phase 0. Options for the owner:
+Phase 2 is done; owner to check both hosted sites after deploy. Next: Phase 3 (ShelterFind). Previous note: Phase 2 was **optional live FireScan sources** (`prompts/02_ADD_LIVE_FIRESCAN.md`), which is still blocked by B1: no live adapter is approved, because the endpoints, terms and CORS of the official hosts were unverifiable in Phase 0. Options for the owner:
 1. Unblock B1 first: validate the CAL FIRE and Cal OES endpoints from an environment that can reach them, then run Phase 2.
 2. Skip optional Phase 2 for now and go to Phase 3 (`prompts/03_BUILD_SHELTERFIND.md`), whose fixture-only path does not depend on B1.
 

@@ -139,9 +139,9 @@ test("action: input schema refuses a missing or oversized location", async () =>
   assert.throws(() => registry.prepare({ kind: "action", action: ref, arguments: { location: "x".repeat(201) } }), /Invalid/);
 });
 
-test("bridge: both actions are shared reads with every site, and results pass outputSchema", async () => {
+test("bridge: every action is a shared read with every site, and results pass outputSchema", async () => {
   const shared = await bridgeActions(kit);
-  assert.deepEqual([...shared.keys()].sort(), ["check_location_risk", "list_demo_locations"]);
+  assert.deepEqual([...shared.keys()].sort(), ["check_live_location_risk", "check_location_risk", "list_demo_locations", "list_live_places"]);
   for (const definition of shared.values()) {
     assert.equal(definition.effect, "read");
     assert.equal(definition.availability, "bridge");

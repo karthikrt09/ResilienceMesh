@@ -3,6 +3,7 @@
 // people and agents share one set of rules. No DOM access here: the bridge frame has no
 // page, and Node tests import this module directly.
 import { checkLocationRisk, listDemoLocations } from "./risk-engine.js";
+import { checkLiveLocationRisk, listLivePlaces } from "./live/live-engine.js";
 
 /**
  * FireScan's operations and the page's last result.
@@ -24,6 +25,37 @@ export class FireScanPage {
     this.lastResult = result;
     for (const listener of this.listeners) listener(result);
     return result;
+  }
+
+  /**
+   * Check a real California place or point against the live official sources (ADR-017).
+   *
+   * :param location: A live place id or name, a sentence naming one, or "lat, lon".
+   * :param options: {fetch, now, signal} for tests and the runtime's abort signal.
+   * :return: A FireRiskResult with mode "live". Never throws. A query that names no live
+   *   place is UNKNOWN without any request, and is not shown on the page, so a fixture
+   *   question's answer stays in view.
+   */
+  async checkLiveLocationRisk(location, options = {}) {
+    const result = await checkLiveLocationRisk(location, options);
+    if (result.location.resolved) {
+      this.lastResult = result;
+      for (const listener of this.listeners) listener(result);
+    }
+    return result;
+  }
+
+  /**
+   * List the real places live mode can check.
+   *
+   * :return: {mode, note, places}.
+   */
+  listLivePlaces() {
+    return {
+      mode: "live",
+      note: "Real California town centres. Live checks read public CAL FIRE, Cal OES and NIFC services at the time of the check; you can also give coordinates as \"lat, lon\". Not an official warning service.",
+      places: listLivePlaces().map(({ placeId, name, label, county }) => ({ placeId, name, label, county })),
+    };
   }
 
   /**

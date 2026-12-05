@@ -1,0 +1,76 @@
+{
+ "objectIdFieldName": "OBJECTID",
+ "uniqueIdField": {
+  "name": "OBJECTID",
+  "isSystemMaintained": true
+ },
+ "globalIdFieldName": "",
+ "geometryType": "esriGeometryPolygon",
+ "spatialReference": {
+  "wkid": 4326,
+  "latestWkid": 4326
+ },
+ "fields": [
+  {
+   "name": "CountyName",
+   "type": "esriFieldTypeString",
+   "alias": "County",
+   "sqlType": "sqlTypeOther",
+   "length": 25,
+   "domain": null,
+   "defaultValue": null
+  },
+  {
+   "name": "DataInUse",
+   "type": "esriFieldTypeString",
+   "alias": "Evacuation Data In Use",
+   "sqlType": "sqlTypeOther",
+   "length": 10,
+   "domain": null,
+   "defaultValue": null
+  },
+  {
+   "name": "DataAcqStatus",
+   "type": "esriFieldTypeString",
+   "alias": "Data Acquisition Status",
+   "sqlType": "sqlTypeOther",
+   "length": 25,
+   "domain": {
+    "type": "codedValue",
+    "name": "County Evacuation Inventory_DataAcqStatus_b4b19998-c7ce-46c9-891f-05d4821463b9",
+    "codedValues": [
+     {
+      "name": "Acquired",
+      "code": "Acquired"
+     },
+     {
+      "name": "Missing",
+      "code": "Missing"
+     },
+     {
+      "name": "No Data",
+      "code": "No Data"
+     },
+     {
+      "name": "Disabled in ETL",
+      "code": "Disabled"
+     },
+     {
+      "name": "In Progress",
+      "code": "In Progress"
+     }
+    ]
+   },
+   "defaultValue": null
+  }
+ ],
+ "features": [
+  {
+   "attributes": {
+    "CountyName": "Ventura",
+    "DataInUse": "Yes",
+    "DataAcqStatus": "Acquired"
+   }
+  }
+ ]
+}

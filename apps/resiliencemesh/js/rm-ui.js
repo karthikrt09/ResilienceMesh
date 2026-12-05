@@ -4,7 +4,7 @@
 // panel shows FireScan's structured result from its shared read action, with source and
 // freshness, or ResilienceMesh's own UNKNOWN when there is none.
 import { App } from "./rm-app.js";
-import { DEMO_PLACES, FIRESCAN } from "./config.js";
+import { DEMO_PLACES, FIRESCAN, LIVE_PLACES } from "./config.js";
 import { RiskObserver, RM_UNKNOWN_REASONS } from "./risk-observer.js";
 import { needsApproval, progressSteps } from "./progress.js";
 import { renderPending, renderRiskResult, renderUnknown } from "./result-view.js";
@@ -33,27 +33,67 @@ for (const link of document.querySelectorAll("#firescan-link, #network-firescan"
   link.href = `${FIRESCAN.origin}/`;
 }
 
-for (const place of DEMO_PLACES) {
-  const option = document.createElement("option");
-  option.value = place.locationId;
-  option.textContent = place.label;
-  select.append(option);
-}
-App.page.selectPlace(select.value);
-select.addEventListener("change", () => App.page.selectPlace(select.value));
+const modeInputs = [...document.querySelectorAll('input[name="rm-mode"]')];
+const selectLabel = document.querySelector("#place-select-label");
+const liveNote = document.querySelector("#rm-live-note");
+const kpiMode = document.querySelector("#kpi-mode");
+const kpiModeLabel = document.querySelector("#kpi-mode-label");
+const askButton = document.querySelector("#ask-button");
 
-// Quick actions: one click picks a place and asks, like choosing it and pressing the button.
-for (const place of DEMO_PLACES.slice(0, 3)) {
-  const chip = document.createElement("button");
-  chip.type = "button";
-  chip.className = "chip";
-  chip.textContent = `Check ${place.name}`;
-  chip.addEventListener("click", () => {
-    select.value = place.locationId;
-    form.requestSubmit();
-  });
-  quickActions.append(chip);
+/**
+ * The data mode the visitor chose: "fixture" (default) or "live" (ADR-017).
+ *
+ * :return: The mode.
+ */
+function currentMode() {
+  return modeInputs.find((input) => input.checked)?.value === "live" ? "live" : "fixture";
 }
+
+/**
+ * Show the data mode in the KPI tile.
+ *
+ * :param mode: "fixture" or "live".
+ */
+function showKpiMode(mode) {
+  kpiMode.textContent = mode === "live" ? "LIVE" : "FIXTURE";
+  kpiModeLabel.textContent = mode === "live" ? "Data mode · official, live" : "Data mode · synthetic";
+}
+
+/**
+ * Fill the place list and quick actions for a mode.
+ *
+ * :param mode: "fixture" or "live".
+ */
+function showMode(mode) {
+  const places = mode === "live" ? LIVE_PLACES : DEMO_PLACES;
+  select.replaceChildren(...places.map((place) => {
+    const option = document.createElement("option");
+    option.value = place.locationId;
+    option.textContent = place.label;
+    return option;
+  }));
+  App.page.selectPlace(select.value);
+  selectLabel.firstChild.textContent = mode === "live" ? "Real place " : "Demo place ";
+  selectLabel.querySelector(".hint").textContent = mode === "live" ? "(live official data)" : "(fictional)";
+  askButton.textContent = mode === "live" ? "Check live with FireScan" : "Check with FireScan";
+  liveNote.hidden = mode !== "live";
+  showKpiMode(mode);
+  // Quick actions: one click picks a place and asks, like choosing it and pressing the button.
+  quickActions.replaceChildren(...places.slice(0, 3).map((place) => {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = `Check ${place.name}`;
+    chip.addEventListener("click", () => {
+      select.value = place.locationId;
+      form.requestSubmit();
+    });
+    return chip;
+  }));
+}
+for (const input of modeInputs) input.addEventListener("change", () => showMode(currentMode()));
+showMode(currentMode());
+select.addEventListener("change", () => App.page.selectPlace(select.value));
 
 const observer = new RiskObserver(FIRESCAN);
 let lastFinished = false;
@@ -108,7 +148,9 @@ function refresh(finished) {
   kpiStatus.textContent = status.replaceAll("_", " ");
   kpiStatus.dataset.status = status;
   if (outcome.kind === "result") {
-    renderRiskResult(output, outcome.result, `Answered by ${FIRESCAN.label} (${new URL(FIRESCAN.origin).host}) through its shared read action ${FIRESCAN.actionName}, after you approved. Shown unchanged.`);
+    const action = outcome.result.mode === "live" ? FIRESCAN.liveActionName : FIRESCAN.actionName;
+    showKpiMode(outcome.result.mode === "live" ? "live" : "fixture");
+    renderRiskResult(output, outcome.result, `Answered by ${FIRESCAN.label} (${new URL(FIRESCAN.origin).host}) through its shared read action ${action}, after you approved. Shown unchanged.`);
   } else {
     renderUnknown(output, outcome.reason, RM_UNKNOWN_REASONS[outcome.reason], outcome.detail);
   }
@@ -131,7 +173,8 @@ function chatSummary() {
   const outcome = observer.outcome();
   if (outcome.kind === "result") {
     const where = outcome.result.location?.label || "the place you asked about";
-    return `FireScan answered ${outcome.result.status} for ${where}. The full result, with sources and freshness, is under Result on this page.`;
+    const mode = outcome.result.mode === "live" ? " from live official data" : "";
+    return `FireScan answered ${outcome.result.status} for ${where}${mode}. The full result, with sources and freshness, is under Result on this page.`;
   }
   return `The status is UNKNOWN (${outcome.reason}): ${RM_UNKNOWN_REASONS[outcome.reason]} The details are under Result on this page.`;
 }
@@ -214,7 +257,7 @@ form.addEventListener("submit", (event) => {
     return;
   }
   resultCard.hidden = true;
-  observer.expectFormTurn(text);
+  observer.expectFormTurn(text, currentMode() === "live" ? FIRESCAN.liveActionName : FIRESCAN.actionName);
   input.value = text;
   // Focus the chat first, so the consent card can take focus when it appears.
   input.focus({ preventScroll: true });

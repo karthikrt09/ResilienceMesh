@@ -249,3 +249,76 @@ test("progress: a remembered 'Always allow' skips straight to FireScan's check",
   observer.onTrace({ kind: "remote_call", phase: "start", peerOrigin: PEER_HOST });
   assert.deepEqual(states(observer, false), ["done", "active", "todo"]);
 });
+
+// ---- Live (beta) switch, ADR-017 -------------------------------------------------
+
+const liveEngine = await import(new URL("../apps/firescan/js/live/live-engine.js", import.meta.url).href);
+const { savedFetch: liveFetch, scenarioInfo: liveScenario } = await import("./support/live-fixtures.mjs");
+
+/**
+ * A live FireRiskResult from a saved scenario.
+ *
+ * :param scenario: The scenario folder.
+ * :return: The result.
+ */
+async function liveResult(scenario) {
+  const info = await liveScenario(scenario);
+  const { fetch } = await liveFetch(scenario);
+  return liveEngine.checkLiveLocationRisk(info.query, { fetch, now: Date.parse(info.recordedAt) });
+}
+
+test("live: a real place composes a live request that FireScan's live check resolves, and FireScan's demo check does not", () => {
+  assert.equal(App.page.selectPlace("live-paradise").ok, true);
+  const text = App.page.composeRequest("");
+  assert.match(text, /Live check, real place: Paradise \(live-paradise\)\.$/);
+  assert.ok(text.length <= 140);
+  assert.equal(liveEngine.resolveLivePlace(text).location.locationId, "live-paradise");
+  assert.equal(fireEngine.checkLocationRisk(text).location.resolved, false);
+  App.page.selectPlace("demo-cedar-hollow");
+  assert.equal(liveEngine.resolveLivePlace(App.page.composeRequest("")).reason, "LOCATION_UNRESOLVED");
+});
+
+test("live: every live place ResilienceMesh offers is one FireScan publishes", () => {
+  const published = new Set(liveEngine.listLivePlaces().map((place) => place.placeId));
+  for (const place of App.page.getSelectedLocation().livePlaces) assert.ok(published.has(place.locationId), place.locationId);
+});
+
+test("live: a live form turn shows the live answer, even though the demo check answered first", async () => {
+  const live = await liveResult("advisory-zone");
+  const observer = new RiskObserver(FIRESCAN);
+  const input = "Is there a wildfire risk near me? Live check, real place: Paradise (live-paradise).";
+  observer.expectFormTurn(input, FIRESCAN.liveActionName);
+  observer.onTrace({ kind: "run", phase: "start", id: "s2", input });
+  observer.onConsent({ peerLabel: "FireScan", peerOrigin: PEER_HOST, requestText: input }, "allow");
+  observer.onReceipt(FIRESCAN_ENTRY, { status: "succeeded", result: fireEngine.checkLocationRisk(input) });
+  observer.onReceipt({ base: FIRESCAN.origin, name: FIRESCAN.liveActionName }, { status: "succeeded", result: live });
+  observer.onTrace({ kind: "run", phase: "end", id: "s2", status: "ok" });
+  const outcome = observer.outcome();
+  assert.equal(outcome.kind, "result");
+  assert.equal(outcome.result.mode, "live");
+  assert.equal(outcome.result.status, "RISK_SIGNAL_PRESENT");
+  assert.ok(observer.steps.some((s) => /check_location_risk returned UNKNOWN: it does not know this place/.test(s.text)));
+  assert.ok(observer.steps.some((s) => /check_live_location_risk returned RISK_SIGNAL_PRESENT from live official data/.test(s.text)));
+});
+
+test("live: a live form turn with no live receipt is UNKNOWN, not the demo answer", () => {
+  const observer = new RiskObserver(FIRESCAN);
+  const input = "Live check, real place: Ojai (live-ojai).";
+  observer.expectFormTurn(input, FIRESCAN.liveActionName);
+  observer.onTrace({ kind: "run", phase: "start", id: "s3", input });
+  observer.onReceipt(FIRESCAN_ENTRY, { status: "succeeded", result: fireEngine.checkLocationRisk("demo-laurel-flats") });
+  observer.onTrace({ kind: "run", phase: "end", id: "s3", status: "ok" });
+  assert.equal(observer.outcome().kind, "unknown");
+  assert.equal(observer.outcome().reason, "NOT_CONSULTED");
+});
+
+test("live: a chat turn prefers the receipt that resolved a place", async () => {
+  const live = await liveResult("covered-no-zone");
+  const observer = turn(fetchOk, { consent: "allow", source: "chat", receipt: { status: "succeeded", result: fireEngine.checkLocationRisk("Ojai") } });
+  observer.onReceipt({ base: FIRESCAN.origin, name: FIRESCAN.liveActionName }, { status: "succeeded", result: live });
+  assert.equal(observer.outcome().result.mode, "live");
+  assert.equal(observer.outcome().result.status, "NO_IDENTIFIED_RISK");
+  const demo = turn(fetchOk, { consent: "allow", source: "chat", receipt: { status: "succeeded", result: fireEngine.checkLocationRisk("demo-cedar-hollow") } });
+  demo.onReceipt({ base: FIRESCAN.origin, name: FIRESCAN.liveActionName }, { status: "succeeded", result: await liveEngine.checkLiveLocationRisk("Cedar Hollow", { fetch: () => { throw new Error("no network"); } }) });
+  assert.equal(demo.outcome().result.mode, "fixture");
+});

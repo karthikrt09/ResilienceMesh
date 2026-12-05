@@ -296,3 +296,18 @@ ul.kpis, ol.steps-grid { list-style: none; margin-left: 0; padding-left: 0; }
   .site-nav { position: static; }
   [id] { scroll-margin-top: 12px; }
 }
+
+/* Live results (ADR-017) */
+.mode-banner { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; }
+.mode-banner-live { background: rgba(53, 214, 154, 0.1); border: 1px solid var(--green); color: #bff3df; }
+.mode-live { font-weight: 700; color: var(--green); }
+.signal-stale { color: #ffe2b8; }
+.signal-note { display: block; font-size: 0.82rem; color: var(--amber); }
+.source-name a { font-weight: 600; }
+.source-attribution { display: block; font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+.mode-switch { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0 0 14px; }
+.mode-switch legend { font-weight: 600; font-size: 0.88rem; margin-bottom: 6px; padding: 0; }
+.mode-switch label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.04); }
+.mode-switch label:has(input:checked) { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.mode-switch input { accent-color: var(--accent); }
+.beta { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--navy); background: var(--green); border-radius: 4px; padding: 1px 5px; }

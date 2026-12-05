@@ -3,9 +3,9 @@
 // calls FireScan's network, the runtime loads bridge/action-bridge.html in a hidden frame
 // on FireScan's origin, and these reads run there, with FireScan's own code and data.
 //
-// Both reads return only what FireScan's public page shows (synthetic fixture data,
-// public by design), so they are shared with every site ("*"), as the official skill
-// allows for public reads. FireScan shares no write.
+// Every read returns only what FireScan's public page shows (synthetic fixture data, or
+// public official data read live), so they are shared with every site ("*"), as the
+// official skill allows for public reads. FireScan shares no write.
 import { ActionDefinitions } from "../js/action-definitions.js";
 
 /**
@@ -25,5 +25,7 @@ const SHARED = { availability: "bridge", callerOrigins: EVERY_SITE };
  */
 export function registerActions(actions) {
   actions.register(ActionDefinitions.checkLocationRisk(SHARED));
+  actions.register(ActionDefinitions.checkLiveLocationRisk(SHARED));
   actions.register(ActionDefinitions.listDemoLocations(SHARED));
+  actions.register(ActionDefinitions.listLivePlaces(SHARED));
 }

@@ -56,6 +56,15 @@ Rules:
 - `NO_IDENTIFIED_RISK` requires that every required source responded, is fresh, and covers the location, and that `signals` is empty. Consumers must render it as "no identified risk from these sources at <time>", never as "safe".
 - `UNKNOWN` requires a non-empty `unknownReasons`. Consumers must never render `UNKNOWN` as safe.
 - `context.nearbyIncidents` never changes `status`.
+- The machine-readable contract is `contracts/fire-risk-result.schema.json`; the sketch above is illustrative.
+
+### Live mode (`check_live_location_risk`, ADR-017)
+- Same schema and statuses; `mode` and every source's `mode` are `"live"`; `scenarioTime` equals `generatedAt` (the read time).
+- Each signal may carry `updatedAt` (the zone record's own update time), `freshness` and `note`. A signal older than 7 days stays a signal, with `freshness: "stale"` and a note to confirm with the county.
+- Signals come from two zone sources (CAL FIRE statewide zones, Cal OES aggregation). Each source's records are listed under its own `sourceName`; the same zone can appear once per source.
+- `NO_IDENTIFIED_RISK` needs: the Cal OES county inventory says the county's evacuation data is in use, both zone sources answered, and neither lists an active zone at the point. Otherwise, with no signal, the result is `UNKNOWN`.
+- Advisory maps to `OTHER_OFFICIAL`; any status other than Order, Warning, Shelter in Place, Advisory or Normal is `UNRECOGNIZED_STATUS`.
+- A query naming no live place or coordinates returns `UNKNOWN` (`LOCATION_UNRESOLVED`) without any request; a point outside California returns `OUT_OF_COVERAGE` without any request.
 
 ## `ShelterResult` (owned by ShelterFind; `find_open_shelters`)
 

@@ -1,0 +1,98 @@
+{
+ "objectIdFieldName": "OBJECTID",
+ "uniqueIdField": {
+  "name": "OBJECTID",
+  "isSystemMaintained": true
+ },
+ "globalIdFieldName": "GlobalID",
+ "geometryType": "esriGeometryPolygon",
+ "spatialReference": {
+  "wkid": 4326,
+  "latestWkid": 4326
+ },
+ "fields": [
+  {
+   "name": "OBJECTID",
+   "type": "esriFieldTypeOID",
+   "alias": "Object ID",
+   "sqlType": "sqlTypeOther",
+   "domain": null,
+   "defaultValue": null,
+   "description": "{\"value\":\"Unique system-assigned identifier for each feature.\",\"fieldValueType\":\"uniqueIdentifier\"}",
+   "required": true
+  },
+  {
+   "name": "STATUS",
+   "type": "esriFieldTypeString",
+   "alias": "Status",
+   "sqlType": "sqlTypeOther",
+   "length": 50,
+   "domain": null,
+   "defaultValue": null,
+   "description": "{\"value\":\"Current evacuation status for the zone, such as evacuation warning or evacuation order.\",\"fieldValueType\":\"orderedOrRanked\"}"
+  },
+  {
+   "name": "ZONE_ID",
+   "type": "esriFieldTypeString",
+   "alias": "Zone ID",
+   "sqlType": "sqlTypeOther",
+   "length": 50,
+   "domain": null,
+   "defaultValue": null,
+   "description": "{\"value\":\"Unique zone identifier used by the source county or jurisdiction.\",\"fieldValueType\":\"uniqueIdentifier\"}"
+  },
+  {
+   "name": "ZONE_NAME",
+   "type": "esriFieldTypeString",
+   "alias": "Zone Name",
+   "sqlType": "sqlTypeOther",
+   "length": 200,
+   "domain": null,
+   "defaultValue": null,
+   "description": "{\"value\":\"Name of the evacuation zone.\",\"fieldValueType\":\"nameOrTitle\"}"
+  },
+  {
+   "name": "COUNTY",
+   "type": "esriFieldTypeString",
+   "alias": "County/Jurisdiction",
+   "sqlType": "sqlTypeOther",
+   "length": 30,
+   "domain": null,
+   "defaultValue": null,
+   "description": "{\"value\":\"County or jurisdiction associated with the evacuation zone.\",\"fieldValueType\":\"locationOrPlaceName\"}"
+  },
+  {
+   "name": "EDIT_DATE",
+   "type": "esriFieldTypeDate",
+   "alias": "Edit Date",
+   "sqlType": "sqlTypeOther",
+   "length": 8,
+   "domain": null,
+   "defaultValue": null,
+   "description": "{\"value\":\"Date and time when the feature was last edited in the source feed.\",\"fieldValueType\":\"dateAndTime\"}"
+  },
+  {
+   "name": "PUBLIC_INFO",
+   "type": "esriFieldTypeString",
+   "alias": "Public Information",
+   "sqlType": "sqlTypeOther",
+   "length": 1000,
+   "domain": null,
+   "defaultValue": null,
+   "description": "{\"value\":\"Public-facing information about the evacuation zone or incident.\",\"fieldValueType\":\"description\"}"
+  }
+ ],
+ "features": [
+  {
+   "attributes": {
+    "OBJECTID": 1098182,
+    "STATUS": "Evacuation Order",
+    "ZONE_ID": "US-CA-XTU-PVL-E039",
+    "ZONE_NAME": null,
+    "COUNTY": "TULARE",
+    "EDIT_DATE": 1695249188000,
+    "PUBLIC_INFO": null
+   }
+  }
+ ]
+}

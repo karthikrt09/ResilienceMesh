@@ -4,7 +4,7 @@ Phase 0 status (2026-12-04): **no live source is approved.** This cloud environm
 
 ## Phase 2 verification (2026-12-05)
 
-The new "ResilienceMesh" cloud environment allows the official hosts, so the checks were run against the live services. **Status: verified technically; terms need the owner's approval (ADR-017, pending).**
+The new "ResilienceMesh" cloud environment allows the official hosts, so the checks were run against the live services. **Status: S1–S4 approved by the owner and in use in FireScan live mode (ADR-017). S5 is not used.**
 
 | # | Source | Endpoint | Fields used | Browser CORS | Terms | Finding |
 |---|---|---|---|---|---|---|

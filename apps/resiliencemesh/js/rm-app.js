@@ -1,6 +1,6 @@
 // ResilienceMesh's page object. The page's form and the assistant's actions
 // (site-actions.js) call these methods. No DOM access here, so Node tests import it.
-import { DEFAULT_QUESTION, DEMO_PLACES, FIRESCAN } from "./config.js";
+import { DEFAULT_QUESTION, DEMO_PLACES, FIRESCAN, LIVE_PLACES } from "./config.js";
 
 /**
  * Official resources shown with every answer. ResilienceMesh is not an emergency service.
@@ -36,8 +36,8 @@ export class ResilienceMeshPage {
    * :return: {ok: true, place} or {ok: false, reason}.
    */
   selectPlace(locationId) {
-    const place = DEMO_PLACES.find((candidate) => candidate.locationId === locationId);
-    if (!place) return { ok: false, reason: "Unknown demo location." };
+    const place = [...DEMO_PLACES, ...LIVE_PLACES].find((candidate) => candidate.locationId === locationId);
+    if (!place) return { ok: false, reason: "Unknown place." };
     this.selected = place;
     return { ok: true, place: { ...place } };
   }
@@ -51,7 +51,10 @@ export class ResilienceMeshPage {
   composeRequest(question) {
     const place = this.selected || DEMO_PLACES[0];
     const asked = String(question || DEFAULT_QUESTION).trim().replace(/\s+/g, " ") || DEFAULT_QUESTION;
-    const suffix = ` Location: ${place.name} (${place.locationId}).`;
+    // A real place asks FireScan's live check (ADR-017); a demo place its fixture check.
+    const suffix = place.live
+      ? ` Live check, real place: ${place.name} (${place.locationId}).`
+      : ` Location: ${place.name} (${place.locationId}).`;
     const room = MAX_REQUEST_CHARS - suffix.length;
     const trimmed = asked.length > room ? `${asked.slice(0, room - 1)}…` : asked;
     return `${trimmed}${suffix}`;
@@ -66,7 +69,8 @@ export class ResilienceMeshPage {
     return {
       selected: this.selected ? { ...this.selected } : null,
       places: DEMO_PLACES.map((place) => ({ ...place })),
-      note: "Fictional demonstration places. No real location or personal data is collected.",
+      livePlaces: LIVE_PLACES.map((place) => ({ ...place })),
+      note: "places are fictional demonstration places (synthetic data); livePlaces are real town centres that FireScan checks against live official data. No visitor location or personal data is collected.",
     };
   }
 

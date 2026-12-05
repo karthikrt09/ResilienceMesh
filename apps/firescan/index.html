@@ -5,68 +5,112 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FireScan — wildfire evacuation signal check (demo)</title>
   <meta name="description" content="FireScan checks a demo California location for an authoritative wildfire evacuation risk signal. Synthetic fixture data; not an official warning service.">
+  <meta name="theme-color" content="#071426">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/brand.css">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="js/firescan-ui.js"></script>
   <script type="module" src="site.js"></script>
 </head>
 <body>
+  <!-- The FireScan mark: a flame inside the network's shield. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="fs-mark" viewBox="0 0 48 48">
+      <path d="M24 3 42 9.5V23c0 11.5-7.7 19.4-18 22.5C13.7 42.4 6 34.5 6 23V9.5Z" fill="rgba(255,181,71,0.08)" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M24 11c6 6.5 9 11 9 16.5a9 9 0 0 1-18 0c0-4 2-7 4.5-9 0 3.5 1.5 5.5 3.5 6-1.5-4.5-.5-9 1-13.5Z" fill="#ff7a45"/>
+      <path d="M24 23c2.5 3 4 5 4 7.2a4 4 0 0 1-8 0c0-2 1.5-4.2 4-7.2Z" fill="#ffd18a"/>
+    </symbol>
+  </svg>
+
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <p class="brand">FireScan</p>
-    <p class="tagline">Wildfire evacuation risk signals for California locations — for people and for agents.</p>
+  <header class="site-nav">
+    <nav class="wrap nav-row" aria-label="Main">
+      <a class="logo" href="#top" aria-label="FireScan home"><svg aria-hidden="true"><use href="#fs-mark"/></svg><span>Fire<span class="logo-accent">Scan</span></span></a>
+      <ul class="nav-links">
+        <li><a href="#check">Check a location</a></li>
+        <li><a href="#assistant">Ask FireScan</a></li>
+        <li><a href="#data">About the data</a></li>
+        <li><a href="#agents">For agents</a></li>
+      </ul>
+      <span class="status-pill" title="Every answer comes from synthetic fixture data">Demo · fixture data</span>
+    </nav>
   </header>
   <aside class="safety-banner" role="note" aria-label="Safety notice">
-    <strong>Demonstration only.</strong> FireScan uses synthetic fixture data and is not an official emergency-warning service.
-    Follow official emergency alerts and local authorities. <strong>Call 911</strong> if you are in immediate danger.
+    <div class="wrap"><strong>Demonstration only.</strong> FireScan uses synthetic fixture data and is not an official emergency-warning service.
+    Follow official emergency alerts and local authorities. <strong>Call 911</strong> if you are in immediate danger.</div>
   </aside>
+
   <main id="main">
-    <section aria-labelledby="check-heading">
-      <h1 id="check-heading">Check a location</h1>
-      <p>FireScan reports exactly one of three results: <code>RISK_SIGNAL_PRESENT</code>, <code>NO_IDENTIFIED_RISK</code> or <code>UNKNOWN</code>.
-        Only an evacuation zone with an official status sets a risk signal; distance to a fire never does, and <code>UNKNOWN</code> never means safe.</p>
-      <form id="check-form" class="check-form">
-        <label for="location-select">Demo location</label>
-        <select id="location-select" name="location"></select>
-        <label for="location-text">Or type a place name or id (optional)</label>
-        <input id="location-text" name="location-text" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Cedar Hollow">
-        <button type="submit" id="check-button">Check wildfire risk</button>
-      </form>
-      <div id="result" class="result" tabindex="-1" aria-live="polite" hidden></div>
+    <section id="top" class="wrap hero hero-compact" aria-labelledby="hero-heading">
+      <div>
+        <h1 id="hero-heading">Wildfire evacuation risk signals, <span class="gradient-text">for people and for agents.</span></h1>
+        <p class="lead">FireScan reports exactly one of three results: <code>RISK_SIGNAL_PRESENT</code>, <code>NO_IDENTIFIED_RISK</code> or <code>UNKNOWN</code>.
+          Only an evacuation zone with an official status sets a risk signal; distance to a fire never does, and <code>UNKNOWN</code> never means safe.</p>
+      </div>
     </section>
 
-    <section aria-labelledby="data-heading">
-      <h2 id="data-heading">About the data</h2>
-      <p>This phase runs in <strong>fixture mode</strong> only: four fictional places, synthetic evacuation-zone feeds and a synthetic incident feed.
-        Every result names its source, the source's update time, when FireScan read it, the mode (FIXTURE) and its freshness.
-        Freshness is judged against the fixture's fixed scenario time, so results are reproducible.</p>
-    </section>
-
-    <section aria-labelledby="agents-heading">
-      <h2 id="agents-heading">For agents</h2>
-      <p>FireScan publishes a portable agent network. Any compatible agent website can call it at the network URL
-        <code id="network-url">firescan</code> (this site's folder followed by <code>firescan</code>), after its visitor approves.
-        FireScan shares two read-only capabilities with every site: <code>check_location_risk</code> and <code>list_demo_locations</code>.
-        Public files: <a href="agent-manifest.json">agent-manifest.json</a>, <a href="firescan.network.json">firescan.network.json</a>, <a href="links.json">links.json</a>.</p>
-    </section>
-
-    <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Ask FireScan</h2>
-      <p>Ask about a demo location's wildfire evacuation risk signal. The assistant uses the same check as the form above.</p>
-      <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). FireScan has no actions that change anything.</p>
-      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
+    <section class="wrap section">
+      <div class="command-grid">
+        <div class="task">
+          <section id="check" class="card" aria-labelledby="check-heading">
+            <h2 id="check-heading">Check a location</h2>
+            <form id="check-form" class="check-form">
+              <div class="field">
+                <label for="location-select">Demo location</label>
+                <select id="location-select" name="location" class="input"></select>
+              </div>
+              <div class="field">
+                <label for="location-text">Or type a place name or id <span class="hint">(optional)</span></label>
+                <input id="location-text" name="location-text" class="input" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Cedar Hollow">
+              </div>
+              <button type="submit" id="check-button" class="btn btn-primary">Check wildfire risk</button>
+            </form>
+          </section>
+          <section class="card result-card" aria-label="Result">
+            <p id="result-empty" class="hint">Choose a location and press <strong>Check wildfire risk</strong>. The result shows its sources, their update times, the mode and freshness.</p>
+            <div id="result" class="result" tabindex="-1" aria-live="polite" hidden></div>
+          </section>
         </div>
-        <div data-ns-slot="settings"></div>
+
+        <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
+          <h2 id="assistant-heading">Ask FireScan</h2>
+          <p class="assistant-note">Ask about a demo location's wildfire evacuation risk signal; the assistant uses the same check as the form. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). With your own key, your messages and this page's data go to the LLM provider you choose in the settings below. FireScan has no actions that change anything.</p>
+          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="info-grid">
+        <section id="data" class="card" aria-labelledby="data-heading">
+          <h2 id="data-heading">About the data</h2>
+          <p>This phase runs in <strong>fixture mode</strong> only: four fictional places, synthetic evacuation-zone feeds and a synthetic incident feed.
+            Every result names its source, the source's update time, when FireScan read it, the mode (FIXTURE) and its freshness.
+            Freshness is judged against the fixture's fixed scenario time, so results are reproducible.</p>
+        </section>
+
+        <section id="agents" class="card" aria-labelledby="agents-heading">
+          <h2 id="agents-heading">For agents</h2>
+          <p>FireScan publishes a portable agent network. Any compatible agent website can call it at the network URL
+            <code id="network-url">firescan</code> (this site's folder followed by <code>firescan</code>), after its visitor approves.
+            FireScan shares two read-only capabilities with every site: <code>check_location_risk</code> and <code>list_demo_locations</code>.</p>
+          <p>Public files: <a href="agent-manifest.json">agent-manifest.json</a>, <a href="firescan.network.json">firescan.network.json</a>, <a href="links.json">links.json</a>.</p>
+        </section>
       </div>
     </section>
   </main>
   <footer class="site-footer">
-    <p>FireScan is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). Not affiliated with CAL FIRE, Cal OES or any agency.</p>
+    <div class="wrap">
+      <p><a class="logo" href="#top" aria-label="FireScan home"><svg aria-hidden="true"><use href="#fs-mark"/></svg><span>Fire<span class="logo-accent">Scan</span></span></a></p>
+      <p>FireScan is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). It is an independent site in the ResilienceMesh demonstration network. Not affiliated with CAL FIRE, Cal OES or any agency. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>).</p>
+    </div>
   </footer>
   <script type="module">
     document.querySelector("#network-url").textContent = new URL("firescan", document.baseURI).href;

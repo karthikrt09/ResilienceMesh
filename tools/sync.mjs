@@ -20,6 +20,13 @@ const CONTRACTS = [
 // Our own page modules shared by every site, copied unchanged into apps/<site>/<target>.
 const SHARED = [
   { source: "shared/js/chat-tidy.js", target: "js/chat-tidy.js" },
+  { source: "shared/css/brand.css", target: "css/brand.css" },
+  // Montserrat (SIL Open Font License 1.1), self-hosted so no page contacts a font CDN.
+  { source: "shared/fonts/OFL.txt", target: "fonts/OFL.txt" },
+  ...[400, 600, 700, 800].map((weight) => ({
+    source: `shared/fonts/montserrat-latin-${weight}-normal.woff2`,
+    target: `fonts/montserrat-latin-${weight}-normal.woff2`,
+  })),
 ];
 // The official test helpers, copied unchanged into each app's tests/ folder.
 const TEMPLATE_TESTS = path.join(ROOT, "tools/agentify-website/templates/tests");

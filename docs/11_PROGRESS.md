@@ -90,6 +90,19 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 - Following the owner's feedback, the ResilienceMesh UI was redesigned (ADR-015): a two-column workspace, a progress strip with an approval prompt, scroll to the result, a collapsed activity log, and tidied mock replies in both sites' chats.
 - Tests: unit 52 pass; e2e 12 pass. The new e2e checks cover the approval prompt, the progress states, the tidied chat with the raw output kept, and a phone layout with no sideways scroll and the result in view.
 
+### 2026-12-05: Brand theme (ADR-016)
+- Rebuilt both sites on the owner's brand mockups: a dark navy theme, self-hosted Montserrat (OFL), and a shared `brand.css` with a per-site accent (ResilienceMesh cyan, FireScan amber).
+- ResilienceMesh has a hero with an honest network graphic and a Wildfire Response Command Center. It has:
+  - real KPI tiles;
+  - quick-action chips;
+  - a mission timeline;
+  - the assistant beside the task;
+  - an agent activity feed;
+  - a network overview with planned sites marked;
+  - official guidance and a "How it works" section.
+- Sign In, the map and invented metrics were left out on purpose.
+- Tests: unit 52 pass; e2e 12 pass. Desktop and phone screenshots were checked; there were no console errors.
+
 ## Next action
 
 Phase 1 is done. Wait for the owner. In the phase plan, Phase 2 is **optional live FireScan sources** (`prompts/02_ADD_LIVE_FIRESCAN.md`), which is still blocked by B1: no live adapter is approved, because the endpoints, terms and CORS of the official hosts were unverifiable in Phase 0. Options for the owner:

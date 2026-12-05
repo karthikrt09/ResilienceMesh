@@ -126,7 +126,10 @@ export function renderRiskResult(container, result) {
     );
     table.append(row);
   }
-  container.append(table);
+  // A narrow screen scrolls the table, not the page.
+  const scroll = el(doc, "div", "table-scroll");
+  scroll.append(table);
+  container.append(scroll);
   if (result.mode === "fixture") {
     container.append(el(doc, "p", "note", `Fixture scenario time: ${formatTime(result.scenarioTime)}. Freshness is judged against that time.`));
   }

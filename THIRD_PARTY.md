@@ -11,7 +11,8 @@
 | FEMA | ESF#6 Shelter System "Open Shelters" ArcGIS service (`gis.fema.gov/.../NSS/OpenShelters`) | ShelterFind | Published shelter info | Not yet read | Verify (possibly Red Cross data) | CORS unverified | Pending – not approved |
 | Cal OES, CAL FIRE, Ready.gov | Plain links to official sites (no data, no logos) | ResilienceMesh | Official guidance links | – | Agency names as link text only | N/A | 2026-12-04: Links only |
 | American Red Cross | Shelter map | – | Not used (no scraping) | – | – | – | Rejected |
-| Fonts/icons/images | None selected; use system fonts and own SVGs | All | UI | – | – | – | N/A |
+| The Montserrat Project Authors | Montserrat 400/600/700/800 latin woff2, from npm `@fontsource/montserrat` 5.3.0 | All | Brand typeface (ADR-016) | SIL Open Font License 1.1 (`shared/fonts/OFL.txt`) | Ship `fonts/OFL.txt` with each site; credited in the footers | Self-hosted; no CDN | 2026-12-05: Approved |
+| Icons/images | Own inline SVGs (logos, network graphic, icons) | All | UI | – | – | – | N/A |
 | Map provider | Optional maps | FireScan/ShelterFind | Visualization | Add verified URL | Required as applicable | Verify | Deferred |
 | Transit agencies | GTFS/GTFS-RT, stretch | MobilityHub | Route/service discovery | Add per-feed URLs | Verify | Verify | Deferred |
 

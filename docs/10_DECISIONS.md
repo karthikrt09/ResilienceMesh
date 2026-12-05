@@ -163,3 +163,18 @@ Decision:
 - A three-step progress strip (`js/progress.js`, pure and unit-tested) appears under the button: Your approval, FireScan checks, Result. While the consent card waits, it shows "Your approval is needed" with a button that focuses the card. When the answer arrives, the page scrolls to the result.
 - The activity log is collapsed under the result ("How this answer was produced"), and "How it works" moved to the footer.
 - `shared/js/chat-tidy.js` is copied to both sites by `tools/sync.mjs`. In mock mode only, it replaces the mock's raw reply bubble with a labelled one-sentence summary from the page's own structured result. The raw output stays, unchanged, under a collapsed "Technical details". A real model's reply is never touched. This is page DOM only; the runtime is unchanged.
+
+## ADR-016: Network brand theme from the owner's mockups, with a per-site accent
+Status: Accepted (2026-12-05, owner supplied the mockups and the brand palette)
+Decision:
+- One shared stylesheet, `shared/css/brand.css`, is copied to each site as `css/brand.css` by `tools/sync.mjs`. It holds the owner's palette (navy #071426, deep navy #0D1D33, electric blue #168BFF, neon cyan #35CFFF, aqua, violet, amber, green, slate, white), Montserrat type, and the shared components: nav, hero, cards, KPI tiles, timeline, result badges, activity feed, and the dark colors for the runtime's chat.
+- Each site sets only `--accent`, `--accent-strong` and `--accent-ink` in its own `styles.css`. ResilienceMesh uses cyan and electric blue with a shield-and-mesh mark. FireScan uses amber and ember with a flame-in-shield mark. Future sites pick their own accent, e.g. ShelterFind green. `--accent-ink` carries white text in the chat, at 4.5:1 or better: ResilienceMesh #1263C9 (5.75:1), FireScan #B4441B (5.55:1).
+- Montserrat 400/600/700/800 (latin, woff2) is self-hosted from `shared/fonts/` under the SIL OFL 1.1, with `OFL.txt` shipped beside it. No page contacts a font CDN.
+- Mockup elements left out on purpose:
+  - "Sign In": login is excluded from the MVP.
+  - The map: maps are deferred.
+  - Invented metrics and sidebar links: pages that do not exist get no links.
+  - "System Online": replaced by a "Demo · fixture data" badge.
+- The KPI tiles show real values for this visit: agent websites connected, the visitor's consent decisions, the latest status, and the data mode. The network graphic shows FireScan as connected and ShelterFind and MobilityHub as planned (dashed).
+- Every element ID, test hook and safety string from ADR-015 is unchanged. The runtime is unchanged; only CSS overrides of its light panel backgrounds were added.
+

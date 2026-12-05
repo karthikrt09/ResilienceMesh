@@ -23,6 +23,15 @@ const output = document.querySelector("#rm-result");
 const activity = document.querySelector("#activity-list");
 const activityEmpty = document.querySelector("#activity-empty");
 const activityCount = document.querySelector("#activity-count");
+const kpiConsents = document.querySelector("#kpi-consents");
+const kpiStatus = document.querySelector("#kpi-status");
+const quickActions = document.querySelector("#quick-actions");
+let consentDecisions = 0;
+
+// Links to FireScan come from config, so they follow the address ResilienceMesh calls.
+for (const link of document.querySelectorAll("#firescan-link, #network-firescan")) {
+  link.href = `${FIRESCAN.origin}/`;
+}
 
 for (const place of DEMO_PLACES) {
   const option = document.createElement("option");
@@ -32,6 +41,19 @@ for (const place of DEMO_PLACES) {
 }
 App.page.selectPlace(select.value);
 select.addEventListener("change", () => App.page.selectPlace(select.value));
+
+// Quick actions: one click picks a place and asks, like choosing it and pressing the button.
+for (const place of DEMO_PLACES.slice(0, 3)) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "chip";
+  chip.textContent = `Check ${place.name}`;
+  chip.addEventListener("click", () => {
+    select.value = place.locationId;
+    form.requestSubmit();
+  });
+  quickActions.append(chip);
+}
 
 const observer = new RiskObserver(FIRESCAN);
 let lastFinished = false;
@@ -82,6 +104,9 @@ function refresh(finished) {
   if (!finished) return;
   resultCard.hidden = false;
   const outcome = observer.outcome();
+  const status = outcome.kind === "result" ? outcome.result.status : "UNKNOWN";
+  kpiStatus.textContent = status.replaceAll("_", " ");
+  kpiStatus.dataset.status = status;
   if (outcome.kind === "result") {
     renderRiskResult(output, outcome.result, `Answered by ${FIRESCAN.label} (${new URL(FIRESCAN.origin).host}) through its shared read action ${FIRESCAN.actionName}, after you approved. Shown unchanged.`);
   } else {
@@ -144,6 +169,8 @@ function observe(engine) {
     refresh(false);
     const decision = await consent(info);
     observer.onConsent(info, decision);
+    consentDecisions += 1;
+    kpiConsents.textContent = String(consentDecisions);
     refresh(false);
     return decision;
   };

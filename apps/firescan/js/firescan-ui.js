@@ -20,6 +20,7 @@ App.page.onResult((result) => {
   const id = result.location?.locationId;
   if (id && [...select.options].some((option) => option.value === id)) select.value = id;
   output.hidden = false;
+  document.querySelector("#result-empty")?.setAttribute("hidden", "");
   renderRiskResult(output, result);
 });
 

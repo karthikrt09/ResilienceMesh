@@ -5,99 +5,210 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ResilienceMesh — wildfire help, coordinated by agent websites (demo)</title>
   <meta name="description" content="ResilienceMesh coordinates California wildfire help by asking independent agent websites such as FireScan, with your consent. Synthetic fixture data; not an official warning service.">
+  <meta name="theme-color" content="#071426">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/brand.css">
   <link rel="stylesheet" href="styles.css">
   <script type="module" src="site.js"></script>
   <script type="module" src="js/rm-ui.js"></script>
 </head>
 <body>
+  <!-- The ResilienceMesh mark: a shield holding a mesh of connected nodes. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="rm-mark" viewBox="0 0 48 48">
+      <path d="M24 3 42 9.5V23c0 11.5-7.7 19.4-18 22.5C13.7 42.4 6 34.5 6 23V9.5Z" fill="rgba(53,207,255,0.08)" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+      <g stroke="currentColor" stroke-width="1.8" opacity="0.85" fill="none"><path d="M24 14 15.5 22 19 33.5h10L32.5 22Z M24 14 24 25 M15.5 22 24 25 32.5 22 M19 33.5 24 25 29 33.5"/></g>
+      <g fill="currentColor"><circle cx="24" cy="14" r="2.9"/><circle cx="15.5" cy="22" r="2.6"/><circle cx="32.5" cy="22" r="2.6"/><circle cx="19" cy="33.5" r="2.6"/><circle cx="29" cy="33.5" r="2.6"/><circle cx="24" cy="25" r="3.2" fill="#f4f8ff"/></g>
+    </symbol>
+  </svg>
+
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="site-header">
-    <div class="wrap header-row">
-      <p class="brand">ResilienceMesh</p>
-      <p class="tagline">Wildfire help, coordinated across independent agent websites — with your consent.</p>
-    </div>
+  <header class="site-nav">
+    <nav class="wrap nav-row" aria-label="Main">
+      <a class="logo" href="#top" aria-label="ResilienceMesh home"><svg aria-hidden="true"><use href="#rm-mark"/></svg><span>Resilience<span class="logo-accent">Mesh</span></span></a>
+      <ul class="nav-links">
+        <li><a href="#top">Overview</a></li>
+        <li><a href="#command">Command Center</a></li>
+        <li><a href="#network">Network</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a id="firescan-link" href="https://firescan-demo.karthikrt-rt.workers.dev/" rel="noopener">FireScan ↗</a></li>
+      </ul>
+      <span class="status-pill" title="Every answer comes from synthetic fixture data">Demo · fixture data</span>
+    </nav>
   </header>
   <aside class="safety-banner" role="note" aria-label="Safety notice">
     <div class="wrap"><strong>Demonstration only</strong> — synthetic data, not an official emergency-warning service. In immediate danger, <strong>Call 911</strong> and follow local authorities.</div>
   </aside>
 
-  <main id="main" class="wrap workspace">
-    <div class="task">
-      <section class="card ask-card" aria-labelledby="ask-heading">
-        <h1 id="ask-heading">Check wildfire risk for a place</h1>
-        <p class="lead">ResilienceMesh asks <strong>FireScan</strong>, a separate agent website, after you approve. You get one of three answers: risk signal present, no identified risk, or unknown. <span class="nowrap">Unknown never means safe.</span></p>
-        <form id="ask-form" class="ask-form">
-          <div class="field">
-            <label for="place-select">Demo place <span class="hint">(fictional)</span></label>
-            <select id="place-select" name="place"></select>
-          </div>
-          <div class="field">
-            <label for="question">Question <span class="hint">(optional)</span></label>
-            <input id="question" name="question" type="text" maxlength="90" autocomplete="off" placeholder="Is there a wildfire risk near me?">
-          </div>
-          <button type="submit" id="ask-button" class="primary">Check with FireScan</button>
-        </form>
-      </section>
-
-      <section id="progress-card" class="card progress-card" aria-labelledby="progress-heading" hidden>
-        <h2 id="progress-heading" class="visually-hidden">Progress</h2>
-        <ol id="progress" class="stepper"></ol>
-        <div id="action-needed" class="action-needed" role="status" hidden>
-          <p><strong>Your approval is needed.</strong> <span id="action-text">The assistant wants to send your question to FireScan.</span></p>
-          <button type="button" id="show-request" class="secondary">Review the request →</button>
+  <main id="main">
+    <section id="top" class="wrap hero" aria-labelledby="hero-heading">
+      <div>
+        <h1 id="hero-heading">Turning Fragmented Services into <span class="gradient-text">Collective Intelligence.</span></h1>
+        <p class="lead">An open network of agent-enabled websites that discover, collaborate, and coordinate wildfire assistance when it matters most — and only with your consent.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#command">Check a place →</a>
+          <a class="btn btn-ghost" href="#network">Explore the network</a>
         </div>
-      </section>
-
-      <section class="card result-card" aria-labelledby="result-heading" id="result-card" hidden>
-        <h2 id="result-heading">Result</h2>
-        <div id="rm-result" class="result" tabindex="-1" aria-live="polite"></div>
-        <details class="activity">
-          <summary>How this answer was produced <span id="activity-count" class="hint"></span></summary>
-          <p id="activity-empty" class="hint">No activity yet.</p>
-          <ol id="activity-list"></ol>
-        </details>
-      </section>
-
-      <section class="card guidance-card" aria-labelledby="guidance-heading">
-        <h2 id="guidance-heading">Official guidance</h2>
-        <p><strong>In immediate danger, call 911</strong> and follow local authorities.</p>
-        <ul class="links">
-          <li><a href="https://www.caloes.ca.gov/" rel="noopener">Cal OES</a></li>
-          <li><a href="https://www.fire.ca.gov/" rel="noopener">CAL FIRE</a></li>
-          <li><a href="https://www.ready.gov/wildfires" rel="noopener">Ready.gov — Wildfires</a></li>
-        </ul>
-      </section>
-    </div>
-
-    <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">Assistant</h2>
-      <p class="assistant-note">Asks FireScan only with your consent. Default: a built-in demo mock (no AI model, nothing sent anywhere). With your own key under AI model settings, your messages and this page's data go to the provider you choose.</p>
-      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the official guidance.</p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
       </div>
+      <svg class="hero-art" viewBox="0 0 520 380" role="img" aria-labelledby="hero-art-title">
+        <title id="hero-art-title">The network today: ResilienceMesh connected to FireScan. ShelterFind and MobilityHub are planned and not yet connected.</title>
+        <defs>
+          <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#35cfff" stop-opacity="0.45"/><stop offset="1" stop-color="#35cfff" stop-opacity="0"/></radialGradient>
+          <linearGradient id="live-link" x1="0" x2="1"><stop offset="0" stop-color="#35cfff"/><stop offset="1" stop-color="#ffb547"/></linearGradient>
+        </defs>
+        <g stroke="#35cfff" stroke-opacity="0.12" stroke-width="1" fill="none">
+          <path d="M40 60 130 30 230 70 330 25 450 70 500 160 470 280 380 350 250 330 120 350 40 270 20 160Z"/>
+          <path d="M130 30 120 130 40 60M230 70 260 190 120 130 20 160M330 25 380 120 260 190 450 70M500 160 380 120 470 280 380 240 260 190 250 330 380 240M120 350 140 250 40 270M140 250 260 190"/>
+        </g>
+        <g fill="#35cfff" fill-opacity="0.35"><circle cx="40" cy="60" r="3"/><circle cx="130" cy="30" r="3"/><circle cx="230" cy="70" r="3"/><circle cx="330" cy="25" r="3"/><circle cx="450" cy="70" r="3"/><circle cx="500" cy="160" r="3"/><circle cx="470" cy="280" r="3"/><circle cx="380" cy="350" r="3"/><circle cx="250" cy="330" r="3"/><circle cx="120" cy="350" r="3"/><circle cx="40" cy="270" r="3"/><circle cx="20" cy="160" r="3"/><circle cx="120" cy="130" r="3"/><circle cx="380" cy="120" r="3"/><circle cx="140" cy="250" r="3"/><circle cx="380" cy="240" r="3"/></g>
+        <path class="live-link" d="M260 190 410 95" stroke="url(#live-link)" stroke-width="3" fill="none"/>
+        <path d="M260 190 110 115" stroke="#35d69a" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="6 7" fill="none"/>
+        <path d="M260 190 400 290" stroke="#9a7bff" stroke-opacity="0.55" stroke-width="2" stroke-dasharray="6 7" fill="none"/>
+        <circle cx="260" cy="190" r="90" fill="url(#glow)"/>
+        <g color="#35cfff"><use href="#rm-mark" x="222" y="148" width="76" height="76"/></g>
+        <text x="260" y="248" text-anchor="middle" fill="#f4f8ff" font-size="15" font-weight="700" font-family="Montserrat, sans-serif">ResilienceMesh</text>
+        <g font-family="Montserrat, sans-serif" text-anchor="middle">
+          <circle cx="410" cy="95" r="26" fill="#2a1a0e" stroke="#ffb547" stroke-width="2.5"/>
+          <path d="M410 80c7 8 10 13 10 19a10 10 0 0 1-20 0c0-4 2-7 4-9 0 4 2 6 4 6-2-6 0-11 2-16Z" fill="#ffb547"/>
+          <text x="410" y="140" fill="#ffb547" font-size="14" font-weight="700">FireScan</text>
+          <text x="410" y="156" fill="#a7b6c9" font-size="11">connected</text>
+          <circle cx="110" cy="115" r="22" fill="#0d1d33" stroke="#35d69a" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="4 4"/>
+          <path d="M100 120 110 110 120 120M103 118v8h14v-8" stroke="#35d69a" stroke-opacity="0.7" stroke-width="2" fill="none"/>
+          <text x="110" y="155" fill="#a7b6c9" font-size="13" font-weight="600">ShelterFind</text>
+          <text x="110" y="170" fill="#8fa3ba" font-size="11">planned</text>
+          <circle cx="400" cy="290" r="22" fill="#0d1d33" stroke="#9a7bff" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="4 4"/>
+          <path d="M389 294h22M391 294v-6l4-5h10l4 5v6" stroke="#9a7bff" stroke-opacity="0.75" stroke-width="2" fill="none"/>
+          <text x="400" y="330" fill="#a7b6c9" font-size="13" font-weight="600">MobilityHub</text>
+          <text x="400" y="345" fill="#8fa3ba" font-size="11">planned</text>
+        </g>
+      </svg>
+    </section>
+
+    <section id="command" class="wrap section" aria-labelledby="command-heading">
+      <div class="section-head">
+        <div>
+          <h2 id="command-heading">Wildfire Response Command Center</h2>
+          <p>Ask FireScan, an independent agent website, about a fictional place. Nothing is sent until you approve.</p>
+        </div>
+      </div>
+
+      <ul class="kpis" id="kpis" aria-label="This visit at a glance">
+        <li class="card kpi">
+          <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="12" cy="21" r="2"/><path d="M6 7l4 3M18 7l-4 3M12 15v4"/></svg></span>
+          <div><div class="kpi-value" id="kpi-sites">1</div><div class="kpi-label">Agent website connected <span class="nowrap">(FireScan)</span></div></div>
+        </li>
+        <li class="card kpi">
+          <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg></span>
+          <div><div class="kpi-value" id="kpi-consents">0</div><div class="kpi-label">Your consent decisions this visit</div></div>
+        </li>
+        <li class="card kpi">
+          <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3c4 4 6 7 6 11a6 6 0 0 1-12 0c0-2.5 1.2-4.5 3-6 0 2.5 1 4 3 4-1-3.5 0-6.5 0-9z"/></svg></span>
+          <div><div class="kpi-value" id="kpi-status">—</div><div class="kpi-label">Latest status</div></div>
+        </li>
+        <li class="card kpi">
+          <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/></svg></span>
+          <div><div class="kpi-value" id="kpi-mode">FIXTURE</div><div class="kpi-label">Data mode · synthetic</div></div>
+        </li>
+      </ul>
+
+      <div class="command-grid">
+        <div class="task">
+          <section class="card ask-card" aria-labelledby="ask-heading">
+            <h3 id="ask-heading" class="card-title">Check wildfire risk for a place</h3>
+            <p class="lead">You get one of three answers: risk signal present, no identified risk, or unknown. <span class="nowrap">Unknown never means safe.</span></p>
+            <form id="ask-form" class="ask-form">
+              <div class="field">
+                <label for="place-select">Demo place <span class="hint">(fictional)</span></label>
+                <select id="place-select" name="place" class="input"></select>
+              </div>
+              <div class="field">
+                <label for="question">Question <span class="hint">(optional)</span></label>
+                <input id="question" name="question" class="input" type="text" maxlength="90" autocomplete="off" placeholder="Is there a wildfire risk near me?">
+              </div>
+              <button type="submit" id="ask-button" class="btn btn-primary">Check with FireScan</button>
+            </form>
+            <div class="quick-actions">
+              <span class="hint">Quick actions</span>
+              <div id="quick-actions" class="chips"></div>
+            </div>
+          </section>
+
+          <section id="progress-card" class="card progress-card" aria-labelledby="progress-heading" hidden>
+            <h3 id="progress-heading" class="card-title">Mission timeline</h3>
+            <ol id="progress" class="stepper"></ol>
+            <div id="action-needed" class="action-needed" role="status" hidden>
+              <p><strong>Your approval is needed.</strong> <span id="action-text">The assistant wants to send your question to FireScan.</span></p>
+              <button type="button" id="show-request" class="btn btn-ghost btn-sm">Review the request →</button>
+            </div>
+          </section>
+
+          <section class="card result-card" aria-labelledby="result-heading" id="result-card" hidden>
+            <h3 id="result-heading" class="card-title">Result</h3>
+            <div id="rm-result" class="result" tabindex="-1" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
+          <h3 id="assistant-heading" class="card-title">Coordinator assistant <span class="hint">runs in your browser</span></h3>
+          <p class="assistant-note">Asks FireScan only with your consent. Default: a built-in demo mock (no AI model, nothing sent anywhere). With your own key under AI model settings, your messages and this page's data go to the provider you choose.</p>
+          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the official guidance.</p>
+          <div id="agent-app">
+            <div data-ns-slot="header"></div>
+            <div class="assistant-panels">
+              <div data-ns-slot="chat"></div>
+              <div data-ns-slot="agents"></div>
+            </div>
+            <div data-ns-slot="settings"></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="lower-grid">
+        <section class="card" aria-labelledby="activity-heading">
+          <h3 id="activity-heading" class="card-title">Agent activity feed <span id="activity-count" class="hint"></span></h3>
+          <p id="activity-empty" class="hint">No activity yet. Check a place to see each step: what the coordinator asked, what you approved and what FireScan returned.</p>
+          <ol id="activity-list" class="feed"></ol>
+        </section>
+
+        <section id="network" class="card" aria-labelledby="network-heading">
+          <h3 id="network-heading" class="card-title">Network overview</h3>
+          <ul class="link-list">
+            <li><a id="network-firescan" href="https://firescan-demo.karthikrt-rt.workers.dev/" rel="noopener"><span><strong>FireScan</strong><br><span class="hint">Wildfire evacuation risk signals</span></span><span class="tag tag-live">Connected</span></a></li>
+            <li><span class="planned-site"><span><strong>ShelterFind</strong><br><span class="hint">Open shelters and capacity</span></span><span class="tag tag-planned">Planned</span></span></li>
+            <li><span class="planned-site"><span><strong>MobilityHub</strong><br><span class="hint">Evacuation transport options</span></span><span class="tag tag-planned">Planned</span></span></li>
+          </ul>
+          <p class="hint small">Each is a separate website that people can use directly and that agents can call with your consent.</p>
+        </section>
+
+        <section class="card guidance-card" aria-labelledby="guidance-heading">
+          <h3 id="guidance-heading" class="card-title">Official guidance</h3>
+          <p><strong>In immediate danger, call 911</strong> and follow local authorities.</p>
+          <ul class="link-list">
+            <li><a href="https://www.caloes.ca.gov/" rel="noopener">Cal OES <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://www.fire.ca.gov/" rel="noopener">CAL FIRE <span aria-hidden="true">↗</span></a></li>
+            <li><a href="https://www.ready.gov/wildfires" rel="noopener">Ready.gov — Wildfires <span aria-hidden="true">↗</span></a></li>
+          </ul>
+        </section>
+      </div>
+    </section>
+
+    <section id="how" class="wrap section" aria-labelledby="how-heading">
+      <div class="section-head"><div><h2 id="how-heading">How the agent websites work together</h2><p>Open standards, explicit consent, evidence you can check.</p></div></div>
+      <ol class="steps-grid">
+        <li class="card"><h3>You ask</h3><p>Your request goes to ResilienceMesh's coordinator, which runs in your browser.</p></li>
+        <li class="card"><h3>You approve</h3><p>A consent card names FireScan, its address and your request. Nothing reaches FireScan until you choose Allow.</p></li>
+        <li class="card"><h3>FireScan answers</h3><p>Your browser reads FireScan's public agent files and calls its shared read action <code>check_location_risk</code>.</p></li>
+        <li class="card"><h3>You see the evidence</h3><p>Status, sources, update times, mode and freshness, shown unchanged. If you decline or FireScan cannot be reached, the result is <code>UNKNOWN</code>.</p></li>
+      </ol>
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer id="about" class="site-footer">
     <div class="wrap">
-      <details>
-        <summary>How the agent websites work together</summary>
-        <ol>
-          <li>Your request goes to ResilienceMesh's coordinator, which runs in your browser.</li>
-          <li>Before anything is sent to FireScan, a consent card names FireScan, its address and your request. Nothing reaches FireScan until you choose Allow.</li>
-          <li>On Allow, your browser reads FireScan's public files (agent-manifest.json and its network), loads FireScan's action bridge, and runs FireScan's own assistant here.</li>
-          <li>FireScan's shared read action <code>check_location_risk</code> returns a structured result: status, sources, update times, mode and freshness. ResilienceMesh shows it unchanged.</li>
-          <li>If you decline, or FireScan cannot be reached, the result is <code>UNKNOWN</code>.</li>
-        </ol>
-      </details>
-      <p>ResilienceMesh is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). Places are fictional and no personal data is collected. Not affiliated with CAL FIRE, Cal OES or any agency.</p>
+      <p><a class="logo" href="#top" aria-label="ResilienceMesh home"><svg aria-hidden="true"><use href="#rm-mark"/></svg><span>Resilience<span class="logo-accent">Mesh</span></span></a></p>
+      <p>ResilienceMesh is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). Places are fictional and no personal data is collected. Not affiliated with CAL FIRE, Cal OES or any agency. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>).</p>
     </div>
   </footer>
 </body>

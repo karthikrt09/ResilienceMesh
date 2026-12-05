@@ -47,15 +47,17 @@ async function waitForStatus(page, selector) {
   await page.waitForFunction(([sel, statuses]) => statuses.includes(document.querySelector(sel)?.dataset.status), [selector, STATUSES], { timeout: 30000 });
 }
 
-test("FireScan live: demo places stay the default; a live check shows the official Advisory, stale, with attribution", async () => {
+test("FireScan live: one list with demo and real places; typed coordinates go live and show the official Advisory, stale, with attribution", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
   const seen = await serveLive(context, "advisory-zone");
-  assert.equal(await page.isChecked("#mode-fixture"), true);
+  assert.equal(await page.inputValue("#location-select"), "demo-cedar-hollow");
+  assert.deepEqual(await page.locator("#location-select optgroup").evaluateAll((groups) => groups.map((g) => g.label)), ["Demo places · synthetic (fictional)", "Real places · live official data"]);
+  assert.ok(await page.locator('#location-select optgroup:nth-of-type(2) option').count() >= 30);
+  assert.match(await page.innerText("#place-mode"), /Demo/i);
   assert.equal(await page.isVisible("#live-note"), false);
-  await page.check("#mode-live");
-  assert.equal(await page.isVisible("#live-note"), true);
-  assert.match(await page.locator("#location-select option").first().innerText(), /real place/);
   await page.fill("#location-text", (await scenarioInfo("advisory-zone")).query);
+  assert.match(await page.innerText("#place-mode"), /Live/i);
+  assert.equal(await page.isVisible("#live-note"), true);
   await page.click("#check-button");
   await waitForStatus(page, "#result");
   const text = await page.locator("#result").innerText();
@@ -75,8 +77,8 @@ test("FireScan live: a source that fails makes the result UNKNOWN, and a demo ch
   await waitForStatus(page, "#result");
   assert.equal(await page.getAttribute("#result", "data-status"), "RISK_SIGNAL_PRESENT");
   assert.deepEqual(seen, [], "A demo check must not contact any live service.");
-  await page.check("#mode-live");
   await page.selectOption("#location-select", "live-ojai");
+  assert.match(await page.innerText("#check-button"), /live/i);
   await page.click("#check-button");
   await page.waitForFunction(() => document.querySelector("#result")?.dataset.status === "UNKNOWN", null, { timeout: 30000 });
   assert.match(await page.locator("#result").innerText(), /SOURCE_UNAVAILABLE/);
@@ -85,13 +87,14 @@ test("FireScan live: a source that fails makes the result UNKNOWN, and a demo ch
   await context.close();
 });
 
-test("ResilienceMesh Live (beta): off by default; on, it asks FireScan's live check after consent and shows the live answer", async () => {
+test("ResilienceMesh: a demo place is the default; a real place asks FireScan's live check after consent and shows the live answer", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
   const seen = await serveLive(context, "covered-no-zone");
-  assert.equal(await page.isChecked("#rm-mode-fixture"), true);
-  await page.check("#rm-mode-live");
-  assert.equal(await page.innerText("#kpi-mode"), "LIVE");
+  assert.equal(await page.inputValue("#place-select"), "demo-cedar-hollow");
+  assert.equal(await page.innerText("#kpi-mode"), "FIXTURE");
   await page.selectOption("#place-select", "live-ojai");
+  assert.equal(await page.innerText("#kpi-mode"), "LIVE");
+  assert.match(await page.innerText("#place-mode"), /Live/i);
   await page.click("#ask-button");
   const card = page.locator(".ns-consent").last();
   await card.waitFor({ timeout: 10000 });

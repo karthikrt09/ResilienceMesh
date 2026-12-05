@@ -132,7 +132,8 @@ h1, h2, h3 { line-height: 1.2; }
 .field { display: grid; gap: 6px; min-width: 0; }
 .field label { font-weight: 600; font-size: 0.88rem; }
 .input, select.input { font: inherit; color: var(--white); background: rgba(7, 20, 38, 0.7); border: 1px solid var(--line-strong); border-radius: 10px; padding: 11px 12px; width: 100%; }
-select.input option { color: var(--navy); }
+select.input { color-scheme: dark; }
+select.input option { color: var(--white); background: #0b1b30; font-weight: 400; }
 .input::placeholder { color: #7f93ab; }
 .input:focus { border-color: var(--accent); }
 
@@ -311,3 +312,10 @@ ul.kpis, ol.steps-grid { list-style: none; margin-left: 0; padding-left: 0; }
 .mode-switch label:has(input:checked) { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .mode-switch input { accent-color: var(--accent); }
 .beta { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--navy); background: var(--green); border-radius: 4px; padding: 1px 5px; }
+.place-mode { display: inline-block; margin-left: 8px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; border-radius: 999px; padding: 2px 8px; vertical-align: middle; border: 1px solid currentColor; }
+.place-mode-live { color: var(--green); background: rgba(53, 214, 154, 0.1); }
+.place-mode-fixture { color: #b39dff; background: rgba(154, 123, 255, 0.1); }
+select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
+.chip-live::before, .chip-demo::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+.chip-live::before { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.chip-demo::before { background: #b39dff; }

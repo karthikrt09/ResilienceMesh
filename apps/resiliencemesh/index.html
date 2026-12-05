@@ -117,16 +117,11 @@
         <div class="task">
           <section class="card ask-card" aria-labelledby="ask-heading">
             <h3 id="ask-heading" class="card-title">Check wildfire risk for a place</h3>
-            <p class="lead">You get one of three answers: risk signal present, no identified risk, or unknown. <span class="nowrap">Unknown never means safe.</span></p>
-            <fieldset class="mode-switch">
-              <legend>Data</legend>
-              <label><input type="radio" name="rm-mode" id="rm-mode-fixture" value="fixture" checked> Demo places · synthetic</label>
-              <label><input type="radio" name="rm-mode" id="rm-mode-live" value="live"> Real places · live <span class="beta">beta</span></label>
-            </fieldset>
-            <p id="rm-live-note" class="hint small" hidden>FireScan reads public CAL FIRE, Cal OES and NIFC services when you ask, and answers in the same structure. The agencies do not certify the data, and neither site is an official warning service.</p>
+            <p class="lead">Pick a <strong>real place</strong> for live official data, or a <strong>demo place</strong> (fictional) to see each kind of result. You get one of three answers: risk signal present, no identified risk, or unknown. <span class="nowrap">Unknown never means safe.</span></p>
+            <p id="rm-live-note" class="hint small" hidden>Live check: FireScan reads public CAL FIRE, Cal OES and NIFC services when you ask, and answers in the same structure. The agencies do not certify the data, and neither site is an official warning service.</p>
             <form id="ask-form" class="ask-form">
               <div class="field">
-                <label for="place-select" id="place-select-label">Demo place <span class="hint">(fictional)</span></label>
+                <label for="place-select" id="place-select-label">Place <span id="place-mode" class="place-mode place-mode-fixture">Demo · synthetic</span></label>
                 <select id="place-select" name="place" class="input"></select>
               </div>
               <div class="field">

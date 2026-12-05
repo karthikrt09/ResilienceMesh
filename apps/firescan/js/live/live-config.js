@@ -75,20 +75,45 @@ export const LIVE_SOURCES = {
 };
 
 /**
- * Real California places for live checks: public town-centre coordinates, no personal
- * data. San Francisco is included because its county publishes no evacuation data, so it
- * shows an honest UNKNOWN.
+ * Real California places for live checks: public town-centre coordinates of
+ * wildfire-prone communities, no personal data. Each was checked against the Cal OES
+ * county inventory on 2026-12-05 (the county named is the one containing the point). San
+ * Francisco is included because its county publishes no evacuation data, so it shows an
+ * honest UNKNOWN.
  */
 export const LIVE_PLACES = [
-  { placeId: "live-paradise", name: "Paradise", county: "Butte", lat: 39.7596, lon: -121.6219 },
-  { placeId: "live-malibu", name: "Malibu", county: "Los Angeles", lat: 34.0259, lon: -118.7798 },
-  { placeId: "live-santa-rosa", name: "Santa Rosa", county: "Sonoma", lat: 38.4405, lon: -122.7144 },
-  { placeId: "live-ojai", name: "Ojai", county: "Ventura", lat: 34.448, lon: -119.2429 },
+  { placeId: "live-altadena", name: "Altadena", county: "Los Angeles", lat: 34.1897, lon: -118.1312 },
+  { placeId: "live-auburn", name: "Auburn", county: "Placer", lat: 38.8966, lon: -121.0769 },
   { placeId: "live-big-bear-lake", name: "Big Bear Lake", county: "San Bernardino", lat: 34.2439, lon: -116.9114 },
+  { placeId: "live-big-sur", name: "Big Sur", county: "Monterey", lat: 36.2704, lon: -121.8081 },
+  { placeId: "live-boulder-creek", name: "Boulder Creek", county: "Santa Cruz", lat: 37.1261, lon: -122.1222 },
+  { placeId: "live-calistoga", name: "Calistoga", county: "Napa", lat: 38.5788, lon: -122.5797 },
+  { placeId: "live-chico", name: "Chico", county: "Butte", lat: 39.7285, lon: -121.8375 },
+  { placeId: "live-clearlake", name: "Clearlake", county: "Lake", lat: 38.9582, lon: -122.6264 },
+  { placeId: "live-grass-valley", name: "Grass Valley", county: "Nevada", lat: 39.2191, lon: -121.0611 },
+  { placeId: "live-healdsburg", name: "Healdsburg", county: "Sonoma", lat: 38.6105, lon: -122.8692 },
+  { placeId: "live-idyllwild", name: "Idyllwild", county: "Riverside", lat: 33.74, lon: -116.7189 },
   { placeId: "live-julian", name: "Julian", county: "San Diego", lat: 33.0786, lon: -116.602 },
-  { placeId: "live-south-lake-tahoe", name: "South Lake Tahoe", county: "El Dorado", lat: 38.9399, lon: -119.9772 },
+  { placeId: "live-lake-arrowhead", name: "Lake Arrowhead", county: "San Bernardino", lat: 34.2483, lon: -117.1892 },
+  { placeId: "live-malibu", name: "Malibu", county: "Los Angeles", lat: 34.0259, lon: -118.7798 },
+  { placeId: "live-mariposa", name: "Mariposa", county: "Mariposa", lat: 37.4849, lon: -119.9663 },
+  { placeId: "live-montecito", name: "Montecito", county: "Santa Barbara", lat: 34.4367, lon: -119.6321 },
+  { placeId: "live-napa", name: "Napa", county: "Napa", lat: 38.2975, lon: -122.2869 },
+  { placeId: "live-oakhurst", name: "Oakhurst", county: "Madera", lat: 37.328, lon: -119.6493 },
+  { placeId: "live-ojai", name: "Ojai", county: "Ventura", lat: 34.448, lon: -119.2429 },
+  { placeId: "live-oroville", name: "Oroville", county: "Butte", lat: 39.5138, lon: -121.5564 },
+  { placeId: "live-paradise", name: "Paradise", county: "Butte", lat: 39.7596, lon: -121.6219 },
+  { placeId: "live-placerville", name: "Placerville", county: "El Dorado", lat: 38.7296, lon: -120.7985 },
+  { placeId: "live-ramona", name: "Ramona", county: "San Diego", lat: 33.0417, lon: -116.8681 },
   { placeId: "live-redding", name: "Redding", county: "Shasta", lat: 40.5865, lon: -122.3917 },
   { placeId: "live-san-francisco", name: "San Francisco", county: "San Francisco", lat: 37.7793, lon: -122.4193 },
+  { placeId: "live-santa-rosa", name: "Santa Rosa", county: "Sonoma", lat: 38.4405, lon: -122.7144 },
+  { placeId: "live-shaver-lake", name: "Shaver Lake", county: "Fresno", lat: 37.1035, lon: -119.3176 },
+  { placeId: "live-south-lake-tahoe", name: "South Lake Tahoe", county: "El Dorado", lat: 38.9399, lon: -119.9772 },
+  { placeId: "live-tehachapi", name: "Tehachapi", county: "Kern", lat: 35.1322, lon: -118.449 },
+  { placeId: "live-thousand-oaks", name: "Thousand Oaks", county: "Ventura", lat: 34.1706, lon: -118.8376 },
+  { placeId: "live-three-rivers", name: "Three Rivers", county: "Tulare", lat: 36.4388, lon: -118.9045 },
+  { placeId: "live-yreka", name: "Yreka", county: "Siskiyou", lat: 41.7354, lon: -122.6345 },
 ].map((place) => ({ ...place, label: `${place.name}, ${place.county} County (real place, town centre)` }));
 
 export const LIVE_DISCLAIMER = "Live public data from CAL FIRE, Cal OES and NIFC, read by your browser at the time shown. The agencies do not certify it, and FireScan is not an official warning service. Follow official emergency alerts and local authorities. Call 911 if you are in immediate danger.";

@@ -2,7 +2,7 @@
 // bridge that other agent sites use (bridge/bridge-actions.js) all call these methods, so
 // people and agents share one set of rules. No DOM access here: the bridge frame has no
 // page, and Node tests import this module directly.
-import { checkLocationRisk, listDemoLocations } from "./risk-engine.js";
+import { checkLocationRisk, listDemoLocations, resolveLocation } from "./risk-engine.js";
 import { checkLiveLocationRisk, listLivePlaces } from "./live/live-engine.js";
 
 /**
@@ -43,6 +43,16 @@ export class FireScanPage {
       for (const listener of this.listeners) listener(result);
     }
     return result;
+  }
+
+  /**
+   * Find the demo place a query names, if any.
+   *
+   * :param query: A demo id, a demo place name, or a sentence naming one.
+   * :return: The location id, or "" when the query names no demo place.
+   */
+  resolveDemoLocation(query) {
+    return resolveLocation(query).location?.locationId || "";
   }
 
   /**

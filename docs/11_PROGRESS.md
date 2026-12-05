@@ -131,16 +131,16 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
   - both live answers came via `check_live_location_risk`, with no console errors.
 - Note: Cloudflare's GitHub check for `firescan-demo` reports "failure" with a zero-second duration, while the dashboard shows the same commit Ready and active. Trust the dashboard, or the hosted files.
 
+- Place picker redesign (owner feedback: only 4 places showed): the Demo/Real switch is removed. Both sites now use one grouped list (4 demo places, 32 verified real towns). A Demo/Live tag follows the selection; the FireScan text box auto-detects real places and coordinates. ResilienceMesh quick actions mix demo and live places. Option text is readable in the dark theme.
+
 ## Next action
 
-Phase 2 is done; owner to check both hosted sites after deploy. Next: Phase 3 (ShelterFind). Previous note: Phase 2 was **optional live FireScan sources** (`prompts/02_ADD_LIVE_FIRESCAN.md`), which is still blocked by B1: no live adapter is approved, because the endpoints, terms and CORS of the official hosts were unverifiable in Phase 0. Options for the owner:
-1. Unblock B1 first: validate the CAL FIRE and Cal OES endpoints from an environment that can reach them, then run Phase 2.
-2. Skip optional Phase 2 for now and go to Phase 3 (`prompts/03_BUILD_SHELTERFIND.md`), whose fixture-only path does not depend on B1.
+Phase 2 is done, including the place picker redesign. B1 is resolved: the live sources are validated and approved (ADR-017). Next: Phase 3 (ShelterFind), when the owner asks.
 
-Suggested prompt for option 2:
+Suggested prompt:
 
 ```text
-Phase 1 is complete. Read CLAUDE.md, docs/10_DECISIONS.md, docs/11_PROGRESS.md and
+Phases 1 and 2 are complete. Read CLAUDE.md, docs/10_DECISIONS.md, docs/11_PROGRESS.md and
 docs/15_RESULT_CONTRACTS.md, then execute prompts/03_BUILD_SHELTERFIND.md in fixture mode,
 following the FireScan pattern (bridge-shared reads, own assistant, same test layers).
 Keep browser://mock as the default router. Stop when its exit criteria pass.

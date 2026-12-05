@@ -33,20 +33,19 @@ for (const link of document.querySelectorAll("#firescan-link, #network-firescan"
   link.href = `${FIRESCAN.origin}/`;
 }
 
-const modeInputs = [...document.querySelectorAll('input[name="rm-mode"]')];
-const selectLabel = document.querySelector("#place-select-label");
+const placeMode = document.querySelector("#place-mode");
 const liveNote = document.querySelector("#rm-live-note");
 const kpiMode = document.querySelector("#kpi-mode");
 const kpiModeLabel = document.querySelector("#kpi-mode-label");
 const askButton = document.querySelector("#ask-button");
 
 /**
- * The data mode the visitor chose: "fixture" (default) or "live" (ADR-017).
+ * The data the selected place uses: "live" for a real place, else "fixture" (ADR-017).
  *
  * :return: The mode.
  */
 function currentMode() {
-  return modeInputs.find((input) => input.checked)?.value === "live" ? "live" : "fixture";
+  return LIVE_PLACES.some((place) => place.locationId === select.value) ? "live" : "fixture";
 }
 
 /**
@@ -60,39 +59,65 @@ function showKpiMode(mode) {
 }
 
 /**
- * Fill the place list and quick actions for a mode.
- *
- * :param mode: "fixture" or "live".
+ * Show which data the selected place uses.
  */
-function showMode(mode) {
-  const places = mode === "live" ? LIVE_PLACES : DEMO_PLACES;
-  select.replaceChildren(...places.map((place) => {
+function showMode() {
+  const live = currentMode() === "live";
+  placeMode.textContent = live ? "Live · official data" : "Demo · synthetic";
+  placeMode.className = `place-mode place-mode-${live ? "live" : "fixture"}`;
+  askButton.textContent = live ? "Check live with FireScan" : "Check with FireScan";
+  liveNote.hidden = !live;
+  showKpiMode(live ? "live" : "fixture");
+}
+
+/**
+ * Build an option group.
+ *
+ * :param label: The group label.
+ * :param places: Places with locationId and label.
+ * :return: The <optgroup>.
+ */
+function group(label, places) {
+  const element = document.createElement("optgroup");
+  element.label = label;
+  element.append(...places.map((place) => {
     const option = document.createElement("option");
     option.value = place.locationId;
     option.textContent = place.label;
     return option;
   }));
-  App.page.selectPlace(select.value);
-  selectLabel.firstChild.textContent = mode === "live" ? "Real place " : "Demo place ";
-  selectLabel.querySelector(".hint").textContent = mode === "live" ? "(live official data)" : "(fictional)";
-  askButton.textContent = mode === "live" ? "Check live with FireScan" : "Check with FireScan";
-  liveNote.hidden = mode !== "live";
-  showKpiMode(mode);
-  // Quick actions: one click picks a place and asks, like choosing it and pressing the button.
-  quickActions.replaceChildren(...places.slice(0, 3).map((place) => {
-    const chip = document.createElement("button");
-    chip.type = "button";
-    chip.className = "chip";
-    chip.textContent = `Check ${place.name}`;
-    chip.addEventListener("click", () => {
-      select.value = place.locationId;
-      form.requestSubmit();
-    });
-    return chip;
-  }));
+  return element;
 }
-for (const input of modeInputs) input.addEventListener("change", () => showMode(currentMode()));
-showMode(currentMode());
+
+// One list, two labelled groups: the place chosen decides the data. The fictional Cedar
+// Hollow stays selected by default (the deterministic judging path).
+select.replaceChildren(
+  group("Demo places · synthetic (fictional)", DEMO_PLACES),
+  group("Real places · live official data", [...LIVE_PLACES].sort((a, b) => a.label.localeCompare(b.label))),
+);
+App.page.selectPlace(select.value);
+select.addEventListener("change", showMode);
+showMode();
+
+// Quick actions: one click picks a place and asks, like choosing it and pressing the button.
+const QUICK = [
+  [DEMO_PLACES[0], "demo"],
+  [DEMO_PLACES[1], "demo"],
+  [LIVE_PLACES.find((place) => place.locationId === "live-paradise"), "live"],
+  [LIVE_PLACES.find((place) => place.locationId === "live-malibu"), "live"],
+];
+for (const [place, kind] of QUICK) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = `chip chip-${kind}`;
+  chip.textContent = `${place.name} · ${kind}`;
+  chip.addEventListener("click", () => {
+    select.value = place.locationId;
+    showMode();
+    form.requestSubmit();
+  });
+  quickActions.append(chip);
+}
 select.addEventListener("change", () => App.page.selectPlace(select.value));
 
 const observer = new RiskObserver(FIRESCAN);

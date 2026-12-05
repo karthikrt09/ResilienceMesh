@@ -4,47 +4,74 @@ import { App } from "./firescan-app.js";
 import { renderRiskResult } from "./result-view.js";
 
 const select = document.querySelector("#location-select");
-const selectLabel = document.querySelector("#location-select-label");
+const placeMode = document.querySelector("#place-mode");
 const freeText = document.querySelector("#location-text");
-const freeTextLabel = document.querySelector("#location-text-label");
 const form = document.querySelector("#check-form");
 const button = document.querySelector("#check-button");
 const output = document.querySelector("#result");
 const liveNote = document.querySelector("#live-note");
-const modeInputs = [...document.querySelectorAll('input[name="mode"]')];
 
 /**
- * The data mode the visitor chose: "fixture" (default) or "live".
+ * Build an option group.
  *
- * :return: The mode.
+ * :param label: The group label.
+ * :param places: [{value, label}].
+ * :return: The <optgroup>.
  */
-function currentMode() {
-  return modeInputs.find((input) => input.checked)?.value === "live" ? "live" : "fixture";
-}
-
-/**
- * Fill the place list and labels for a mode.
- *
- * :param mode: "fixture" or "live".
- */
-function showMode(mode) {
-  const places = mode === "live"
-    ? App.page.listLivePlaces().places.map((place) => ({ value: place.placeId, label: place.label }))
-    : App.page.listDemoLocations().locations.map((location) => ({ value: location.locationId, label: location.label }));
-  select.replaceChildren(...places.map((place) => {
+function group(label, places) {
+  const element = document.createElement("optgroup");
+  element.label = label;
+  element.append(...places.map((place) => {
     const option = document.createElement("option");
     option.value = place.value;
     option.textContent = place.label;
     return option;
   }));
-  selectLabel.textContent = mode === "live" ? "Real place" : "Demo location";
-  freeTextLabel.firstChild.textContent = mode === "live" ? "Or type a place name or coordinates (lat, lon) " : "Or type a place name or id ";
-  freeText.placeholder = mode === "live" ? "e.g. 34.448, -119.243" : "e.g. Cedar Hollow";
-  button.textContent = mode === "live" ? "Check live official data" : "Check wildfire risk";
-  liveNote.hidden = mode !== "live";
+  return element;
 }
-for (const input of modeInputs) input.addEventListener("change", () => showMode(currentMode()));
-showMode(currentMode());
+
+// One list, two labelled groups. The place chosen decides the data: a real place is
+// checked live against official sources, a demo place against synthetic fixtures. The
+// fictional Cedar Hollow stays selected by default (the deterministic judging path).
+select.replaceChildren(
+  group("Demo places · synthetic (fictional)", App.page.listDemoLocations().locations.map((location) => ({ value: location.locationId, label: location.label }))),
+  group("Real places · live official data", App.page.listLivePlaces().places
+    .map((place) => ({ value: place.placeId, label: `${place.name}, ${place.county} County` }))
+    .sort((a, b) => a.label.localeCompare(b.label))),
+);
+
+/**
+ * Which data a query will use: demo places by id or name, everything else live.
+ *
+ * :param query: The selected id or the typed text.
+ * :return: "fixture" or "live".
+ */
+function modeFor(query) {
+  return App.page.resolveDemoLocation(query) ? "fixture" : "live";
+}
+
+/**
+ * The query the form will send: the typed text, else the selected place.
+ *
+ * :return: The query.
+ */
+function currentQuery() {
+  return freeText.value.trim() || select.value;
+}
+
+/**
+ * Show which data the current choice uses.
+ */
+function showMode() {
+  const live = modeFor(currentQuery()) === "live";
+  placeMode.textContent = live ? "Live · official data" : "Demo · synthetic";
+  placeMode.className = `place-mode place-mode-${live ? "live" : "fixture"}`;
+  button.textContent = live ? "Check live official data" : "Check wildfire risk";
+  liveNote.hidden = !live;
+}
+select.addEventListener("change", showMode);
+freeText.addEventListener("input", showMode);
+showMode();
 
 /**
  * Show a result in the result card.
@@ -59,20 +86,19 @@ function show(result) {
 
 App.page.onResult((result) => {
   // Keep the form in step with results the assistant fetched.
-  const mode = result.mode === "live" ? "live" : "fixture";
-  if (mode !== currentMode()) {
-    for (const input of modeInputs) input.checked = input.value === mode;
-    showMode(mode);
-  }
   const id = result.location?.locationId;
-  if (id && [...select.options].some((option) => option.value === id)) select.value = id;
+  if (id && [...select.options].some((option) => option.value === id)) {
+    select.value = id;
+    freeText.value = "";
+    showMode();
+  }
   show(result);
 });
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const query = freeText.value.trim() || select.value;
-  if (currentMode() === "fixture") {
+  const query = currentQuery();
+  if (modeFor(query) === "fixture") {
     App.page.checkLocationRisk(query);
     output.focus();
     return;

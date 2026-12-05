@@ -85,7 +85,8 @@ test("ResilienceMesh standalone: loads with its own chat and settings, and conta
   assert.match(await page.textContent("#assistant-status"), /connected/i);
   assert.match((await page.locator(".ns-llmbadge").allInnerTexts()).join(" "), /MOCK LLM/);
   assert.ok(await page.getByText("AI model settings").count() > 0);
-  assert.equal(await page.locator("#place-select option").count(), 4);
+  assert.equal(await page.locator("#place-select optgroup:first-of-type option").count(), 4, "Four fictional demo places.");
+  assert.ok(await page.locator("#place-select optgroup:last-of-type option").count() >= 30, "Real places for live checks.");
   await page.waitForTimeout(500);
   assert.deepEqual(await env.servers.firescan.requests(), [], "ResilienceMesh contacted FireScan before any consent.");
   assert.deepEqual(errors, []);

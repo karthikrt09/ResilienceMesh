@@ -76,6 +76,13 @@ Known issues and deviations:
 
 Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is blocked by B1; see Next action.
 
+### 2026-12-05: Hosting setup (in progress)
+- The owner created Cloudflare Workers (Git builds) `firescan-demo` and the ResilienceMesh Worker, connected to this repository.
+- Each site folder has `wrangler.jsonc` (an assets-only Worker) and `.assetsignore` (ADR-007 update). `wrangler deploy --dry-run` passes for both.
+- Worker build settings: production branch `claude/magical-meitner-ewd5am`, root directory `/apps/<app>`, no build command, deploy command `npx wrangler deploy`.
+- The first builds failed because they ran on `main`, which has no `apps/` folder yet. The branch setting is now fixed.
+- Next: confirm both Workers deploy, record their `*.workers.dev` URLs, then switch ResilienceMesh from FireScan's localhost URL to the hosted https URL (config, hocon `tools` and `link_labels`, `allowed_peers`), rebuild, rerun all tests, and run `check_partner.mjs` against the hosted FireScan.
+
 ## Next action
 
 Phase 1 is done. Wait for the owner. In the phase plan, Phase 2 is **optional live FireScan sources** (`prompts/02_ADD_LIVE_FIRESCAN.md`), which is still blocked by B1: no live adapter is approved, because the endpoints, terms and CORS of the official hosts were unverifiable in Phase 0. Options for the owner:

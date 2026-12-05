@@ -124,6 +124,12 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
   - the Madera Advisory point `RISK_SIGNAL_PRESENT` (stale);
   - San Francisco `UNKNOWN`;
   - ResilienceMesh → FireScan live for Paradise `NO_IDENTIFIED_RISK`.
+- Deployed and verified on the hosted sites. The deployed files match the commit. In Chromium, hosted ResilienceMesh → hosted FireScan gave:
+  - demo Cedar Hollow: `RISK_SIGNAL_PRESENT` via `check_location_risk`;
+  - live Paradise: `NO_IDENTIFIED_RISK`;
+  - live San Francisco: `UNKNOWN`;
+  - both live answers came via `check_live_location_risk`, with no console errors.
+- Note: Cloudflare's GitHub check for `firescan-demo` reports "failure" with a zero-second duration, while the dashboard shows the same commit Ready and active. Trust the dashboard, or the hosted files.
 
 ## Next action
 

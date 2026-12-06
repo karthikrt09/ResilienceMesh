@@ -150,7 +150,7 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 
 ## Next action
 
-Phase 3 is done in fixture mode. Owner: create the `shelterfind-demo` Worker in Cloudflare (Workers & Pages → Create → import this repository; root directory `apps/shelterfind`; deploy command `npx wrangler deploy`; branch `claude/magical-meitner-ewd5am`), then check the hosted three-site flow. Optional: approve validating the FEMA Open Shelters service for a live mode. Next phase: Phase 4 (Action Review and the simulated `hold_demo_space`).
+Phase 3 is done in fixture mode. The owner created the `shelterfind-demo` Worker (root `apps/shelterfind`, no build command, deploy command `npx wrangler deploy`, production branch `claude/magical-meitner-ewd5am`). "Retry build" re-runs the failed build from its original branch (`main`, which has no `apps/shelterfind`), so a new commit on the production branch starts the first good build. The `resiliencemesh` Worker needs the same production branch to pick up its ShelterFind link. Then check the hosted three-site flow. Optional: approve validating the FEMA Open Shelters service for a live mode. Next phase: Phase 4 (Action Review and the simulated `hold_demo_space`).
 
 Suggested prompt:
 

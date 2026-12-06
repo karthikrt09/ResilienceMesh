@@ -243,7 +243,9 @@ export async function askResilienceMesh(page, placeId, answer, { onCard, shelter
   if (onCard) await onCard(card);
   await card.getByRole("button", { name: answer, exact: true }).click();
   const answered = before + 1;
-  await page.waitForFunction(([list, n]) => list.includes(document.querySelector("#rm-result")?.dataset.status) || document.querySelectorAll(".ns-consent").length > n, [statuses, answered], { timeout: 30000 });
+  // FireScan's answer shows early (data-phase "partial") while ShelterFind is asked; wait for
+  // the turn's final answer or the next card.
+  await page.waitForFunction(([list, n]) => (list.includes(document.querySelector("#rm-result")?.dataset.status) && document.querySelector("#rm-result")?.dataset.phase === "final") || document.querySelectorAll(".ns-consent").length > n, [statuses, answered], { timeout: 30000 });
   let shelterCard = false;
   if (await page.locator(".ns-consent").count() > answered) {
     shelterCard = true;
@@ -251,7 +253,7 @@ export async function askResilienceMesh(page, placeId, answer, { onCard, shelter
     if (onShelterCard) await onShelterCard(second);
     await second.getByRole("button", { name: shelterAnswer, exact: true }).click();
   }
-  await page.waitForFunction((list) => list.includes(document.querySelector("#rm-result")?.dataset.status), statuses, { timeout: 30000 });
+  await page.waitForFunction((list) => list.includes(document.querySelector("#rm-result")?.dataset.status) && document.querySelector("#rm-result")?.dataset.phase === "final", statuses, { timeout: 30000 });
   return {
     status: await page.getAttribute("#rm-result", "data-status"),
     reason: await page.getAttribute("#rm-result", "data-reason"),

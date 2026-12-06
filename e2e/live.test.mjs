@@ -63,7 +63,8 @@ async function waitForMap(page, selector) {
  * :param selector: The result panel.
  */
 async function waitForStatus(page, selector) {
-  await page.waitForFunction(([sel, statuses]) => statuses.includes(document.querySelector(sel)?.dataset.status), [selector, STATUSES], { timeout: 30000 });
+  // ResilienceMesh shows FireScan's answer early (data-phase "partial"); wait for the final one.
+  await page.waitForFunction(([sel, statuses]) => statuses.includes(document.querySelector(sel)?.dataset.status) && document.querySelector(sel)?.dataset.phase !== "partial", [selector, STATUSES], { timeout: 30000 });
 }
 
 test("FireScan live: one search box; demo is the default, 'demo' lists the demo places, coordinates go live and show the official Advisory, stale", async () => {

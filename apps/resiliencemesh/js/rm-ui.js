@@ -229,9 +229,42 @@ function refresh(finished) {
   activityEmpty.hidden = observer.steps.length > 0;
   activityCount.textContent = observer.steps.length ? `(${observer.steps.length} steps)` : "";
   renderActivity(activity, observer.steps);
-  if (!finished) return;
-  resultCard.hidden = false;
   const outcome = observer.outcome();
+  if (!finished) {
+    // Show FireScan's answer as soon as its validated result arrives, while the
+    // coordinator goes on to ShelterFind (ADR-025). UNKNOWN reasons wait for the end of
+    // the turn, because a later answer may still come.
+    if (outcome.kind !== "result") return;
+    resultCard.hidden = false;
+    output.dataset.phase = "partial";
+    showRisk(outcome);
+    showShelterProgress(outcome.result.status);
+    return;
+  }
+  resultCard.hidden = false;
+  showRisk(outcome);
+  output.dataset.phase = "final";
+  showShelters(outcome.kind === "result" ? outcome.result.status : "");
+  // Bring the answer into view where the visitor started, not in the chat.
+  if (observer.source === "form") {
+    output.focus({ preventScroll: true });
+    resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+/**
+ * Render FireScan's part of the answer and its map, once per distinct answer, so the
+ * partial and final views do not redraw the same result (and its map) again.
+ *
+ * :param outcome: observer.outcome().
+ */
+let shownRiskKey = "";
+function showRisk(outcome) {
+  const key = outcome.kind === "result"
+    ? `result|${outcome.result.status}|${outcome.result.generatedAt}|${outcome.result.location?.locationId || ""}`
+    : `unknown|${outcome.reason}|${outcome.detail || ""}`;
+  if (key === shownRiskKey) return;
+  shownRiskKey = key;
   const status = outcome.kind === "result" ? outcome.result.status : "UNKNOWN";
   kpiStatus.textContent = status.replaceAll("_", " ");
   kpiStatus.dataset.status = status;
@@ -249,12 +282,36 @@ function refresh(finished) {
   const placeId = mapped?.location?.locationId || "";
   const moreLink = /^live-[a-z0-9-]+$/.test(placeId) ? { href: `${FIRESCAN.origin}/?place=${encodeURIComponent(placeId)}#check`, text: "Open FireScan's full map with zones →" } : null;
   showRiskMap(mapBox, { result: mapped, compact: true, moreLink }).catch((error) => console.error("Map failed", error));
-  showShelters(outcome.kind === "result" ? outcome.result.status : "");
-  // Bring the answer into view where the visitor started, not in the chat.
-  if (observer.source === "form") {
-    output.focus({ preventScroll: true });
-    resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/**
+ * While the turn runs: say what is happening with ShelterFind under FireScan's answer, or
+ * show its answer as soon as it arrives.
+ *
+ * :param status: FireScan's status.
+ */
+function showShelterProgress(status) {
+  if (status !== "RISK_SIGNAL_PRESENT") return;
+  const found = shelters.outcome(status);
+  if (found.kind === "result") {
+    showShelters(status);
+    return;
   }
+  shelterBox.hidden = false;
+  const text = shelters.consentPending
+    ? "FireScan reported a risk signal. Waiting for your approval to ask ShelterFind for open shelters: see the card in the Coordinator assistant panel."
+    : shelters.declined || shelters.failure
+      ? "ShelterFind gave no answer. The details follow when the assistant finishes."
+      : shelters.allowed || shelters.peerStarted
+        ? "ShelterFind is searching for open shelters near this place…"
+        : "FireScan reported a risk signal. The assistant will ask ShelterFind for open shelters next.";
+  if (shelterOutput.dataset.outcome === "SEARCHING" && shelterOutput.textContent === text) return;
+  const line = shelterOutput.ownerDocument.createElement("p");
+  line.className = "hint shelter-progress";
+  line.textContent = text;
+  shelterOutput.replaceChildren(line);
+  shelterOutput.dataset.outcome = "SEARCHING";
+  shelterOutput.setAttribute("aria-busy", "true");
 }
 
 /**
@@ -265,6 +322,7 @@ function refresh(finished) {
 function showShelters(status) {
   const outcome = shelters.outcome(status);
   shelterBox.hidden = false;
+  shelterOutput.removeAttribute("aria-busy");
   const doc = shelterOutput.ownerDocument;
   const provenance = doc.createElement("p");
   provenance.className = "provenance";
@@ -309,7 +367,7 @@ const reviewSpaces = document.querySelector("#review-spaces");
 const reviewApprove = document.querySelector("#review-approve");
 const reviewReject = document.querySelector("#review-reject");
 const holdStatus = document.querySelector("#hold-status");
-const hold = { shelter: null, proposal: null, running: false, placed: false };
+const hold = { shelter: null, proposal: null, running: false, placed: false, offerKey: "" };
 
 /**
  * Add a line to the activity feed and redraw it.
@@ -332,6 +390,10 @@ function logHold(state, text) {
 function offerHold(result) {
   // A hold waiting in ShelterFind's window keeps its proposal until it ends.
   if (hold.running) return;
+  // The partial and final views show the same answer: keep a review the visitor opened.
+  const offerKey = result ? `${result.generatedAt}|${result.location?.locationId || ""}` : "";
+  if (offerKey && offerKey === hold.offerKey) return;
+  hold.offerKey = offerKey;
   hold.shelter = recommendHold(result);
   hold.proposal = null;
   hold.placed = false;
@@ -621,6 +683,8 @@ form.addEventListener("submit", (event) => {
   resultCard.hidden = true;
   // Forget the previous answer, so nothing reads it as this turn's.
   output.dataset.status = "PENDING";
+  output.dataset.phase = "pending";
+  shownRiskKey = "";
   shelterOutput.dataset.outcome = "PENDING";
   shelterBox.hidden = true;
   offerHold(null);

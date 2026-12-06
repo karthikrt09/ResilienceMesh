@@ -62,7 +62,7 @@ Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/ma
 
 1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/). Demo Cedar Hollow is already selected.
 2. Press **Check with FireScan**, then press **Allow** on the highlighted card in the Coordinator assistant panel. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result.
-   Try demo Laurel Flats too: no risk signal, so ShelterFind is not contacted.
+   FireScan's answer appears as soon as it arrives, while ShelterFind is asked. Try demo Laurel Flats too: no risk signal, so ShelterFind is not contacted.
 3. Under the Cedar Hollow shelters, press **Review a simulated hold**, check the Action Review, then **Approve and open ShelterFind** and **Place simulated hold** in ShelterFind's window (allow pop-ups if asked). The receipt appears on ResilienceMesh, and ShelterFind's page lists the hold under Simulated holds.
 4. Type a real place, such as `Porterville` or `Paradise`, to check live official data and see the map.
 5. Optional: under ⚙ AI model settings, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-32b`) for written answers from a real model.

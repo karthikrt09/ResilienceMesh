@@ -72,6 +72,10 @@ test("_headers lets other origins read every public artifact and keeps the bridg
       assert.match(headers, new RegExp(`^/${rel.replace(/\./g, "\\.")}\\n\\s+Access-Control-Allow-Origin: \\*`, "m"), `${site.app}: /${rel}`);
     }
     assert.ok(!/^\s+X-Frame-Options/m.test(headers) && !/^\s+Content-Security-Policy:.*frame-ancestors/m.test(headers));
+    // Code is cached briefly so repeated bridge frames load fast (ADR-025); pages and
+    // agent artifacts are never given a cache lifetime.
+    for (const dir of ["runtime", "js", "bridge"]) assert.match(headers, new RegExp(`^/${dir}/\\*\\n\\s+Cache-Control: public, max-age=300$`, "m"), `${site.app}: /${dir}/*`);
+    assert.ok(!/^\/(index\.html|agent-manifest\.json|[a-z]+\.network\.json)?\n\s+Cache-Control/m.test(headers), `${site.app}: pages and artifacts keep revalidation`);
   }
 });
 

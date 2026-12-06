@@ -18,3 +18,18 @@
   Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'
 # bridge/ must stay frameable: callers load bridge/action-bridge.html in a hidden frame.
 # Do not add X-Frame-Options or frame-ancestors anywhere on this site.
+# Code, styles and fonts: let the browser reuse them for 5 minutes (ADR-025). A partner's
+# runtime loads this site's bridge frame afresh for every shared action it calls, so
+# without this every call re-checks each module with the server, one after another.
+# Pages and agent artifacts above keep the host's default (always revalidated), so a new
+# deployment is seen at once; code may be up to 5 minutes old.
+/runtime/*
+  Cache-Control: public, max-age=300
+/js/*
+  Cache-Control: public, max-age=300
+/bridge/*
+  Cache-Control: public, max-age=300
+/css/*
+  Cache-Control: public, max-age=300
+/fonts/*
+  Cache-Control: public, max-age=86400

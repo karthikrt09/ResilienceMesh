@@ -57,3 +57,4 @@
 .hold-status[data-state="UNKNOWN"], .hold-status[data-state="MALFORMED"] { border-color: rgba(255, 181, 71, 0.6); background: rgba(255, 181, 71, 0.08); }
 .hold-status h5 { margin: 0 0 6px; font-size: 1rem; }
 .hold-status p { margin: 0 0 6px; }
+.shelter-progress { margin: 0; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; }

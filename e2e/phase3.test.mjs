@@ -97,6 +97,13 @@ test("ResilienceMesh risk branch: FireScan's RISK_SIGNAL_PRESENT, then a second 
       assert.equal(await page.getAttribute('#progress [data-step="check"]', "data-state"), "done", "FireScan answered first");
       assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "active");
       assert.match(await page.innerText("#action-needed"), /FireScan reported a risk signal/);
+      // FireScan's answer is already on the page while ShelterFind waits (ADR-025).
+      await page.waitForFunction(() => document.querySelector("#rm-result")?.dataset.phase === "partial", null, { timeout: 5000 });
+      assert.equal(await page.getAttribute("#rm-result", "data-status"), "RISK_SIGNAL_PRESENT");
+      assert.ok(await page.isVisible("#result-card"));
+      assert.match(await page.innerText("#rm-result"), /Evacuation Warning/);
+      assert.equal(await page.getAttribute("#rm-shelter-result", "data-outcome"), "SEARCHING");
+      assert.match(await page.innerText("#rm-shelter-result"), /Waiting for your approval to ask ShelterFind/);
       await page.waitForSelector("#assistant.assistant-waiting .ns-consent.consent-waiting", { timeout: 5000 });
       assert.deepEqual(await env.servers.shelterfind.requests(), [], "ShelterFind was contacted before the visitor allowed it.");
     },

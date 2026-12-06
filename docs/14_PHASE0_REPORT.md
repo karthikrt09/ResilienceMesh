@@ -107,7 +107,7 @@ Visitor browser (one tab on ResilienceMesh origin)
 | # | Risk / blocker | Impact | Mitigation |
 |---|---|---|---|
 | B1 | Official data hosts and DevPost were unreachable from this environment | Live sources and challenge rules are unverified | Allow the hosts listed in `docs/07` in the environment's network settings, or verify on the owner's machine. Fixture mode is not blocked. |
-| B2 | DevPost rules and judging criteria not read | Possible unknown submission requirements | The owner pastes or links the rules, or the host is allowed. Re-check before Phase 6. |
+| B2 | (Resolved 2026-12-06, see docs/16) DevPost rules and judging criteria not read | Possible unknown submission requirements | The owner pastes or links the rules, or the host is allowed. Re-check before Phase 6. |
 | R1 | The mock router calls every tool unconditionally | Keyless mode can't show conditional branching, and would propose any write tool | Phase 1 spike: mock-friendly coordinator design; the hold is started by Action Review; optional publisher-funded router |
 | R2 | Judges may perceive a mock as "not really agentic" | Lower scores | Demo video uses a real model (BYOK). The mock is clearly labelled as the keyless fallback. Consider option B. |
 | R3 | The official repo and runtime change often, and the validation script is not out yet | Conformance drift | ADR-001 re-check each phase; adopt the validator immediately |

@@ -22,17 +22,19 @@ Claude Code must read the exact official MVP specification and populate `docs/12
 | Official specification revision pinned | All | ADR-001 (Profile 0.3, commit a0ceda3; repo HEAD ffae6f2) | Done |
 | Requirements extract | All | docs/12_SPEC_REQUIREMENTS_EXTRACT.md | Done |
 | Official example run locally | – | docs/14_PHASE0_REPORT.md (203 unit pass, 119 example pass, 25 Chrome linking pass) | Done |
-| Conforming network JSON | Each required site | build_network.mjs --check, check_partner.mjs, public URL | Pending |
-| Browser runtime | Each required site | Browser smoke test and public URL | Pending |
-| LLM/key configuration UI | Each site | Runtime ⚙ AI model settings panel | Pending |
-| Consent before third-party contact | RM | E2E: card before first partner request; Decline sends nothing | Pending |
-| No `effect: "write"` (spec §3.1 gap) | All | Unit test (ADR-010) | Pending |
-| §6 negative checks (invalid network, cycle, budget, denied origin) | RM | Conformance page E2E | Pending |
-| Human interface | All three | E2E tests | Pending |
-| ResilienceMesh to FireScan | RM/FS | Interoperability E2E | Pending |
+| Conforming network JSON | RM, FS | build_network.mjs --check (conformance test); check_partner.mjs OK on hosted sites (2026-12-06) | Done (SF pending) |
+| Browser runtime | RM, FS | Official runtime unchanged (sync --check); e2e; public URLs | Done (SF pending) |
+| LLM/key configuration UI | RM, FS | Runtime ⚙ AI model settings panel (e2e) | Done |
+| Consent before third-party contact | RM | E2E: card before first partner request; Decline sends nothing | Done |
+| No `effect: "write"` (spec §3.1 gap) | All | All actions are reads (unit test) | Done (SF write to come) |
+| §6 negative checks (invalid network, cycle, budget, denied origin) | RM | Unit tests: invalid network, denied origin, cycle/depth; budget not yet (docs/16 F5) | Partly done |
+| Human interface | All three | E2E tests | Done for RM, FS |
+| ResilienceMesh to FireScan | RM/FS | Interoperability E2E, fixture and live | Done |
 | ResilienceMesh to ShelterFind | RM/SF | Interoperability E2E | Pending |
 | Website state-changing action | ShelterFind | Approval E2E | Pending |
-| Public/no authentication | All | Incognito test | Pending |
+| Public/no authentication | All | E2E in fresh browser contexts; hosted checks | Done |
+
+Full check against the DevPost rules (2026-12-06): `docs/16_RULES_COMPLIANCE_CHECK.md`.
 
 ## Submission checklist
 
@@ -41,7 +43,8 @@ Claude Code must read the exact official MVP specification and populate `docs/12
 - Public browser runtime URL(s)
 - English description
 - Public YouTube demo under two minutes
-- Human entrant narration and browser footage
+- Human entrant narration (not AI generated) and browser footage
+- If Otari is used: Otari account email and one or two sentences of feedback
 - Screenshots
 - Testing instructions
 - Third-party terms/attribution compliance

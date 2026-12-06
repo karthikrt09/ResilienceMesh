@@ -6,6 +6,18 @@
 // Every read returns only what FireScan's public page shows (synthetic fixture data, or
 // public official data read live), so they are shared with every site ("*"), as the
 // official skill allows for public reads. FireScan shares no write.
+// Name every module the shared actions need here, so the browser fetches them all at once
+// instead of discovering them one import level at a time (ADR-025). Each frame the runtime
+// opens for a call loads this graph, and on a first visit every level costs a round trip.
+import "../js/ca-places.js";
+import "../js/place-search.js";
+import "../js/fixtures.js";
+import "../js/risk-engine.js";
+import "../js/live/arcgis.js";
+import "../js/live/live-config.js";
+import "../js/live/live-engine.js";
+import "../js/firescan-app.js";
+import "../js/contracts/fire-risk-result.schema.js";
 import { ActionDefinitions } from "../js/action-definitions.js";
 
 /**

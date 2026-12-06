@@ -10,6 +10,20 @@
 // ResilienceMesh's exact origin and runs in ShelterFind's own window (hold-window.js),
 // where the visitor confirms it. It is not in the manifest's agentTools, so no partner's
 // model is offered it: ResilienceMesh's page asks for it after its own Action Review.
+// Name every module the shared actions need here, so the browser fetches them all at once
+// instead of discovering them one import level at a time (ADR-025). Each frame the runtime
+// opens for a call loads this graph, and on a first visit every level costs a round trip.
+import "../js/ca-places.js";
+import "../js/place-search.js";
+import "../js/fixtures.js";
+import "../js/shelter-engine.js";
+import "../js/hold-rules.js";
+import "../js/hold-store.js";
+import "../js/shelterfind-app.js";
+import "../js/shelter-view.js";
+import "../js/contracts/shelter-result.schema.js";
+import "../js/contracts/capacity-check.schema.js";
+import "../js/contracts/demo-hold-receipt.schema.js";
 import { ActionDefinitions } from "../js/action-definitions.js";
 import { HoldWindow } from "./hold-window.js";
 

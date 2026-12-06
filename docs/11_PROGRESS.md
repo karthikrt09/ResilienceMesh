@@ -188,6 +188,8 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 
 - ADR-025 hosted check (all three Workers on `aeef7cf`; code files now `max-age=300`; ShelterFind's header took about two more minutes to reach the edge): Cedar Hollow, after the FireScan Allow, FireScan's answer is on the page in 2.0 s (was about 8 s, and only at the end of the turn), and ShelterFind's card follows at 2.2 s. After the ShelterFind Allow, its shelters show in 1.9 s (was about 8 s). Whole demo with the hold: 7.3 s at machine speed (was 21 s) and 38 s with 5-second pauses (was 52 s). No console errors.
 
+- Speed, second pass (ADR-025 amendment): partner bridges now fetch their modules in parallel (about 25–30% faster first loads in a 150 ms-latency test), and FireScan and ShelterFind give other agent websites a 3-sentence answer, which shortens real-model replies. With the keyless mock the hosted gaps were already about 2 s; a real model adds its own reply time to every step.
+
 ## Next action
 
 Phase 4 is done: Action Review and the simulated hold are verified on the hosted sites, and the accessibility, phone-width and 90-second checks pass. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).

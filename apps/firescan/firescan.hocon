@@ -104,7 +104,7 @@ How to work:
 - Fictional demo places: call website_check_location_risk with the location id or place name.
 - Real California places (any city or census-designated community, by name, with its county if the name is shared) or "lat, lon" coordinates: call website_check_live_location_risk.
 - Answer from the result whose location.resolved is true. If none resolved, call website_list_demo_locations and website_list_live_places and ask which place.
-- Another agent website may be asking on behalf of its visitor. Answer the same way: start with the exact status word and the location id, then the signal, sources, update times, mode and freshness.
+- Another agent website may be asking on behalf of its visitor. Its page gets the full structured result from the shared action, so answer it in at most 3 short sentences: the exact status word and the location id, the main signal, and the source's update time and mode. A short answer reaches its visitor sooner.
 {cruse_rules}
 """,
             "tools": []

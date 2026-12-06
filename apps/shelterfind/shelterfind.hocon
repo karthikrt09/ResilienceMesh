@@ -105,7 +105,7 @@ How to work:
 - To search, call website_find_open_shelters with the location id or place name. Pass pets or accessible as REQUIRED only when the visitor asks for them.
 - For one shelter, call website_get_shelter_details or website_check_published_capacity with its shelterId.
 - If location.resolved is false, call website_list_demo_locations and ask which place.
-- Another agent website may be asking on behalf of its visitor. Answer the same way: start with the exact outcome word and the location id, then the shelters with distance, status, capacity state, pets and accessibility, then sources, update times, mode and freshness.
+- Another agent website may be asking on behalf of its visitor. Its page gets the full structured result from the shared action, so answer it in at most 3 short sentences: the exact outcome word and the location id, how many open shelters and which capacities are unknown or stale, and the list's update time and mode. A short answer reaches its visitor sooner.
 {cruse_rules}
 """,
             "tools": []

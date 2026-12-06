@@ -148,9 +148,15 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 - Tests: 122 unit (ShelterFind engine, contracts, bridge, template checks; ShelterObserver gate and progress), 28 browser (ShelterFind standalone, its assistant, RM risk branch with two cards, no-risk and unknown branches never contacting ShelterFind, ShelterFind declined, ShelterFind offline, `check_partner` and CORS for ShelterFind).
 - Not done: the FEMA Open Shelters adapter (unverified endpoint, terms and CORS; host unreachable here; needs owner approval). Hosting: the owner creates the `shelterfind-demo` Cloudflare Worker (root `apps/shelterfind`); until then hosted ResilienceMesh's risk branch shows "ShelterFind could not be reached".
 
+- Phase 3 hosted check (2026-12-06): all three Workers build from `claude/magical-meitner-ewd5am`, and the hosted files match commit `66c031d`. The official `check_partner.mjs` passes for hosted ShelterFind from ResilienceMesh's origin and from any origin. In Chromium with the keyless mock, against the real hosted sites:
+  - ShelterFind on its own: Cedar Hollow `RESULTS`, 3 shelters, assistant connected, no console errors.
+  - ResilienceMesh, Cedar Hollow: FireScan's card, then `RISK_SIGNAL_PRESENT`, then ShelterFind's card (ShelterFind had received no request before Allow), then `RESULTS` with 3 shelters, "Nothing was reserved", all four timeline steps done. ShelterFind served only its public files, bridge and read code.
+  - ResilienceMesh, Laurel Flats (`NO_IDENTIFIED_RISK`) and Granite Gap (`UNKNOWN`): no ShelterFind card and no request to ShelterFind at all.
+  - No console errors.
+
 ## Next action
 
-Phase 3 is done in fixture mode. The owner created the `shelterfind-demo` Worker (root `apps/shelterfind`, no build command, deploy command `npx wrangler deploy`, production branch `claude/magical-meitner-ewd5am`). "Retry build" re-runs the failed build from its original branch (`main`, which has no `apps/shelterfind`), so a new commit on the production branch starts the first good build. The `resiliencemesh` Worker needs the same production branch to pick up its ShelterFind link. Then check the hosted three-site flow. Optional: approve validating the FEMA Open Shelters service for a live mode. Next phase: Phase 4 (Action Review and the simulated `hold_demo_space`).
+Phase 3 is done and verified on the hosted sites (fixture mode). Optional: approve validating the FEMA Open Shelters service for a live mode. Before submission, decide whether the Workers keep building from this branch or `main` is updated. Next phase: Phase 4 (Action Review and the simulated `hold_demo_space`).
 
 Suggested prompt:
 

@@ -154,6 +154,8 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
   - ResilienceMesh, Laurel Flats (`NO_IDENTIFIED_RISK`) and Granite Gap (`UNKNOWN`): no ShelterFind card and no request to ShelterFind at all.
   - No console errors.
 
+- FEMA Open Shelters validation (owner asked about live shelter data; `gis.fema.gov` allowed in this environment): the FeatureServer answers with CORS `*`, 2,000-record pages, and 22 fields. At check time it listed 6 open shelters nationwide and none in California. Blockers for a live mode: (1) no licence or terms are stated (the item says to contact FEMA-RGO; the data is synced daily from the American Red Cross), a legal question for the owner; (2) no update time per record or layer, so freshness can only be "unknown"; (3) many records have no coordinates or capacity, so distance needs the record's city matched to a Census place (no geocoding). Not enabled; details in THIRD_PARTY.md.
+
 ## Next action
 
 Phase 3 is done and verified on the hosted sites (fixture mode). Optional: approve validating the FEMA Open Shelters service for a live mode. Before submission, decide whether the Workers keep building from this branch or `main` is updated. Next phase: Phase 4 (Action Review and the simulated `hold_demo_space`).

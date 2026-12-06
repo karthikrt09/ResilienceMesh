@@ -427,3 +427,8 @@ select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
 @media (max-width: 560px) { .hold-facts { grid-template-columns: 1fr; } .hold-facts dt { margin-top: 6px; } }
 .small-heading { font-size: 0.95rem; margin: 16px 0 4px; }
 .hold-window h1:focus, #review-heading:focus { outline: none; }
+/* The runtime's consent-card text colours are for a light card; on our dark amber card they
+   fall below WCAG AA contrast, so restyle them here (the runtime is not changed). */
+#agent-app .ns-consent .ns-consent-req { color: #f1dfbf; }
+#agent-app .ns-consent .ns-consent-done { color: #9ff3c6; }
+.table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

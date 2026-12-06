@@ -43,6 +43,7 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
   - No login, no tracking, no GPS, no address search, and no real personal data.
   - The default AI is a free, keyless demo mock. A visitor's own key stays in their browser and goes only to the provider they choose, never to another site (tested).
   - Each page sends a restrictive Content-Security-Policy.
+  - Checked with axe-core (WCAG 2.1 AA) on all three sites at desktop and phone widths, and usable by keyboard.
 
 ## How it maps to the Open Agentic Web specification
 
@@ -112,7 +113,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | 2. Live official data, every California place, map, place search | Done |
 | Rules and spec check, CSP, key-safety tests, Otari review | Done |
 | 3. ShelterFind (shelter information site), asked only on a risk signal | Done (synthetic shelter data; a live shelter source awaits validation) |
-| 4. Action review and a simulated, approved action | Core done and verified on the hosted sites (Action Review and simulated hold); polish next |
+| 4. Action review and a simulated, approved action | Done (verified on the hosted sites; accessibility scan clean; demo under 90 seconds) |
 | 5. MobilityHub (stretch) | Planned |
 | 6. Release and submission | Planned |
 

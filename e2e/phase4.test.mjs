@@ -65,6 +65,14 @@ async function approve(page, button, trigger = "#review-approve") {
 test("Action Review: Reject sends nothing, then Approve and confirm places one simulated hold that ShelterFind's page shows", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
   const requestId = await reviewHold(page);
+  // Accessibility polish: each source table is a focusable, distinctly named scroll region,
+  // the safety banner is a landmark, and the nav links to both partners.
+  const regions = await page.locator("#result-card .table-scroll").evaluateAll((all) => all.map((e) => [e.tabIndex, e.getAttribute("role"), e.getAttribute("aria-label")]));
+  assert.equal(regions.length, 2);
+  assert.ok(regions.every(([tab, role]) => tab === 0 && role === "region"));
+  assert.notEqual(regions[0][2], regions[1][2]);
+  assert.equal(await page.getAttribute(".safety-banner", "role"), null);
+  assert.equal(await page.getAttribute("#shelterfind-link", "href"), "http://localhost:8083/");
   assert.match(requestId, /^rm-hold-[0-9a-f]{12}$/);
   const reviewText = await page.innerText("#action-review");
   assert.match(reviewText, /SIMULATED/);

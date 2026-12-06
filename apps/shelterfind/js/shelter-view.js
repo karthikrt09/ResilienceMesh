@@ -137,6 +137,10 @@ export function sourcesTable(doc, sources) {
     table.append(row);
   }
   const scroll = el(doc, "div", "table-scroll");
+  // A table wider than a phone scrolls sideways; keyboard users can focus it to scroll.
+  scroll.tabIndex = 0;
+  scroll.setAttribute("role", "region");
+  scroll.setAttribute("aria-label", "Shelter sources and freshness (scrolls sideways on small screens)");
   scroll.append(table);
   return scroll;
 }

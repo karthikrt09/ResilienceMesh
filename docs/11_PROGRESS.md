@@ -177,6 +177,13 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
   - ShelterFind's hosted bridge offers `hold_demo_space` only to ResilienceMesh's origin; a stand-in third-party origin saw the four reads only.
   - Every step appeared in ResilienceMesh's activity feed. No console errors.
 
+- Phase 4 polish (2026-12-06):
+  - Accessibility scan with axe-core 4.14 (WCAG 2.0/2.1 A and AA plus best practice), run from a scratch folder and not added to the repository. It covered all three sites in their key states: FireScan before and after a check; ShelterFind before and after a search and with a hold; ResilienceMesh before asking, with the Action Review, and with the receipt; ShelterFind's hold window. Widths: 1280, 390 and 320 px.
+  - Fixed: the safety banner is now a landmark (`role="note"` removed from the `aside`). The consent card's request and "Allowed" text now meet AA contrast on our dark card (our CSS only; the runtime is unchanged). Source tables are focusable, named scroll regions, so keyboard users can scroll them; the two on ResilienceMesh have distinct names. After the fixes: 0 violations in every state at every width.
+  - Phone widths: no page scrolls sideways at 390 or 320 px. Only the source tables scroll inside their own region, the allowed exception for data tables. ResilienceMesh's nav now links to ShelterFind as well as FireScan.
+  - Timed run-through on the hosted sites (Cedar Hollow, two Allows, Review, Approve, Place simulated hold): receipt after 21 s at machine speed, and 52 s with a 5-second pause before each of the six clicks. The demo fits well under 90 seconds; each partner network takes about 8 s to run in the browser.
+  - Regression checks for the fixes added to `e2e/phase4.test.mjs`. Tests: 135 unit, 31 browser.
+
 ## Next action
 
-Phase 4's core is done and verified on the hosted sites (ADR-024). Next: finish Phase 4 polish: an accessibility and phone-width pass over all three sites and a timed run-through under 90 seconds. After that: the first live-data agent (FireWeather, NWS) or Phase 6 hardening, as the owner chooses.
+Phase 4 is done: Action Review and the simulated hold are verified on the hosted sites, and the accessibility, phone-width and 90-second checks pass. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).

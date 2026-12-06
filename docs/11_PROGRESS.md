@@ -186,6 +186,8 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 
 - Faster-feeling results (ADR-025, owner request): ResilienceMesh now shows FireScan's validated answer as soon as it arrives, with the shelter section saying it is waiting for approval or that ShelterFind is searching, then ShelterFind's answer as it arrives. Cause of the wait, measured on the hosted sites: each shared action call loads the partner's bridge in a new frame (5 per partner with the mock), and every module was revalidated with the server one by one (~1.4 s per frame, ~16 s per check). Code files now get a 5-minute browser cache in `_headers`; pages and agent artifacts are unchanged. Tests: 135 unit, 31 browser.
 
+- ADR-025 hosted check (all three Workers on `aeef7cf`; code files now `max-age=300`; ShelterFind's header took about two more minutes to reach the edge): Cedar Hollow, after the FireScan Allow, FireScan's answer is on the page in 2.0 s (was about 8 s, and only at the end of the turn), and ShelterFind's card follows at 2.2 s. After the ShelterFind Allow, its shelters show in 1.9 s (was about 8 s). Whole demo with the hold: 7.3 s at machine speed (was 21 s) and 38 s with 5-second pauses (was 52 s). No console errors.
+
 ## Next action
 
 Phase 4 is done: Action Review and the simulated hold are verified on the hosted sites, and the accessibility, phone-width and 90-second checks pass. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).

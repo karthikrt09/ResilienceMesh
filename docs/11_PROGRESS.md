@@ -168,6 +168,15 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
   - Tests: 135 unit (`holds.test.mjs`: rules, idempotency, refusals, store, contract, bridge definition, receipt binding) and 31 browser (`e2e/phase4.test.mjs`: reject, approve and confirm, cancel, closed window and retry, no offer without shelters, a third-party caller cannot see the hold). Lint and build checks pass. Checked by screenshot at desktop and phone widths.
   - Not done yet: the hosted check of the hold (after the Workers rebuild from this branch). Remaining Phase 4 polish (wider accessibility and responsiveness review, the under-90-second run-through) is next.
 
+- Phase 4 hosted check (2026-12-06): both Workers rebuilt; the hosted hold files match commit `43a9e2a`. In Chromium with the keyless mock, against the real hosted sites:
+  - ResilienceMesh, Cedar Hollow: `RISK_SIGNAL_PRESENT`, ShelterFind `RESULTS`, offer at Oak Grove. The Action Review names `https://shelterfind-demo.karthikrt-rt.workers.dev`, `hold_demo_space · irreversible · SIMULATED`, `{"shelterId":"SF-VEN-01","spaces":1}` and a request ID.
+  - Reject: `REJECTED`, no ShelterFind window and no bridge request.
+  - Cancel in ShelterFind's window: `DECLINED`, nothing held.
+  - Window closed without an answer: `UNKNOWN` ("will not repeat it on its own"). The visitor's retry opened ShelterFind's window with the same request ID and the hosted caller origin; confirm gave `HELD DEMO-HOLD-0001`.
+  - Hosted ShelterFind's page (same browser) listed DEMO-HOLD-0001 with the request ID and caller, marked Oak Grove in its results, and audited the cancel and the hold. Reset released it.
+  - ShelterFind's hosted bridge offers `hold_demo_space` only to ResilienceMesh's origin; a stand-in third-party origin saw the four reads only.
+  - Every step appeared in ResilienceMesh's activity feed. No console errors.
+
 ## Next action
 
-Phase 4's core is done locally (ADR-024). Next: after the Workers rebuild, run the hosted check of the hold (Cedar Hollow → Allow, Allow → Review → Approve → confirm in ShelterFind's window → receipt; ShelterFind's page shows it). Then finish Phase 4 polish: an accessibility and phone-width pass over all three sites and a timed run-through under 90 seconds. After that: the first live-data agent (FireWeather, NWS) or Phase 6 hardening, as the owner chooses.
+Phase 4's core is done and verified on the hosted sites (ADR-024). Next: finish Phase 4 polish: an accessibility and phone-width pass over all three sites and a timed run-through under 90 seconds. After that: the first live-data agent (FireWeather, NWS) or Phase 6 hardening, as the owner chooses.

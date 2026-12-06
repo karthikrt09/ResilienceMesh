@@ -31,7 +31,7 @@ Claude Code must read the exact official MVP specification and populate `docs/12
 | Human interface | All three | E2E tests | Done |
 | ResilienceMesh to FireScan | RM/FS | Interoperability E2E, fixture and live | Done |
 | ResilienceMesh to ShelterFind | RM/SF | E2E: risk branch with a second card; no-risk/unknown never contact SF; decline; offline (ADR-023) | Done (fixture; hosted check 2026-12-06) |
-| Website state-changing action | ShelterFind | ADR-024: Action Review on RM, confirmation in SF's window, idempotent simulated hold, audit; e2e approve, reject, cancel, closed window | Done (local e2e; hosted check pending deploy) |
+| Website state-changing action | ShelterFind | ADR-024: Action Review on RM, confirmation in SF's window, idempotent simulated hold, audit; e2e approve, reject, cancel, closed window | Done (local e2e; hosted check 2026-12-06) |
 | Public/no authentication | All | E2E in fresh browser contexts; hosted checks | Done |
 
 Full check against the DevPost rules (2026-12-06): `docs/16_RULES_COMPLIANCE_CHECK.md`.

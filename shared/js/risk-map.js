@@ -90,6 +90,19 @@ function toLatLngs(rings) {
 }
 
 /**
+ * Put the map box inside a rendered result, just above its nearby-incident context (or at
+ * the end when there is none), so the map sits next to the answer it illustrates.
+ *
+ * :param mapBox: The map container.
+ * :param resultBox: The rendered result.
+ */
+export function placeMapInResult(mapBox, resultBox) {
+  const heading = resultBox.querySelector(".incidents-heading");
+  if (heading) heading.before(mapBox);
+  else resultBox.append(mapBox);
+}
+
+/**
  * Show the map for a result in a container, replacing any earlier map. Hides the
  * container when the result has nothing real to place.
  *

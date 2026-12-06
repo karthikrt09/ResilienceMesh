@@ -165,6 +165,9 @@ test("ResilienceMesh: a demo place is the default; a real place asks FireScan's 
   await card.waitFor({ timeout: 10000 });
   assert.match(await card.innerText(), /live-ojai/);
   assert.deepEqual(seen, [], "No live service was contacted before consent.");
+  assert.match(await page.innerText("#consent-tip"), /press Allow there/i);
+  await page.waitForSelector("#assistant.assistant-waiting .ns-consent.consent-waiting", { timeout: 5000 });
+  assert.match(await page.innerText("#action-needed"), /Press Allow on the highlighted card/i);
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   await waitForStatus(page, "#rm-result");
   assert.equal(await page.getAttribute("#rm-result", "data-status"), "NO_IDENTIFIED_RISK");
@@ -174,6 +177,8 @@ test("ResilienceMesh: a demo place is the default; a real place asks FireScan's 
   assert.match(text, /check_live_location_risk/);
   assert.match(await page.locator("#activity-list").textContent(), /check_live_location_risk returned NO_IDENTIFIED_RISK from live official data/);
   await waitForMap(page, "#rm-result-map");
+  assert.equal(await page.locator(".consent-waiting, #assistant.assistant-waiting").count(), 0, "the highlight clears once answered");
+  assert.equal(await page.evaluate(() => document.querySelector("#rm-result-map").nextElementSibling?.className), "incidents-heading", "the map sits above the incident context");
   assert.match(await page.getAttribute("#rm-result-map .risk-map-more", "href"), /\/\?place=live-ojai#check$/);
   assert.match(await page.innerText("#rm-result-map .risk-map-legend"), /Place checked/);
   assert.doesNotMatch(await page.innerText("#rm-result-map .risk-map-legend"), /No active evacuation zone/, "RM has no zone shapes to judge by");
@@ -197,6 +202,8 @@ test("FireScan live: any California city typed in the search is checked against 
   await waitForMap(page, "#result-map");
   assert.match(await page.innerText("#result-map .risk-map-legend"), /Official place boundary/);
   assert.match(await page.innerText("#result-map .risk-map-legend"), /No active evacuation zone/);
+  assert.equal(await page.evaluate(() => document.querySelector("#result-map").parentElement.id), "result");
+  assert.equal(await page.evaluate(() => document.querySelector("#result-map").nextElementSibling?.className), "incidents-heading");
   assert.equal(await page.locator("#result-map path.leaflet-interactive, #result-map svg path").count() > 0, true, "the boundary is drawn");
   assert.deepEqual(errors, []);
   await context.close();

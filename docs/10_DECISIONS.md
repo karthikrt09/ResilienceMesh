@@ -226,4 +226,4 @@ Decision:
 - Contract: `context.nearbyIncidents[]` gains optional `lat` and `lon` (5 decimals) for other sites' maps. This is additive; status rules are unchanged.
 - Demo (fictional) places and unresolved queries get no map. The map has an ARIA label summarising it, and reduced motion is respected.
 Consequences: tile loading depends on USGS uptime; if tiles fail, the map is empty but the result is complete. Tests route the tile host to a stub image and never reach USGS.
-
+- Amended 2026-12-06 (owner feedback): the map sits inside the result, just above "Nearby incident context", on both sites. On ResilienceMesh a note under the form says the approval card appears in the Coordinator assistant panel (on the right, or below on narrow screens) and that Allow there continues. While an approval waits, the panel and the card are highlighted with "Press Allow to continue", and the timeline box's button reads "Show me the Allow button". The runtime is unchanged; the highlight is page CSS and a class set by page code.

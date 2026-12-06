@@ -8,7 +8,7 @@ import { DEMO_PLACES, FIRESCAN, LIVE_PLACES } from "./config.js";
 import { RiskObserver, RM_UNKNOWN_REASONS } from "./risk-observer.js";
 import { needsApproval, progressSteps } from "./progress.js";
 import { renderPending, renderRiskResult, renderUnknown } from "./result-view.js";
-import { showRiskMap } from "./risk-map.js";
+import { placeMapInResult, showRiskMap } from "./risk-map.js";
 import { renderActivity } from "./activity-log.js";
 import { watchMockReplies } from "./chat-tidy.js";
 import { PlaceCombobox, parseQuery } from "./place-combobox.js";
@@ -169,8 +169,26 @@ function drawProgress(finished) {
     item.append(number, label, detail);
     progressList.append(item);
   });
-  actionNeeded.hidden = !needsApproval(observer);
+  const waiting = needsApproval(observer);
+  actionNeeded.hidden = !waiting;
+  markWaitingCard(waiting);
 }
+
+/**
+ * Highlight the consent card that is waiting for the visitor, so the Allow button is easy
+ * to find in the assistant panel; clear the highlight once it is answered.
+ *
+ * :param waiting: True while an approval is pending.
+ */
+let approvalWaiting = false;
+function markWaitingCard(waiting) {
+  approvalWaiting = waiting;
+  const cards = [...document.querySelectorAll("#ns-msgs .ns-consent")];
+  cards.forEach((card) => card.classList.remove("consent-waiting"));
+  document.querySelector("#assistant")?.classList.toggle("assistant-waiting", waiting);
+  if (waiting && cards.length) cards[cards.length - 1].classList.add("consent-waiting");
+}
+
 
 /**
  * Show the observer's current state: progress, activity and, at the end, the result.
@@ -201,6 +219,7 @@ function refresh(finished) {
   // A compact map from the result's own coordinates (ADR-020); the zone shapes stay on
   // FireScan, so link to its full map. Demo places and UNKNOWN reasons get no map.
   const mapped = outcome.kind === "result" ? outcome.result : null;
+  if (mapped) placeMapInResult(mapBox, output);
   const placeId = mapped?.location?.locationId || "";
   const moreLink = /^live-[a-z0-9-]+$/.test(placeId) ? { href: `${FIRESCAN.origin}/?place=${encodeURIComponent(placeId)}#check`, text: "Open FireScan's full map with zones →" } : null;
   showRiskMap(mapBox, { result: mapped, compact: true, moreLink }).catch((error) => console.error("Map failed", error));
@@ -278,6 +297,13 @@ function observe(engine) {
   };
   const messages = document.querySelector("#ns-msgs");
   if (engine.mockLLM && messages) watchMockReplies(messages, chatSummary);
+  // The runtime draws the consent card just after the page hears of the request; mark it then.
+  if (messages) {
+    new MutationObserver(() => {
+      const last = [...messages.querySelectorAll(".ns-consent")].pop();
+      if (approvalWaiting && last && !last.classList.contains("consent-waiting")) markWaitingCard(true);
+    }).observe(messages, { childList: true, subtree: true });
+  }
 }
 
 let engine = null;

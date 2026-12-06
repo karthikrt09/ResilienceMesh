@@ -3,7 +3,7 @@
 import { App } from "./firescan-app.js";
 import { renderRiskResult } from "./result-view.js";
 import { PlaceCombobox, parseQuery } from "./place-combobox.js";
-import { showRiskMap } from "./risk-map.js";
+import { placeMapInResult, showRiskMap } from "./risk-map.js";
 
 const placeMode = document.querySelector("#place-mode");
 const form = document.querySelector("#check-form");
@@ -75,6 +75,7 @@ function show(result) {
   output.hidden = false;
   document.querySelector("#result-empty")?.setAttribute("hidden", "");
   renderRiskResult(output, result);
+  placeMapInResult(mapBox, output);
   showRiskMap(mapBox, { result, mapData: App.page.mapDataFor(result) }).catch((error) => console.error("Map failed", error));
 }
 

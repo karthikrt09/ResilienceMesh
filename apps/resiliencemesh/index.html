@@ -163,6 +163,7 @@
               </div>
               <button type="submit" id="ask-button" class="btn btn-primary">Check with FireScan</button>
             </form>
+            <p id="consent-tip" class="consent-tip"><span class="consent-tip-icon" aria-hidden="true">✋</span><span><strong>One more step after you press Check:</strong> an approval card appears in the <strong>Coordinator assistant</strong> panel <span class="where-wide">on the right</span><span class="where-narrow">below</span>. Press <strong>Allow</strong> there to send your request to FireScan. Nothing is sent until you do.</span></p>
             <div class="quick-actions">
               <span class="hint">Quick actions</span>
               <div id="quick-actions" class="chips"></div>
@@ -173,8 +174,8 @@
             <h3 id="progress-heading" class="card-title">Mission timeline</h3>
             <ol id="progress" class="stepper"></ol>
             <div id="action-needed" class="action-needed" role="status" hidden>
-              <p><strong>Your approval is needed.</strong> <span id="action-text">The assistant wants to send your question to FireScan.</span></p>
-              <button type="button" id="show-request" class="btn btn-ghost btn-sm">Review the request →</button>
+              <p><strong>Your approval is needed.</strong> <span id="action-text">The assistant wants to send your question to FireScan.</span> Press <strong>Allow</strong> on the highlighted card in the Coordinator assistant panel <span class="where-wide">on the right</span><span class="where-narrow">below</span>, or Decline to stop.</p>
+              <button type="button" id="show-request" class="btn btn-ghost btn-sm">Show me the Allow button →</button>
             </div>
           </section>
 

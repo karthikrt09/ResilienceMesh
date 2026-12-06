@@ -104,7 +104,7 @@ export function renderRiskResult(container, result) {
   }
 
   const incidents = result.context.nearbyIncidents;
-  container.append(el(doc, "h3", "", "Nearby incident context"));
+  container.append(el(doc, "h3", "incidents-heading", "Nearby incident context"));
   if (incidents.length) {
     const list = el(doc, "ul", "incidents");
     for (const incident of incidents) {

@@ -136,6 +136,7 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 - Place search redesign (owner feedback): the dropdown is gone on both sites; one search box with a branded, keyboard-accessible suggestion panel. Type "demo" for the fictional places (judge note under the box); anything else is a real place checked live. Demo Cedar Hollow stays the default. Banners now say demo places are synthetic and live checks use uncertified public data. Tests: 89 unit, 18 browser.
 - Portal network (ADR-019, owner approved): the hero graphic and network card now show nine agent websites around ResilienceMesh: FireScan connected; FireWeather, AirWatch, RouteWatch, MobilityHub, ShelterFind, AnimalSafe, CareConnect and PowerWatch planned (not built or connected).
 - Map view (ADR-020, owner asked for a fire.ca.gov-style map and chose the USGS basemap on both sites): after a live check, FireScan shows a map of the place's official boundary, its evacuation zones coloured by status (stale ones dashed) and nearby fires, on USGS satellite or topographic tiles (no key). ResilienceMesh shows a compact map with a link to FireScan's full map (`?place=<id>`). Demo places get no map. Tests: 94 unit, 19 browser.
+- Owner feedback: the map now sits above "Nearby incident context" on both sites. ResilienceMesh explains where to approve: a note under the form, a highlighted assistant panel and consent card ("Press Allow to continue") while approval waits, and a "Show me the Allow button" shortcut.
 
 ## Next action
 

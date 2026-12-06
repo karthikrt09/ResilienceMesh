@@ -27,7 +27,7 @@ Claude Code must read the exact official MVP specification and populate `docs/12
 | LLM/key configuration UI | RM, FS | Runtime ⚙ AI model settings panel (e2e) | Done |
 | Consent before third-party contact | RM | E2E: card before first partner request; Decline sends nothing | Done |
 | No `effect: "write"` (spec §3.1 gap) | All | All actions are reads (unit test) | Done (SF write to come) |
-| §6 negative checks (invalid network, cycle, budget, denied origin) | RM | Unit tests: invalid network, denied origin, cycle/depth; budget not yet (docs/16 F5) | Partly done |
+| §6 negative checks (invalid network, cycle, budget, denied origin) | RM | Unit tests: invalid network, denied origin, cycle/depth; e2e: over-budget call shown in the activity feed | Done |
 | Human interface | All three | E2E tests | Done for RM, FS |
 | ResilienceMesh to FireScan | RM/FS | Interoperability E2E, fixture and live | Done |
 | ResilienceMesh to ShelterFind | RM/SF | Interoperability E2E | Pending |

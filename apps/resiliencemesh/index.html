@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Content-Security-Policy (spec section 4, docs/16 F4): scripts only from this site;
+       connections only to this site, FireScan (its files and its action bridge frame), USGS map tiles and the AI providers offered under
+       AI model settings (plus a local model on localhost). A router not listed here is
+       refused by the browser; add it here to offer it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://basemap.nationalmap.gov; font-src 'self'; connect-src 'self' https://firescan-demo.karthikrt-rt.workers.dev https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.groq.com http://localhost:* http://127.0.0.1:*; frame-src 'self' https://firescan-demo.karthikrt-rt.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ResilienceMesh — wildfire help, coordinated by agent websites (demo)</title>
   <meta name="description" content="ResilienceMesh coordinates California wildfire help by asking independent agent websites such as FireScan, with your consent. Synthetic fixture data; not an official warning service.">

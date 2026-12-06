@@ -47,12 +47,14 @@ One warning from `check_partner.mjs`: Cloudflare redirects `bridge/action-bridge
 
 | Spec item | Status | Follow-up |
 |---|---|---|
-| §4 "Publishers SHOULD … deploy a restrictive Content Security Policy" | Not done (only the sandbox worker has a CSP) | F4 |
-| §6 "Stop … an over-budget request … with visible errors" | Provided by the runtime, not tested by us (invalid network, denied origin and cycle/depth are tested) | F5 |
-| §6 "When a user key is active, show that the second site never receives it" | Provided by the runtime, not tested or shown by us | F5; also show it in the video |
+| §4 "Publishers SHOULD … deploy a restrictive Content Security Policy" | Done (ADR-021) | F4 |
+| §6 "Stop … an over-budget request … with visible errors" | Done: e2e/byok.test.mjs | F5 |
+| §6 "When a user key is active, show that the second site never receives it" | Done: e2e/byok.test.mjs; also show it in the video | F5 |
 | Matrix in `docs/02` | Was stale ("Pending") | Updated with this check |
 
 ## Follow-ups
+
+Done on 2026-12-06 (ADR-021): F1, F4, F5. Open: F2 (owner decision at submission), F3, F6.
 
 - **F1** Remove the `.html` → extensionless redirect for `bridge/action-bridge.html` (Cloudflare assets `html_handling`), then re-run `check_partner.mjs` on the hosted sites until it shows no warning.
 - **F2** Before submission, with the owner's approval:

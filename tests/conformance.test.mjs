@@ -141,3 +141,27 @@ test("safety copy: both pages say demo, not an official warning service, and 911
     assert.match(page, /data-ns-slot="settings"/);
   }
 });
+
+test("each page sends a restrictive Content-Security-Policy: own scripts only, listed hosts only (spec section 4)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const policies = {};
+  for (const app of ["firescan", "resiliencemesh"]) {
+    const html = await readFile(new URL(`../apps/${app}/index.html`, import.meta.url), "utf8");
+    const match = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+    assert.ok(match, `${app}: CSP meta tag`);
+    assert.ok(html.indexOf(match[0]) < html.indexOf("<script"), `${app}: the policy comes before any script`);
+    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)[^>]*>/, `${app}: no inline script`);
+    policies[app] = Object.fromEntries(match[1].split(";").map((part) => part.trim().split(/\s+/)).map(([name, ...values]) => [name, values]));
+  }
+  for (const [app, policy] of Object.entries(policies)) {
+    assert.deepEqual(policy["script-src"], ["'self'"], app);
+    assert.deepEqual(policy["object-src"], ["'none'"], app);
+    for (const host of ["https://api.otari.ai", "https://openrouter.ai", "https://api.openai.com"]) assert.ok(policy["connect-src"].includes(host), `${app} allows ${host}`);
+    assert.ok(policy["img-src"].includes("https://basemap.nationalmap.gov"), `${app} map tiles`);
+    assert.ok(!policy["connect-src"].includes("*") && !policy["connect-src"].includes("https:"), `${app}: no wildcard connections`);
+  }
+  for (const host of ["https://services.arcgis.com", "https://services3.arcgis.com", "https://services5.arcgis.com"]) assert.ok(policies.firescan["connect-src"].includes(host), host);
+  const { FIRESCAN } = await import("../apps/resiliencemesh/js/config.js");
+  assert.ok(policies.resiliencemesh["connect-src"].includes(FIRESCAN.origin) && policies.resiliencemesh["frame-src"].includes(FIRESCAN.origin), "RM may reach FireScan and frame its bridge");
+});
+

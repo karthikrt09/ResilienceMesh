@@ -113,7 +113,8 @@ export async function buildCaller(tmp) {
  *
  * The committed site calls FireScan's hosted https URL. The browser tests need a FireScan
  * they control (request logs, an offline case), so this copy swaps FireScan's hosted
- * origin for http://localhost:8081 in the config, the network source and the manifest,
+ * origin for http://localhost:8081 in the config, the network source, the manifest and
+ * the page's Content-Security-Policy,
  * then rebuilds the copy with the official build script.
  *
  * :param tmp: The temporary folder.
@@ -123,7 +124,7 @@ export async function localResilienceMesh(tmp) {
   const dir = path.join(tmp, "resiliencemesh");
   await cp(path.join(ROOT, "apps/resiliencemesh"), dir, { recursive: true });
   const { FIRESCAN } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
-  for (const rel of ["js/config.js", "resiliencemesh.hocon", "agent-manifest.json"]) {
+  for (const rel of ["js/config.js", "resiliencemesh.hocon", "agent-manifest.json", "index.html"]) {
     const file = path.join(dir, rel);
     const text = await readFile(file, "utf8");
     if (!text.includes(FIRESCAN.origin)) throw new Error(`${rel} does not name FireScan's origin ${FIRESCAN.origin}`);

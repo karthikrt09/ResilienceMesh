@@ -12,6 +12,8 @@ const output = document.querySelector("#result");
 const liveNote = document.querySelector("#live-note");
 const input = document.querySelector("#place-input");
 const mapBox = document.querySelector("#result-map");
+// The network's public URL, shown on the page (no inline script: the CSP allows none).
+document.querySelector("#network-url").textContent = new URL("firescan", document.baseURI).href;
 
 // Live results get a map of the place, its zones and nearby fires (ADR-020).
 App.page.enableMaps();

@@ -227,3 +227,20 @@ Decision:
 - Demo (fictional) places and unresolved queries get no map. The map has an ARIA label summarising it, and reduced motion is respected.
 Consequences: tile loading depends on USGS uptime; if tiles fail, the map is empty but the result is complete. Tests route the tile host to a stub image and never reach USGS.
 - Amended 2026-12-06 (owner feedback): the map sits inside the result, just above "Nearby incident context", on both sites. On ResilienceMesh a note under the form says the approval card appears in the Coordinator assistant panel (on the right, or below on narrow screens) and that Allow there continues. While an approval waits, the panel and the card are highlighted with "Press Allow to continue", and the timeline box's button reads "Show me the Allow button". The runtime is unchanged; the highlight is page CSS and a class set by page code.
+
+## ADR-021: Page Content-Security-Policy, exact-path hosting, key and budget tests
+Status: Accepted (2026-12-06; the owner approved fixes F1, F4 and F5 from docs/16)
+Context: the rules check (docs/16) found three gaps: no page CSP (spec section 4 SHOULD); the hosted bridge page redirected `.html` to an extensionless path (a `check_partner.mjs` warning); and no test of the spec section 6 checks for a visitor's key and an over-budget request.
+Decision:
+- CSP as a `<meta http-equiv>` in each `index.html`, so the same policy is tested locally and served by any host.
+  - `script-src 'self'` (the one inline script moved into `firescan-ui.js`); `object-src 'none'`; `base-uri` and `form-action` `'self'`.
+  - `style-src 'self' 'unsafe-inline'`, because the runtime, Leaflet and the planned-agent dots set inline styles.
+  - `img-src` adds `data:`, `blob:` and the USGS tiles.
+  - `connect-src`: this site; the official ArcGIS hosts (FireScan) or FireScan's origin (ResilienceMesh); and the providers the runtime's AI model settings offer (Otari, Otari EU, OpenRouter, OpenAI, Anthropic, Google, Groq), plus a local model on localhost.
+  - `frame-src`: FireScan's origin on ResilienceMesh, for its action bridge.
+  - A router URL that is not listed is refused by the browser. Spec section 4 lets a publisher limit the "permitted router base URL"; add a host to offer it.
+  - The generated bridge page keeps no page CSP (the build writes it), and the sandbox worker keeps its own header.
+- Cloudflare assets: `html_handling: "none"` with `not_found_handling: "single-page-application"`. Files are served at their exact paths, with no `.html` redirect; `/` (and any unknown path) serves `index.html`.
+- Tests: `e2e/byok.test.mjs` answers a fake visitor router with Playwright. It shows that every model call, FireScan's included, uses the visitor's key, router and model, and that FireScan's server receives no Authorization header, cookie or key in a URL. It also shows that a second FireScan call in one query is refused and shown in the activity feed. A conformance test checks both pages' policies.
+Consequences: a new AI provider or data host must be added to the policy. Unknown paths return the home page with status 200 instead of a 404.
+

@@ -2,6 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <!-- Content-Security-Policy (spec section 4, docs/16 F4): scripts only from this site;
+       connections only to this site, the official ArcGIS services, USGS map tiles and the AI providers offered under
+       AI model settings (plus a local model on localhost). A router not listed here is
+       refused by the browser; add it here to offer it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://basemap.nationalmap.gov; font-src 'self'; connect-src 'self' https://services.arcgis.com https://services3.arcgis.com https://services5.arcgis.com https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.groq.com http://localhost:* http://127.0.0.1:*; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FireScan — wildfire evacuation signal check (demo)</title>
   <meta name="description" content="FireScan checks a demo California location for an authoritative wildfire evacuation risk signal. Synthetic fixture data; not an official warning service.">
@@ -123,8 +128,5 @@
       <p>FireScan is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). It is an independent site in the ResilienceMesh demonstration network. Not affiliated with CAL FIRE, Cal OES or any agency. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>). Leaflet map library: BSD-2-Clause (<a href="vendor/leaflet/LICENSE">license</a>).</p>
     </div>
   </footer>
-  <script type="module">
-    document.querySelector("#network-url").textContent = new URL("firescan", document.baseURI).href;
-  </script>
 </body>
 </html>

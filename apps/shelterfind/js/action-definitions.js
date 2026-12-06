@@ -1,7 +1,7 @@
 // ShelterFind's read actions, described once. site-actions.js registers them for this
 // page's own assistant (local-only), and bridge/bridge-actions.js registers the same names
 // and schemas for other agent sites (bridge). Both call the same page object.
-// ShelterFind shares no write in Phase 3; hold_demo_space comes with Action Review.
+// The simulated hold (hold_demo_space) is a separate, bridge-only write: bridge/hold-window.js.
 import { App } from "./shelterfind-app.js";
 import { SHELTER_RESULT_SCHEMA } from "./contracts/shelter-result.schema.js";
 import { CAPACITY_CHECK_SCHEMA } from "./contracts/capacity-check.schema.js";

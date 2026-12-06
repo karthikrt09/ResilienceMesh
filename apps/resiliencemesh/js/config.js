@@ -32,6 +32,10 @@ export const SHELTERFIND = {
   label: "ShelterFind",
   toolName: "shelterfind",
   actionName: "find_open_shelters",
+  // The simulated hold (ADR-024): ShelterFind's one shared write, asked for by this page
+  // after its Action Review, through ShelterFind's action bridge in ShelterFind's window.
+  holdActionName: "hold_demo_space",
+  bridgePath: "/bridge/action-bridge.html",
 };
 
 /**

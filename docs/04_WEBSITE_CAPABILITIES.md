@@ -1,6 +1,6 @@
 # Website Capabilities
 
-Mapped to the official mechanism in Phase 0. A capability is a **site action** registered with the runtime. Each one has a name, a description, a JSON Schema input and an effect. On the site's own page it becomes a `website_<name>` tool for that site's assistant. When it is shared in `bridge/bridge-actions.js`, it becomes available to that site's network when another agent site loads it. Effects use only `read` or `irreversible` (ADR-010).
+Mapped to the official mechanism in Phase 0. A capability is a **site action** registered with the runtime. Each one has a name, a description, a JSON Schema input and an effect. On the site's own page it becomes a `website_<name>` tool for that site's assistant. When it is shared in `bridge/bridge-actions.js`, it becomes available to that site's network when another agent site loads it. Effects use only `read` or `irreversible` (ADR-010). The only `irreversible` action is ShelterFind's simulated hold (ADR-024).
 
 ## FireScan (read-only)
 
@@ -39,7 +39,7 @@ Actions:
 | `check_published_capacity` | read | yes | capacity block with `asOf` / `state` |
 | `hold_demo_space` | irreversible | yes: write window, `confirmsInWindow`, `callerOrigins` = exact RM origin | `DemoHoldReceipt` |
 
-`hold_demo_space` is synthetic, idempotent per `requestId`, and always requires human confirmation in ShelterFind's window.
+`hold_demo_space` is synthetic, idempotent per `requestId`, and always requires human confirmation in ShelterFind's window. As built (ADR-024): it is not in ShelterFind's `agentTools`, so no model is offered it; ResilienceMesh's page runs it through the runtime's action bridge after its own Action Review. Only open shelters with known, current capacity and room can be held, one per shelter per browser.
 
 ## ResilienceMesh
 
@@ -55,7 +55,7 @@ Coordinator behaviour (network):
 - Interpret Risk / No Risk / Unknown without changing the source's meaning; partner failure → Unknown
 - On `RISK_SIGNAL_PRESENT`, call the ShelterFind network
 - Consolidate the results
-- Offer the simulated hold. The hold runs only after Action Review approval and ShelterFind window confirmation.
+- Offer the simulated hold (page, not model). The hold runs only after Action Review approval and ShelterFind window confirmation.
 
 Local actions: `get_demo_locations` (read) and `get_session_state` (read). It has no write actions.
 

@@ -192,6 +192,27 @@
             <section id="rm-shelters" class="shelter-section" aria-labelledby="shelters-heading" hidden>
               <h3 id="shelters-heading">Open shelters <span class="hint">from ShelterFind, only when a risk signal is present</span></h3>
               <div id="rm-shelter-result" class="result"></div>
+              <section id="rm-hold" class="hold-section" aria-labelledby="hold-heading" hidden>
+                <h4 id="hold-heading">Simulated hold <span class="sim-badge">SIMULATED</span></h4>
+                <p id="hold-offer-text" class="hint"></p>
+                <button type="button" id="hold-review-button" class="btn btn-primary">Review a simulated hold</button>
+                <div id="action-review" class="action-review" role="region" aria-labelledby="review-heading" hidden>
+                  <h4 id="review-heading" tabindex="-1">Action Review</h4>
+                  <p class="sim-badge">SIMULATED · no real space is reserved · no shelter is told</p>
+                  <dl id="review-facts" class="hold-facts"></dl>
+                  <p class="field"><label for="review-spaces">Spaces to hold</label>
+                    <select id="review-spaces" class="input">
+                      <option value="1" selected>1</option><option value="2">2</option><option value="3">3</option>
+                      <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                    </select></p>
+                  <p class="hint small">Approve opens ShelterFind's own window, where you confirm or cancel. Reject sends nothing. Nothing happens until you choose.</p>
+                  <div class="hold-actions">
+                    <button type="button" id="review-approve" class="btn btn-primary">Approve and open ShelterFind</button>
+                    <button type="button" id="review-reject" class="btn btn-ghost">Reject</button>
+                  </div>
+                </div>
+                <div id="hold-status" class="hold-status" data-state="NONE" tabindex="-1" aria-live="polite"></div>
+              </section>
             </section>
           </section>
         </div>
@@ -254,6 +275,7 @@
         <li class="card"><h3>You approve</h3><p>A consent card names FireScan, its address and your request. Nothing reaches FireScan until you choose Allow.</p></li>
         <li class="card"><h3>FireScan answers</h3><p>Your browser reads FireScan's public agent files and calls its shared read action <code>check_location_risk</code>.</p></li>
         <li class="card"><h3>Shelters, only if at risk</h3><p>When FireScan reports <code>RISK_SIGNAL_PRESENT</code>, a second card asks to search ShelterFind's <code>find_open_shelters</code>. Otherwise ShelterFind is not contacted. Nothing is reserved.</p></li>
+        <li class="card"><h3>Optional simulated hold</h3><p>An Action Review shows the destination, action, arguments and request ID. Only your Approve sends it, and ShelterFind's own window asks you again. Reject sends nothing. The hold is simulated: nothing real is reserved.</p></li>
         <li class="card"><h3>You see the evidence</h3><p>Status, shelters, sources, update times, mode and freshness, shown unchanged. If you decline or FireScan cannot be reached, the result is <code>UNKNOWN</code>.</p></li>
       </ol>
     </section>

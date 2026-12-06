@@ -6,8 +6,12 @@
 //
 // Every read returns only what ShelterFind's public page shows (synthetic fixture data),
 // so they are shared with every site ("*"), as the official skill allows for public reads.
-// ShelterFind shares no write in Phase 3.
+// The one write, hold_demo_space (a SIMULATED hold, ADR-024), is shared only with
+// ResilienceMesh's exact origin and runs in ShelterFind's own window (hold-window.js),
+// where the visitor confirms it. It is not in the manifest's agentTools, so no partner's
+// model is offered it: ResilienceMesh's page asks for it after its own Action Review.
 import { ActionDefinitions } from "../js/action-definitions.js";
+import { HoldWindow } from "./hold-window.js";
 
 /**
  * Every site on the web may call these reads (ADR-009).
@@ -29,4 +33,5 @@ export function registerActions(actions) {
   actions.register(ActionDefinitions.getShelterDetails(SHARED));
   actions.register(ActionDefinitions.checkPublishedCapacity(SHARED));
   actions.register(ActionDefinitions.listDemoLocations(SHARED));
+  actions.register(HoldWindow.definition());
 }

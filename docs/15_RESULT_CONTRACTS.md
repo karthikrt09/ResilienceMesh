@@ -111,24 +111,40 @@ Rules:
 - `unknownReasons`: `LOCATION_UNRESOLVED`, `LOCATION_AMBIGUOUS`, `OUT_OF_COVERAGE`, `SOURCE_STALE` (list older than 2 hours), `SOURCE_UNAVAILABLE`, `MALFORMED_RESPONSE`, `LIVE_SOURCE_NOT_ENABLED` (a real place; no live source is approved), `SHELTER_NOT_FOUND` (details by id).
 - A REQUIRED need removes only shelters that publish `NO`; `UNKNOWN` stays.
 - `distanceKm` is omitted for details by id. Closed shelters are never listed by `find_open_shelters`.
-- The shape has no reservation field. `demoHold` (optional) is synthetic and always has `simulated: true`; it is used from Phase 4.
+- The shape has no reservation field. `demoHold` (optional) is synthetic and always has `simulated: true`. ShelterFind's own page adds it for holds in this browser; partners' bridge reads never carry it.
 
 ## `CapacityCheck` (owned by ShelterFind; `check_published_capacity`)
 
 Source of truth: `contracts/capacity-check.schema.json`. `{schema: "shelterfind.CapacityCheck/v1", shelterId, found, mode, name?, publishedStatus?, capacity {state, published?, population?, asOf?, note?}, unknownReasons (SHELTER_NOT_FOUND, SOURCE_STALE, SOURCE_UNAVAILABLE), sources, scenarioTime, disclaimer, generatedAt}`. A stale list gives `capacity.state: "UNKNOWN"`. Published capacity is not a reservation.
 
-## `DemoHoldReceipt` (owned by ShelterFind; `hold_demo_space`, irreversible bridge write)
+## `DemoHoldReceipt` (owned by ShelterFind; `hold_demo_space`, irreversible bridge write, ADR-024)
+
+Source of truth: `contracts/demo-hold-receipt.schema.json`.
 
 ```json
 {
   "schema": "shelterfind.DemoHoldReceipt/v1",
-  "outcome": "HELD | ALREADY_HELD | REJECTED | UNKNOWN",
-  "holdRef": "DEMO-HOLD-7F3K",
-  "shelterId": "…",
-  "requestId": "idempotency key from the Action Review proposal",
+  "ok": true,
+  "outcome": "HELD",
   "simulated": true,
-  "message": "Simulated hold only. No real reservation was made."
+  "requestId": "rm-hold-3f9a0c1d2e4b",
+  "holdId": "DEMO-HOLD-0001",
+  "shelterId": "SF-VEN-01",
+  "shelterName": "Oak Grove Community Center (synthetic)",
+  "spaces": 1,
+  "capacity": { "published": 250, "population": 112, "heldInThisBrowser": 1, "remainingAfter": 137, "asOf": "2026-08-15T17:20:00Z" },
+  "note": "Simulated hold placed in this browser only. …",
+  "callerOrigin": "https://resiliencemesh.karthikrt-rt.workers.dev",
+  "heldAt": "…",
+  "mode": "fixture",
+  "scenarioTime": "2026-08-15T18:00:00Z",
+  "disclaimer": "SIMULATED hold for demonstration only. …",
+  "generatedAt": "…"
 }
 ```
 
-A repeat call with the same `requestId` returns `ALREADY_HELD` and does not decrement anything again. If the window closes or times out after the hold started, the outcome is `UNKNOWN`, and the hold is not retried automatically (spec §3.1).
+Rules:
+- `outcome`: `HELD` (new hold), `ALREADY_HELD` (same request ID again: the same hold, nothing changes), `DECLINED` (the visitor cancelled in ShelterFind's window), `REFUSED` with `reason` (`SHELTER_NOT_FOUND`, `NOT_OPEN`, `SOURCE_STALE`, `CAPACITY_NOT_KNOWN`, `NOT_ENOUGH_SPACE`, `HOLD_EXISTS`). `DECLINED` has `reason: VISITOR_CANCELLED`.
+- `simulated` is always `true`. The receipt has no personal data and no real reservation field.
+- `capacity` appears only on `HELD`. Unknown or stale capacity is never held against.
+- ResilienceMesh accepts a receipt only when it validates and echoes the reviewed `requestId`, `shelterId` and `spaces`. Otherwise, or when ShelterFind's window closes or times out after the request is sent, ResilienceMesh shows the outcome as unknown and does not repeat it on its own.

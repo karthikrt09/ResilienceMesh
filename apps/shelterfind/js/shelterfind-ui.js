@@ -1,9 +1,10 @@
 // ShelterFind's page script: wires the search form to the page object and shows results,
 // including results the page's own assistant fetched.
 import { App } from "./shelterfind-app.js";
-import { renderShelterResult } from "./shelter-view.js";
+import { formatShelterTime, renderShelterResult } from "./shelter-view.js";
 import { PlaceCombobox } from "./place-combobox.js";
 import { censusPlaces } from "./place-search.js";
+import { HoldStore, STORAGE_KEY } from "./hold-store.js";
 
 const form = document.querySelector("#search-form");
 const output = document.querySelector("#result");
@@ -81,3 +82,73 @@ try {
 } catch (error) {
   console.error("Could not tidy the demo assistant's replies", error);
 }
+
+// Simulated holds (ADR-024): this browser's holds and audit log, from ShelterFind's own
+// storage. A hold confirmed in ShelterFind's window (opened by ResilienceMesh) shows here
+// at once, through the storage event.
+const holdStore = new HoldStore(globalThis.localStorage || null);
+App.page.holdStore = holdStore;
+const holdsList = document.querySelector("#holds-list");
+const holdsEmpty = document.querySelector("#holds-empty");
+const auditList = document.querySelector("#hold-audit");
+const auditEmpty = document.querySelector("#audit-empty");
+const resetButton = document.querySelector("#holds-reset");
+
+const AUDIT_TEXT = {
+  HELD: (e) => `Simulated hold ${e.holdId} placed: ${e.spaces} space${e.spaces === 1 ? "" : "s"} at ${e.shelterId}`,
+  DUPLICATE_IGNORED: (e) => `Repeated request for ${e.holdId} ignored; nothing changed`,
+  DECLINED: (e) => `Hold at ${e.shelterId} cancelled in ShelterFind's window; nothing changed`,
+  REFUSED: (e) => `Hold at ${e.shelterId} refused (${e.reason}); nothing changed`,
+  RESET: (e) => `All simulated holds released (${e.released})`,
+};
+
+/**
+ * Make a list item.
+ *
+ * :param text: The text.
+ * :param event: The audit event, for styling, or "".
+ * :return: The item.
+ */
+function logItem(text, event = "") {
+  const item = document.createElement("li");
+  item.textContent = text;
+  if (event) item.dataset.event = event;
+  return item;
+}
+
+/**
+ * Show the holds and the audit log, and refresh the result's hold marks.
+ */
+function showHolds() {
+  const state = holdStore.read();
+  holdsList.replaceChildren(...state.holds.map((hold) => {
+    const item = logItem(`${hold.holdId} · ${hold.spaces} space${hold.spaces === 1 ? "" : "s"} at ${hold.shelterName} (${hold.shelterId}) · asked by ${hold.callerOrigin || "this page"} · ${formatShelterTime(hold.heldAt)} · request ${hold.requestId}`, "HELD");
+    item.dataset.holdId = hold.holdId;
+    return item;
+  }));
+  holdsEmpty.hidden = state.holds.length > 0;
+  resetButton.disabled = state.holds.length === 0;
+  auditList.replaceChildren(...state.audit.map((entry) => {
+    const describe = AUDIT_TEXT[entry.event];
+    const by = entry.callerOrigin ? ` · asked by ${entry.callerOrigin}` : "";
+    const request = entry.requestId ? ` · request ${entry.requestId}` : "";
+    return logItem(`${formatShelterTime(entry.at)} · ${describe ? describe(entry) : entry.event}${by}${request}`, entry.event);
+  }));
+  auditEmpty.hidden = state.audit.length > 0;
+  if (App.page.lastResult?.location?.locationId) {
+    App.page.findOpenShelters(App.page.lastResult.location.locationId, {
+      maxDistanceKm: App.page.lastResult.query.maxDistanceKm,
+      pets: App.page.lastResult.query.needs.pets,
+      accessible: App.page.lastResult.query.needs.accessible,
+    });
+  }
+}
+
+resetButton.addEventListener("click", () => {
+  holdStore.reset();
+  showHolds();
+});
+window.addEventListener("storage", (event) => {
+  if (event.key === STORAGE_KEY) showHolds();
+});
+showHolds();

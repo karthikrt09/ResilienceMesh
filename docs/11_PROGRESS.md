@@ -158,15 +158,16 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 
 - Owner decision: ShelterFind stays demo-only (ADR-023 amendment). Live data will come from other planned agents (weather, air quality, roads) after each source is validated.
 
+- Phase 4, Action Review and simulated hold (ADR-024):
+  - ShelterFind shares one write, `hold_demo_space`: irreversible, only for ResilienceMesh's exact origin, confirmed in ShelterFind's own window, no personal details. It is offered to no model. It is idempotent per request ID, one hold per shelter per browser, and holds only where capacity is known and current. New contract `DemoHoldReceipt`.
+  - ShelterFind's page has a "Simulated holds" panel with the active holds, an audit log and Reset, and marks held shelters in its results.
+  - ResilienceMesh offers a hold under ShelterFind's results (Oak Grove for Cedar Hollow). Its Action Review shows the destination, action, arguments, data sent, request ID and SIMULATED labels.
+  - Reject sends nothing. Approve opens ShelterFind's window through the runtime's action bridge; the visitor confirms there. The page then shows the receipt (DEMO-HOLD-0001, 137 of 250 left, simulated) with a link to ShelterFind's holds.
+  - A cancel in the window holds nothing. A closed window is "outcome unknown", with a visitor-only retry using the same request ID. Every step goes to the activity feed.
+  - How-it-works step added. Fixed the stale "calls only FireScan" note in RM's manifest.
+  - Tests: 135 unit (`holds.test.mjs`: rules, idempotency, refusals, store, contract, bridge definition, receipt binding) and 31 browser (`e2e/phase4.test.mjs`: reject, approve and confirm, cancel, closed window and retry, no offer without shelters, a third-party caller cannot see the hold). Lint and build checks pass. Checked by screenshot at desktop and phone widths.
+  - Not done yet: the hosted check of the hold (after the Workers rebuild from this branch). Remaining Phase 4 polish (wider accessibility and responsiveness review, the under-90-second run-through) is next.
+
 ## Next action
 
-Phase 3 is done and verified on the hosted sites (fixture mode). Optional: approve validating the FEMA Open Shelters service for a live mode. Before submission, decide whether the Workers keep building from this branch or `main` is updated. Next phase: Phase 4 (Action Review and the simulated `hold_demo_space`).
-
-Suggested prompt:
-
-```text
-Phases 1-3 are complete. Read CLAUDE.md, docs/10_DECISIONS.md, docs/11_PROGRESS.md,
-docs/15_RESULT_CONTRACTS.md and prompts/04_*.md, then execute Phase 4: Action Review and
-ShelterFind's simulated hold_demo_space, with human approval in ShelterFind's window.
-Keep browser://mock as the default router. Stop when its exit criteria pass.
-```
+Phase 4's core is done locally (ADR-024). Next: after the Workers rebuild, run the hosted check of the hold (Cedar Hollow → Allow, Allow → Review → Approve → confirm in ShelterFind's window → receipt; ShelterFind's page shows it). Then finish Phase 4 polish: an accessibility and phone-width pass over all three sites and a timed run-through under 90 seconds. After that: the first live-data agent (FireWeather, NWS) or Phase 6 hardening, as the owner chooses.

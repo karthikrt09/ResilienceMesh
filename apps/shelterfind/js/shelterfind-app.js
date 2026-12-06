@@ -4,6 +4,7 @@
 // page, and Node tests import this module directly.
 import { checkPublishedCapacity, findOpenShelters, getShelterDetails, listDemoLocations, resolveLocation } from "./shelter-engine.js";
 import { PlaceIndex, censusPlaces } from "./place-search.js";
+import { heldAt } from "./hold-rules.js";
 
 /**
  * ShelterFind's operations and the page's last search.
@@ -13,6 +14,25 @@ export class ShelterFindPage {
     this.lastResult = null;
     this.listeners = new Set();
     this.placeIndex = null;
+    // The page sets a HoldStore here, so its own results show this browser's simulated
+    // holds. The bridge frame sets none: its storage is not the page's.
+    this.holdStore = null;
+  }
+
+  /**
+   * Mark each shelter this browser holds simulated space at (ADR-024).
+   *
+   * :param result: A ShelterResult.
+   * :return: The same result, with demoHold on held shelters.
+   */
+  withHolds(result) {
+    if (!this.holdStore) return result;
+    const state = this.holdStore.read();
+    for (const shelter of result.shelters) {
+      const heldSpaces = heldAt(state, shelter.shelterId);
+      if (heldSpaces > 0) shelter.demoHold = { heldSpaces, simulated: true };
+    }
+    return result;
   }
 
   /**
@@ -36,7 +56,7 @@ export class ShelterFindPage {
    * :return: A ShelterResult. Never throws for bad input: unresolved input is UNKNOWN.
    */
   findOpenShelters(location, needs = {}) {
-    const result = findOpenShelters(location, { ...needs, placeIndex: this.places() });
+    const result = this.withHolds(findOpenShelters(location, { ...needs, placeIndex: this.places() }));
     this.lastResult = result;
     for (const listener of this.listeners) listener(result);
     return result;
@@ -49,7 +69,7 @@ export class ShelterFindPage {
    * :return: A ShelterResult with zero or one shelter.
    */
   getShelterDetails(shelterId) {
-    return getShelterDetails(shelterId);
+    return this.withHolds(getShelterDetails(shelterId));
   }
 
   /**

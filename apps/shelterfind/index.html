@@ -90,11 +90,24 @@
             <p id="result-empty" class="hint">Choose a place and press <strong>Find open shelters</strong>. The result shows each shelter's published status, capacity and the sources with their update times, mode and freshness.</p>
             <div id="result" class="result" tabindex="-1" aria-live="polite" hidden></div>
           </section>
+          <section id="holds" class="card" aria-labelledby="holds-heading">
+            <h2 id="holds-heading">Simulated holds</h2>
+            <p class="sim-badge">SIMULATED · this browser only · nothing real is reserved</p>
+            <p class="hint small">A hold starts on ResilienceMesh: you approve its Action Review, then confirm in ShelterFind's own window. ShelterFind keeps it only in this browser. No shelter is told, no real space is reserved and no personal details are asked for.</p>
+            <p id="holds-empty" class="hint">No simulated holds in this browser.</p>
+            <ul id="holds-list" class="hold-log" aria-label="Active simulated holds"></ul>
+            <h3 class="small-heading">Audit log</h3>
+            <p id="audit-empty" class="hint small">Nothing recorded yet.</p>
+            <ol id="hold-audit" class="hold-log" aria-label="Simulated hold audit log"></ol>
+            <div class="hold-actions">
+              <button type="button" id="holds-reset" class="btn btn-ghost">Release all simulated holds</button>
+            </div>
+          </section>
         </div>
 
         <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
           <h2 id="assistant-heading">Ask ShelterFind</h2>
-          <p class="assistant-note">Ask about open shelters near a demo place; the assistant uses the same search as the form. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). With your own key, your messages and this page's data go to the LLM provider you choose in the settings below. ShelterFind has no actions that change anything.</p>
+          <p class="assistant-note">Ask about open shelters near a demo place; the assistant uses the same search as the form. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). With your own key, your messages and this page's data go to the LLM provider you choose in the settings below. The assistant has no actions that change anything; the only change, a simulated hold, needs your confirmation in ShelterFind's own window.</p>
           <p class="assistant-note ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the result card, confirm with your county's official shelter list, and call 911 if you are in danger. If you connect an AI provider such as Otari, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key.</p>
           <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
           <div id="agent-app">
@@ -122,6 +135,7 @@
           <p>ShelterFind publishes a portable agent network. Any compatible agent website can call it at the network URL
             <code id="network-url">shelterfind</code> (this site's folder followed by <code>shelterfind</code>), after its visitor approves.
             ShelterFind shares four read-only capabilities with every site: <code>find_open_shelters</code>, <code>get_shelter_details</code>, <code>check_published_capacity</code> and <code>list_demo_locations</code>. None reserves anything.</p>
+          <p>One write, <code>hold_demo_space</code>, places a <strong>simulated</strong> hold. It is shared only with ResilienceMesh's exact origin, opens in ShelterFind's own window where you confirm or cancel, is idempotent per request ID, and returns a <code>DemoHoldReceipt</code>. No AI model is offered it as a tool.</p>
           <p>Public files: <a href="agent-manifest.json">agent-manifest.json</a>, <a href="shelterfind.network.json">shelterfind.network.json</a>, <a href="links.json">links.json</a>.</p>
         </section>
       </div>

@@ -188,9 +188,10 @@ test("action: input schema refuses a missing location and an out-of-range radius
   assert.throws(() => registry.prepare({ kind: "action", action: ref, arguments: { location: "Cedar Hollow", pets: "MAYBE" } }), /Invalid/);
 });
 
-test("bridge: every action is a shared read with every site, and results pass outputSchema", async () => {
+test("bridge: every read is shared with every site, and results pass outputSchema", async () => {
   const shared = await bridgeActions(kit);
-  assert.deepEqual([...shared.keys()].sort(), ["check_published_capacity", "find_open_shelters", "get_shelter_details", "list_demo_locations"]);
+  assert.deepEqual([...shared.keys()].sort(), ["check_published_capacity", "find_open_shelters", "get_shelter_details", "hold_demo_space", "list_demo_locations"]);
+  shared.delete("hold_demo_space");
   for (const definition of shared.values()) {
     assert.equal(definition.effect, "read");
     assert.equal(definition.availability, "bridge");

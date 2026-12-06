@@ -26,12 +26,12 @@ Claude Code must read the exact official MVP specification and populate `docs/12
 | Browser runtime | RM, FS, SF | Official runtime unchanged (sync --check); e2e; public URLs | Done |
 | LLM/key configuration UI | RM, FS | Runtime ⚙ AI model settings panel (e2e) | Done |
 | Consent before third-party contact | RM | E2E: card before first partner request; Decline sends nothing | Done |
-| No `effect: "write"` (spec §3.1 gap) | All | All actions are reads (unit test) | Done (SF write to come) |
+| No `effect: "write"` (spec §3.1 gap) | All | Reads, plus ShelterFind's one `irreversible` hold confirmed in its own window (unit test) | Done |
 | §6 negative checks (invalid network, cycle, budget, denied origin) | RM | Unit tests: invalid network, denied origin, cycle/depth; e2e: over-budget call shown in the activity feed | Done |
 | Human interface | All three | E2E tests | Done |
 | ResilienceMesh to FireScan | RM/FS | Interoperability E2E, fixture and live | Done |
 | ResilienceMesh to ShelterFind | RM/SF | E2E: risk branch with a second card; no-risk/unknown never contact SF; decline; offline (ADR-023) | Done (fixture; hosted check 2026-12-06) |
-| Website state-changing action | ShelterFind | Approval E2E | Pending |
+| Website state-changing action | ShelterFind | ADR-024: Action Review on RM, confirmation in SF's window, idempotent simulated hold, audit; e2e approve, reject, cancel, closed window | Done (local e2e; hosted check pending deploy) |
 | Public/no authentication | All | E2E in fresh browser contexts; hosted checks | Done |
 
 Full check against the DevPost rules (2026-12-06): `docs/16_RULES_COMPLIANCE_CHECK.md`.

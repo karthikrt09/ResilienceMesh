@@ -19,6 +19,7 @@ const CONTRACTS = [
   { source: "contracts/fire-risk-result.schema.json", exportName: "FIRE_RISK_RESULT_SCHEMA", target: "js/contracts/fire-risk-result.schema.js", apps: ["firescan", "resiliencemesh"] },
   { source: "contracts/shelter-result.schema.json", exportName: "SHELTER_RESULT_SCHEMA", target: "js/contracts/shelter-result.schema.js", apps: ["shelterfind", "resiliencemesh"] },
   { source: "contracts/capacity-check.schema.json", exportName: "CAPACITY_CHECK_SCHEMA", target: "js/contracts/capacity-check.schema.js", apps: ["shelterfind", "resiliencemesh"] },
+  { source: "contracts/demo-hold-receipt.schema.json", exportName: "DEMO_HOLD_RECEIPT_SCHEMA", target: "js/contracts/demo-hold-receipt.schema.js", apps: ["shelterfind", "resiliencemesh"] },
 ];
 // Our own page modules shared by every site, copied unchanged into apps/<site>/<target>.
 const SHARED = [

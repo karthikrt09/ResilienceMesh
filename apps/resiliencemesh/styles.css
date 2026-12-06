@@ -46,3 +46,14 @@
 .shelter-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
 .shelter-section > h3 { margin: 0 0 10px; font-size: 1.05rem; }
 .shelter-section .shelter { border-color: rgba(78, 227, 154, 0.35); }
+.hold-section { margin-top: 14px; padding: 14px; border: 1px dashed rgba(167, 139, 250, 0.55); border-radius: 12px; }
+.hold-section h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hold-section h4 .sim-badge { margin: 0; }
+.action-review { margin-top: 12px; padding: 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+.action-review .field { margin: 0 0 8px; display: flex; gap: 10px; align-items: center; }
+.hold-status:empty { display: none; }
+.hold-status { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-strong); }
+.hold-status[data-state="HELD"], .hold-status[data-state="ALREADY_HELD"] { border-color: rgba(167, 139, 250, 0.7); background: rgba(167, 139, 250, 0.08); }
+.hold-status[data-state="UNKNOWN"], .hold-status[data-state="MALFORMED"] { border-color: rgba(255, 181, 71, 0.6); background: rgba(255, 181, 71, 0.08); }
+.hold-status h5 { margin: 0 0 6px; font-size: 1rem; }
+.hold-status p { margin: 0 0 6px; }

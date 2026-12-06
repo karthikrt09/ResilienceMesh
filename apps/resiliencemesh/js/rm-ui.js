@@ -8,7 +8,7 @@ import { App } from "./rm-app.js";
 import { DEMO_PLACES, FIRESCAN, LIVE_PLACES, SHELTERFIND } from "./config.js";
 import { RiskObserver, RM_UNKNOWN_REASONS } from "./risk-observer.js";
 import { SHELTER_SKIP_REASONS, ShelterObserver } from "./shelter-observer.js";
-import { renderShelterResult } from "./shelter-view.js";
+import { formatShelterTime, renderShelterResult } from "./shelter-view.js";
 import { needsApproval, progressSteps } from "./progress.js";
 import { renderPending, renderRiskResult, renderUnknown } from "./result-view.js";
 import { placeMapInResult, showRiskMap } from "./risk-map.js";
@@ -16,6 +16,8 @@ import { renderActivity } from "./activity-log.js";
 import { watchMockReplies } from "./chat-tidy.js";
 import { PlaceCombobox, parseQuery } from "./place-combobox.js";
 import { normalizeText } from "./place-search.js";
+import { HOLD_STATE_TEXT, newRequestId, proposal, recommendHold, runHold } from "./hold-review.js";
+import { ActionBridgeClient, setActionWindowPrompt } from "../runtime/action-transport.js";
 
 const question = document.querySelector("#question");
 const form = document.querySelector("#ask-form");
@@ -267,11 +269,13 @@ function showShelters(status) {
   const provenance = doc.createElement("p");
   provenance.className = "provenance";
   if (outcome.kind === "result") {
+    offerHold(outcome.result);
     provenance.textContent = `Answered by ${SHELTERFIND.label} (${new URL(SHELTERFIND.origin).host}) through its shared read action ${SHELTERFIND.actionName}, after you approved. Shown unchanged. Nothing was reserved.`;
     renderShelterResult(shelterOutput, outcome.result);
     shelterOutput.prepend(provenance);
     return;
   }
+  offerHold(null);
   shelterOutput.replaceChildren();
   shelterOutput.dataset.outcome = "NOT_SHOWN";
   const reason = doc.createElement("p");
@@ -289,6 +293,202 @@ function showShelters(status) {
     next.textContent = `${outcome.detail ? `${outcome.detail} ` : ""}Check your county's official shelter list or call 211; in immediate danger, call 911.`;
     shelterOutput.append(next);
   }
+}
+
+// --- Simulated hold with Action Review (ADR-024) -------------------------------------
+// The page, not the model, proposes the hold and owns its approval: the visitor reviews
+// the exact destination, action, arguments and request ID here, and only Approve sends it,
+// through the runtime's action bridge, to ShelterFind's own window, where the visitor
+// confirms again. Reject sends nothing.
+const holdBox = document.querySelector("#rm-hold");
+const holdOfferText = document.querySelector("#hold-offer-text");
+const holdReviewButton = document.querySelector("#hold-review-button");
+const review = document.querySelector("#action-review");
+const reviewFacts = document.querySelector("#review-facts");
+const reviewSpaces = document.querySelector("#review-spaces");
+const reviewApprove = document.querySelector("#review-approve");
+const reviewReject = document.querySelector("#review-reject");
+const holdStatus = document.querySelector("#hold-status");
+const hold = { shelter: null, proposal: null, running: false, placed: false };
+
+/**
+ * Add a line to the activity feed and redraw it.
+ *
+ * :param state: "info", "ok", "warn" or "error".
+ * :param text: The line.
+ */
+function logHold(state, text) {
+  observer.step(state, text);
+  activityEmpty.hidden = true;
+  activityCount.textContent = `(${observer.steps.length} steps)`;
+  renderActivity(activity, observer.steps);
+}
+
+/**
+ * Offer a simulated hold for the nearest shelter that can take one, or hide the offer.
+ *
+ * :param result: ShelterFind's validated ShelterResult, or null.
+ */
+function offerHold(result) {
+  // A hold waiting in ShelterFind's window keeps its proposal until it ends.
+  if (hold.running) return;
+  hold.shelter = recommendHold(result);
+  hold.proposal = null;
+  hold.placed = false;
+  review.hidden = true;
+  holdStatus.replaceChildren();
+  holdStatus.dataset.state = "NONE";
+  holdBox.hidden = !result || result.outcome !== "RESULTS";
+  if (holdBox.hidden) return;
+  if (!hold.shelter) {
+    holdOfferText.textContent = "No shelter here publishes a current capacity with room, so ResilienceMesh offers no simulated hold. Call ahead or check your county's official shelter list.";
+    holdReviewButton.hidden = true;
+    return;
+  }
+  const left = hold.shelter.capacity.published - hold.shelter.capacity.population;
+  holdOfferText.textContent = `Optional: ask ShelterFind to place a simulated hold at ${hold.shelter.name}, the nearest open shelter with a known, current capacity (${left} of ${hold.shelter.capacity.published} published spaces free). It is a demonstration: no real space is reserved and no shelter is told.`;
+  holdReviewButton.hidden = false;
+  holdReviewButton.disabled = false;
+  holdReviewButton.textContent = `Review a simulated hold at ${hold.shelter.name}`;
+}
+
+/**
+ * Show the Action Review facts for the current proposal.
+ */
+function drawReview() {
+  const p = hold.proposal;
+  const facts = [
+    ["Destination", `${p.destinationLabel} · ${p.destination}`],
+    ["Action", `${p.action} · ${p.effect} · SIMULATED`],
+    ["Shelter", `${p.shelterName} (${p.args.shelterId})`],
+    ["Arguments", JSON.stringify(p.args)],
+    ["Data sent", "Only the shelter id, the number of spaces and the request ID. No name, contact details or location."],
+    ["Request ID", p.requestId],
+    ["Next", "ShelterFind's own window opens; you confirm or cancel there. Nothing real is reserved."],
+  ];
+  reviewFacts.replaceChildren(...facts.flatMap(([term, value]) => {
+    const dt = document.createElement("dt");
+    dt.textContent = term;
+    const dd = document.createElement("dd");
+    dd.textContent = value;
+    dd.dataset.fact = term.toLowerCase().replace(/\s+/g, "-");
+    return [dt, dd];
+  }));
+}
+
+holdReviewButton.addEventListener("click", () => {
+  if (!hold.shelter || hold.running) return;
+  hold.proposal = proposal(SHELTERFIND, hold.shelter, reviewSpaces.value, newRequestId());
+  reviewSpaces.disabled = false;
+  reviewApprove.disabled = false;
+  reviewReject.disabled = false;
+  drawReview();
+  review.hidden = false;
+  holdStatus.replaceChildren();
+  holdStatus.dataset.state = "REVIEWING";
+  logHold("info", `Action Review shown: ${hold.proposal.action} at ${SHELTERFIND.label} for ${hold.proposal.args.spaces} space(s), request ${hold.proposal.requestId}. Nothing sent yet.`);
+  document.querySelector("#review-heading").focus();
+});
+
+reviewSpaces.addEventListener("change", () => {
+  // Nothing has been sent yet, so the reviewed proposal may still change; it keeps its id.
+  if (!hold.proposal || hold.running) return;
+  hold.proposal = proposal(SHELTERFIND, hold.shelter, reviewSpaces.value, hold.proposal.requestId);
+  drawReview();
+});
+
+reviewReject.addEventListener("click", () => {
+  if (!hold.proposal || hold.running) return;
+  review.hidden = true;
+  logHold("warn", `You rejected the hold (request ${hold.proposal.requestId}). Nothing was sent to ${SHELTERFIND.label}.`);
+  showHoldState("REJECTED", null);
+  hold.proposal = null;
+  holdReviewButton.focus();
+});
+
+reviewApprove.addEventListener("click", () => approveHold());
+
+/**
+ * Run the reviewed proposal, unchanged. Called from a click, so ShelterFind's window may
+ * open.
+ */
+async function approveHold() {
+  const reviewed = hold.proposal;
+  if (!reviewed || hold.running) return;
+  hold.running = true;
+  reviewApprove.disabled = true;
+  reviewReject.disabled = true;
+  reviewSpaces.disabled = true;
+  holdReviewButton.disabled = true;
+  showHoldState("RUNNING", null);
+  logHold("info", `You approved. Opening ${SHELTERFIND.label}'s window (${new URL(SHELTERFIND.origin).host}) for request ${reviewed.requestId}.`);
+  // Open ShelterFind's window directly in this click, in place of the chat's Open button.
+  setActionWindowPrompt(({ url }) => {
+    const popup = window.open(url, "_blank", "popup,width=760,height=820");
+    return popup ? Promise.resolve(popup) : Promise.reject(new Error("Your browser blocked ShelterFind's window. Allow pop-ups for this page, then approve again."));
+  });
+  const ended = await runHold(reviewed, ActionBridgeClient);
+  hold.running = false;
+  showHoldState(ended.state, ended.receipt, ended.error);
+  const ref = ended.receipt?.holdId ? ` ${ended.receipt.holdId}` : "";
+  const level = { HELD: "ok", ALREADY_HELD: "ok", UNKNOWN: "error", MALFORMED: "error" }[ended.state] || "warn";
+  logHold(level, `${SHELTERFIND.label} hold request ${reviewed.requestId}: ${ended.state}${ref}.${ended.error ? ` ${ended.error}` : ""}`);
+}
+
+/**
+ * Show how the hold ended, or that it is running.
+ *
+ * :param state: RUNNING, HELD, ALREADY_HELD, DECLINED, REFUSED, REJECTED, NOT_STARTED, UNKNOWN or MALFORMED.
+ * :param receipt: The validated receipt, or null.
+ * :param error: The bridge's error text, if any.
+ */
+function showHoldState(state, receipt, error = "") {
+  holdStatus.dataset.state = state;
+  holdStatus.replaceChildren();
+  const add = (tag, text, className = "") => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (className) node.className = className;
+    holdStatus.append(node);
+    return node;
+  };
+  if (state === "RUNNING") {
+    add("p", `Waiting for you in ${SHELTERFIND.label}'s window. Confirm or cancel there.`);
+    return;
+  }
+  const placed = state === "HELD" || state === "ALREADY_HELD";
+  add("h5", placed ? `Simulated hold ${receipt.holdId}` : { DECLINED: "Not held: cancelled", REFUSED: "Not held: refused", REJECTED: "Rejected: nothing sent", NOT_STARTED: "Not started", UNKNOWN: "Outcome unknown", MALFORMED: "Outcome unknown" }[state]);
+  add("p", HOLD_STATE_TEXT[state]);
+  if (placed) {
+    hold.placed = true;
+    review.hidden = true;
+    holdReviewButton.hidden = true;
+    const c = receipt.capacity;
+    const where = `${receipt.spaces} space${receipt.spaces === 1 ? "" : "s"} at ${receipt.shelterName || receipt.shelterId}`;
+    add("p", c ? `${where}. ${c.remainingAfter} of ${c.published} published spaces left after this hold (simulated, kept by ShelterFind in this browser only).` : `${where}.`);
+    add("p", `Request ${receipt.requestId}${receipt.heldAt ? ` · placed ${formatShelterTime(receipt.heldAt)}` : ""} · by ${SHELTERFIND.label} (${new URL(SHELTERFIND.origin).host}) in its own window, after you approved here and confirmed there.`, "hint small");
+    add("p", receipt.disclaimer, "hint small");
+    const link = add("a", `See it in ${SHELTERFIND.label}'s Simulated holds →`);
+    link.href = `${SHELTERFIND.origin}/#holds`;
+    link.target = "_blank";
+    link.rel = "noopener";
+  } else if (receipt?.note) {
+    add("p", receipt.note, "hint small");
+  } else if (error) {
+    add("p", error, "hint small");
+  }
+  if (state === "UNKNOWN" || state === "MALFORMED") {
+    const retry = add("button", "Try again with the same request ID", "btn btn-ghost");
+    retry.type = "button";
+    retry.id = "hold-retry";
+    retry.addEventListener("click", () => {
+      logHold("info", `You asked to try request ${hold.proposal.requestId} again. ShelterFind returns the same hold if it already placed it.`);
+      approveHold();
+    });
+  } else if (!placed) {
+    holdReviewButton.disabled = !hold.shelter;
+  }
+  holdStatus.focus({ preventScroll: true });
 }
 
 /**
@@ -423,6 +623,7 @@ form.addEventListener("submit", (event) => {
   output.dataset.status = "PENDING";
   shelterOutput.dataset.outcome = "PENDING";
   shelterBox.hidden = true;
+  offerHold(null);
   observer.expectFormTurn(text, currentMode() === "live" ? FIRESCAN.liveActionName : FIRESCAN.actionName);
   chatInput.value = text;
   // Focus the chat first, so the consent card can take focus when it appears.

@@ -2,7 +2,8 @@
 // templates/tests/agentified.test.mjs. They use the site's own copy of the real runtime
 // and the official test helpers (apps/<app>/tests/, copied by tools/sync.mjs), and a
 // ScriptedModel instead of an LLM. Only the tests that apply to sites with read actions
-// and no writes are kept; the write and irreversible-action tests have nothing to check.
+// and no writes are kept. ShelterFind's one shared write, the simulated hold, is checked in
+// tests/shelterfind.test.mjs.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -163,7 +164,18 @@ export async function checkActionsMatchManifest(kit) {
     assert.equal(entry.effect, "read", `${entry.name} must be a read: this phase has no state-changing actions.`);
   }
   const shared = await bridgeActions(kit);
-  for (const [name, definition] of shared) assert.equal(definition.effect, "read", `bridge action ${name} must be a read.`);
+  for (const [name, definition] of shared) {
+    // The one state change (ADR-024): ShelterFind's simulated hold, irreversible (never
+    // "write", which the patched runtime runs without asking, ADR-010), confirmed in its
+    // own window, shared with exact callers and offered to no model.
+    if (name === "hold_demo_space") {
+      assert.equal(definition.effect, "irreversible");
+      assert.equal(definition.confirmsInWindow, true);
+      assert.ok(!kit.manifest.actions.agentTools.includes(name), "No model is offered the simulated hold as a tool.");
+      continue;
+    }
+    assert.equal(definition.effect, "read", `bridge action ${name} must be a read.`);
+  }
   for (const name of kit.manifest.actions.agentTools) {
     if (!registered.has(name)) {
       assert.ok(shared.has(name) && shared.get(name).availability === "bridge", `agentTools lists ${name}, but neither the page nor the bridge registers it.`);

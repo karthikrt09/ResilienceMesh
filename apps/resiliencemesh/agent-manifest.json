@@ -35,7 +35,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "ResilienceMesh calls only FireScan (hosted on Cloudflare Workers), after the visitor approves each contact on the runtime's consent card."
+    "note": "ResilienceMesh calls only FireScan and ShelterFind (hosted on Cloudflare Workers), after the visitor approves each contact on the runtime's consent card. Its one request that changes anything, ShelterFind's simulated hold, is sent only after the visitor approves its Action Review and confirms in ShelterFind's own window."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

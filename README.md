@@ -30,7 +30,12 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
 - **Shelter answers that never overstate.**
   - `RESULTS`, `NO_PUBLISHED_MATCH` (never "no shelters") or `UNKNOWN`.
   - Missing capacity is "unknown — call ahead", never zero or full; an old figure is marked with its time. Nothing is ever reserved.
-  - Shelter data is synthetic for now; a real place says so and points to the county's official list and 211.
+  - Shelter data is synthetic; a real place says so and points to the county's official list and 211.
+- **One approved, simulated action.**
+  - Under ShelterFind's results, ResilienceMesh offers a simulated hold at the nearest shelter with known, current capacity.
+  - An **Action Review** shows where it goes, the exact arguments and a request ID. **Reject** sends nothing. **Approve** opens ShelterFind's own window, where you confirm again.
+  - ShelterFind keeps the hold in your browser only and shows it with an audit log. Nothing real is reserved, and no personal details are asked for.
+  - Repeating a request changes nothing. If the window closes before an answer, the outcome is shown as unknown and is never retried on its own.
 - **A map after a live check.**
   - The place boundary, the evacuation zones coloured by official status (stale records dashed) and nearby fires.
   - Drawn on USGS The National Map (public domain, no key).
@@ -45,9 +50,10 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
 |---|---|
 | Public JSON describing the agent network | `apps/<site>/agent-manifest.json`, `apps/<site>/<site>.network.json` (CORS `*`) |
 | Browser runtime | `apps/<site>/runtime/`: the official runtime, copied unchanged (checked by `node tools/sync.mjs --check`) |
-| Interface for users and agents | Each site's page and chat; shared reads in `apps/firescan/bridge/` and `apps/shelterfind/bridge/` |
+| Interface for users and agents | Each site's page and chat; shared reads in `apps/firescan/bridge/` and `apps/shelterfind/bridge/`, and ShelterFind's one approved write (`hold_demo_space`) |
 | AI model and key settings | The runtime's ⚙ AI model settings panel |
 | Calls between sites | `resiliencemesh.hocon` lists FireScan's and ShelterFind's network URLs; `allowed_peers` names their origins |
+| Approval before an irreversible action | ResilienceMesh's Action Review, then ShelterFind's own window (`apps/shelterfind/bridge/hold-window.js`) |
 
 Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md). Decisions and the requirement-by-requirement mapping: `docs/10_DECISIONS.md`, `docs/12_SPEC_REQUIREMENTS_EXTRACT.md`, `docs/16_RULES_COMPLIANCE_CHECK.md`.
 
@@ -56,8 +62,9 @@ Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/ma
 1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/). Demo Cedar Hollow is already selected.
 2. Press **Check with FireScan**, then press **Allow** on the highlighted card in the Coordinator assistant panel. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result.
    Try demo Laurel Flats too: no risk signal, so ShelterFind is not contacted.
-3. Type a real place, such as `Porterville` or `Paradise`, to check live official data and see the map.
-4. Optional: under ⚙ AI model settings, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-32b`) for written answers from a real model.
+3. Under the Cedar Hollow shelters, press **Review a simulated hold**, check the Action Review, then **Approve and open ShelterFind** and **Place simulated hold** in ShelterFind's window (allow pop-ups if asked). The receipt appears on ResilienceMesh, and ShelterFind's page lists the hold under Simulated holds.
+4. Type a real place, such as `Porterville` or `Paradise`, to check live official data and see the map.
+5. Optional: under ⚙ AI model settings, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-32b`) for written answers from a real model.
 
 ## Run locally
 
@@ -91,7 +98,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 |---|---|
 | `apps/firescan/`, `apps/shelterfind/`, `apps/resiliencemesh/` | One static site each (deployed to Cloudflare Workers from this repository) |
 | `shared/` | Code, styles, fonts and libraries copied into each site by `tools/sync.mjs` |
-| `contracts/` | The result JSON Schemas the sites share (FireRiskResult, ShelterResult, CapacityCheck) |
+| `contracts/` | The result JSON Schemas the sites share (FireRiskResult, ShelterResult, CapacityCheck, DemoHoldReceipt) |
 | `tools/` | The vendored official skill (`tools/agentify-website/`), plus the sync, build, lint and place-list tools |
 | `tests/`, `e2e/` | Unit/conformance tests and browser tests |
 | `docs/` | Product brief, architecture, decisions (ADRs), progress and compliance notes |
@@ -105,7 +112,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | 2. Live official data, every California place, map, place search | Done |
 | Rules and spec check, CSP, key-safety tests, Otari review | Done |
 | 3. ShelterFind (shelter information site), asked only on a risk signal | Done (synthetic shelter data; a live shelter source awaits validation) |
-| 4. Action review and a simulated, approved action | Next |
+| 4. Action review and a simulated, approved action | Core done (Action Review and simulated hold); polish next |
 | 5. MobilityHub (stretch) | Planned |
 | 6. Release and submission | Planned |
 

@@ -102,6 +102,9 @@ export function shelterList(doc, shelters) {
       el(doc, "li", `fact fact-${shelter.pets.toLowerCase()}`, `Pets: ${YES_NO[shelter.pets] || "unknown"}`),
       el(doc, "li", `fact fact-${shelter.accessible.toLowerCase()}`, `Accessible: ${YES_NO[shelter.accessible] || "unknown"}`),
     );
+    if (shelter.demoHold?.heldSpaces > 0) {
+      facts.append(el(doc, "li", "fact fact-sim", `Simulated hold in this browser: ${shelter.demoHold.heldSpaces} space${shelter.demoHold.heldSpaces === 1 ? "" : "s"}`));
+    }
     item.append(facts);
     const updated = shelter.statusUpdatedAt ? ` Status updated ${formatShelterTime(shelter.statusUpdatedAt)}.` : "";
     item.append(el(doc, "p", "hint small", `Id ${shelter.shelterId}. Operator: ${shelter.operator}.${updated} Source: ${shelter.sourceName}.`));

@@ -1,0 +1,38 @@
+{
+  "title": "shelterfind.DemoHoldReceipt/v1",
+  "description": "Result of ShelterFind's hold_demo_space: a SIMULATED hold kept only in this browser's ShelterFind storage. It never reserves real space and no shelter is told. Uses only the JSON Schema subset the official browser runtime validates. outcome HELD: a new simulated hold was placed. ALREADY_HELD: this request id was already placed; the same hold is returned and nothing changes again. DECLINED: the visitor cancelled in ShelterFind's window; nothing changed. REFUSED: ShelterFind's rules refused the request (see reason); nothing changed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "ok", "outcome", "simulated", "requestId", "shelterId", "spaces", "mode", "disclaimer", "generatedAt"],
+  "properties": {
+    "schema": { "type": "string", "enum": ["shelterfind.DemoHoldReceipt/v1"] },
+    "ok": { "type": "boolean" },
+    "outcome": { "type": "string", "enum": ["HELD", "ALREADY_HELD", "DECLINED", "REFUSED"] },
+    "simulated": { "type": "boolean", "enum": [true] },
+    "requestId": { "type": "string", "maxLength": 200 },
+    "holdId": { "type": "string", "maxLength": 40 },
+    "shelterId": { "type": "string", "maxLength": 80 },
+    "shelterName": { "type": "string", "maxLength": 200 },
+    "spaces": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "capacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["published", "population", "heldInThisBrowser", "remainingAfter", "asOf"],
+      "properties": {
+        "published": { "type": "integer", "minimum": 0 },
+        "population": { "type": "integer", "minimum": 0 },
+        "heldInThisBrowser": { "type": "integer", "minimum": 0 },
+        "remainingAfter": { "type": "integer", "minimum": 0 },
+        "asOf": { "type": "string", "maxLength": 40 }
+      }
+    },
+    "reason": { "type": "string", "enum": ["SHELTER_NOT_FOUND", "NOT_OPEN", "SOURCE_STALE", "CAPACITY_NOT_KNOWN", "NOT_ENOUGH_SPACE", "HOLD_EXISTS", "VISITOR_CANCELLED"] },
+    "note": { "type": "string", "maxLength": 400 },
+    "callerOrigin": { "type": "string", "maxLength": 200 },
+    "heldAt": { "type": "string", "maxLength": 40 },
+    "mode": { "type": "string", "enum": ["fixture"] },
+    "scenarioTime": { "type": "string", "maxLength": 40 },
+    "disclaimer": { "type": "string", "maxLength": 400 },
+    "generatedAt": { "type": "string", "maxLength": 40 }
+  }
+}

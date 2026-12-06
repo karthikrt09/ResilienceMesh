@@ -15,6 +15,7 @@ const BUILD = path.join(ROOT, "tools/agentify-website/scripts/build_network.mjs"
 
 export const LOCAL_FIRESCAN_ORIGIN = "http://localhost:8081";
 export const LOCAL_SHELTERFIND_ORIGIN = "http://localhost:8083";
+export const LOCAL_RESILIENCEMESH_ORIGIN = "http://127.0.0.1:8080";
 
 export const URLS = {
   resiliencemesh: "http://127.0.0.1:8080/",
@@ -142,6 +143,28 @@ export async function localResilienceMesh(tmp) {
 }
 
 /**
+ * Copy ShelterFind into a temporary folder and let the local ResilienceMesh ask for the
+ * simulated hold.
+ *
+ * The committed hold accepts only ResilienceMesh's hosted origin (ADR-024). The browser
+ * tests serve ResilienceMesh at http://127.0.0.1:8080, so this copy names that origin in
+ * the hold window instead. Every read is unchanged.
+ *
+ * :param tmp: The temporary folder.
+ * :return: The site folder.
+ */
+export async function localShelterFind(tmp) {
+  const dir = path.join(tmp, "shelterfind");
+  await cp(path.join(ROOT, "apps/shelterfind"), dir, { recursive: true });
+  const file = path.join(dir, "bridge/hold-window.js");
+  const text = await readFile(file, "utf8");
+  const { RESILIENCEMESH_ORIGIN } = await import(pathToFileURL(path.join(ROOT, "apps/shelterfind/bridge/hold-window.js")).href);
+  if (!text.includes(`"${RESILIENCEMESH_ORIGIN}"`)) throw new Error("hold-window.js does not name ResilienceMesh's origin");
+  await writeFile(file, text.split(`"${RESILIENCEMESH_ORIGIN}"`).join(`"${LOCAL_RESILIENCEMESH_ORIGIN}"`));
+  return dir;
+}
+
+/**
  * Start all four sites (three demo sites and the test caller) and a browser.
  *
  * :return: {servers, browser, tmp, close()}.
@@ -152,7 +175,7 @@ export async function startAll() {
     firescan: new SiteServer(path.join(ROOT, "apps/firescan"), 8081, "localhost", path.join(tmp, "firescan.jsonl")),
     resiliencemesh: new SiteServer(await localResilienceMesh(tmp), 8080, "127.0.0.1", path.join(tmp, "resiliencemesh.jsonl")),
     caller: new SiteServer(await buildCaller(tmp), 8082, "127.0.0.1", path.join(tmp, "caller.jsonl")),
-    shelterfind: new SiteServer(path.join(ROOT, "apps/shelterfind"), 8083, "localhost", path.join(tmp, "shelterfind.jsonl")),
+    shelterfind: new SiteServer(await localShelterFind(tmp), 8083, "localhost", path.join(tmp, "shelterfind.jsonl")),
   };
   for (const server of Object.values(servers)) await server.start();
   const browser = await playwright().chromium.launch();

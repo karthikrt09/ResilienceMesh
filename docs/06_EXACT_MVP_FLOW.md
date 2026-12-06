@@ -17,10 +17,10 @@ The user initiates the workflow by entering/selecting a California location and 
 7. If `RISK_SIGNAL_PRESENT`, ResilienceMesh calls the ShelterFind peer network (a second consent card), which reads `find_open_shelters` through ShelterFind's bridge. In keyless mock mode the mock router consults every tool, so ShelterFind may be consulted on every branch. The page must still present only the branch-appropriate result (ADR-008 spike).
 8. ShelterFind returns nearby published shelter options.
 9. ResilienceMesh presents one consolidated result without redirecting the user.
-10. User may ask: `Hold the recommended shelter for me.`
+10. The result offers a simulated hold at the nearest open shelter with known, current capacity; the user presses **Review a simulated hold** (the page proposes it, not the model; ADR-024).
 11. Action Review explains that the hold is simulated and what data/action is involved.
 12. Reject causes no state change.
-13. Approve invokes `hold_demo_space`, an irreversible ShelterFind bridge write. The chat shows an Open button naming ShelterFind, and ShelterFind's own window shows the simulated-hold review, where the visitor confirms.
+13. Approve invokes `hold_demo_space`, an irreversible ShelterFind bridge write, through the runtime's action bridge. ShelterFind's own window opens from the Approve click and shows the simulated-hold review, where the visitor confirms or cancels.
 14. ShelterFind's state (its origin storage) changes visibly, an audit entry is recorded, and ResilienceMesh shows the `DemoHoldReceipt`.
 
 ## Failure branches

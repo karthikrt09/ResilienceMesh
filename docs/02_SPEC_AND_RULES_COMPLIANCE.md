@@ -22,15 +22,15 @@ Claude Code must read the exact official MVP specification and populate `docs/12
 | Official specification revision pinned | All | ADR-001 (Profile 0.3, commit a0ceda3; repo HEAD ffae6f2) | Done |
 | Requirements extract | All | docs/12_SPEC_REQUIREMENTS_EXTRACT.md | Done |
 | Official example run locally | – | docs/14_PHASE0_REPORT.md (203 unit pass, 119 example pass, 25 Chrome linking pass) | Done |
-| Conforming network JSON | RM, FS | build_network.mjs --check (conformance test); check_partner.mjs OK on hosted sites (2026-12-06) | Done (SF pending) |
-| Browser runtime | RM, FS | Official runtime unchanged (sync --check); e2e; public URLs | Done (SF pending) |
+| Conforming network JSON | RM, FS, SF | build_network.mjs --check (conformance test); check_partner.mjs OK on hosted RM/FS (2026-12-06) and local SF (e2e) | Done (SF hosted check pending) |
+| Browser runtime | RM, FS, SF | Official runtime unchanged (sync --check); e2e; public URLs | Done (SF hosting pending) |
 | LLM/key configuration UI | RM, FS | Runtime ⚙ AI model settings panel (e2e) | Done |
 | Consent before third-party contact | RM | E2E: card before first partner request; Decline sends nothing | Done |
 | No `effect: "write"` (spec §3.1 gap) | All | All actions are reads (unit test) | Done (SF write to come) |
 | §6 negative checks (invalid network, cycle, budget, denied origin) | RM | Unit tests: invalid network, denied origin, cycle/depth; e2e: over-budget call shown in the activity feed | Done |
-| Human interface | All three | E2E tests | Done for RM, FS |
+| Human interface | All three | E2E tests | Done |
 | ResilienceMesh to FireScan | RM/FS | Interoperability E2E, fixture and live | Done |
-| ResilienceMesh to ShelterFind | RM/SF | Interoperability E2E | Pending |
+| ResilienceMesh to ShelterFind | RM/SF | E2E: risk branch with a second card; no-risk/unknown never contact SF; decline; offline (ADR-023) | Done (fixture) |
 | Website state-changing action | ShelterFind | Approval E2E | Pending |
 | Public/no authentication | All | E2E in fresh browser contexts; hosted checks | Done |
 

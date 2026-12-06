@@ -1,11 +1,14 @@
 // ResilienceMesh's page script. The form asks the page's own assistant, which asks
-// FireScan through the runtime's peer loading after the visitor approves. A progress strip
-// under the form says what is happening and when the visitor must approve. The result
-// panel shows FireScan's structured result from its shared read action, with source and
-// freshness, or ResilienceMesh's own UNKNOWN when there is none.
+// FireScan through the runtime's peer loading after the visitor approves, and then, only
+// when FireScan reports a risk signal, ShelterFind (ADR-023). A progress strip under the
+// form says what is happening and when the visitor must approve. The result panel shows
+// FireScan's structured result and ShelterFind's shelters from their shared read actions,
+// with sources and freshness, or ResilienceMesh's own UNKNOWN when there is none.
 import { App } from "./rm-app.js";
-import { DEMO_PLACES, FIRESCAN, LIVE_PLACES } from "./config.js";
+import { DEMO_PLACES, FIRESCAN, LIVE_PLACES, SHELTERFIND } from "./config.js";
 import { RiskObserver, RM_UNKNOWN_REASONS } from "./risk-observer.js";
+import { SHELTER_SKIP_REASONS, ShelterObserver } from "./shelter-observer.js";
+import { renderShelterResult } from "./shelter-view.js";
 import { needsApproval, progressSteps } from "./progress.js";
 import { renderPending, renderRiskResult, renderUnknown } from "./result-view.js";
 import { placeMapInResult, showRiskMap } from "./risk-map.js";
@@ -23,6 +26,9 @@ const showRequest = document.querySelector("#show-request");
 const resultCard = document.querySelector("#result-card");
 const output = document.querySelector("#rm-result");
 const mapBox = document.querySelector("#rm-result-map");
+const shelterBox = document.querySelector("#rm-shelters");
+const shelterOutput = document.querySelector("#rm-shelter-result");
+const actionText = document.querySelector("#action-text");
 const activity = document.querySelector("#activity-list");
 const activityEmpty = document.querySelector("#activity-empty");
 const activityCount = document.querySelector("#activity-count");
@@ -34,6 +40,9 @@ let consentDecisions = 0;
 // Links to FireScan come from config, so they follow the address ResilienceMesh calls.
 for (const link of document.querySelectorAll("#firescan-link, #network-firescan")) {
   link.href = `${FIRESCAN.origin}/`;
+}
+for (const link of document.querySelectorAll("#shelterfind-link, #network-shelterfind")) {
+  link.href = `${SHELTERFIND.origin}/`;
 }
 
 const placeMode = document.querySelector("#place-mode");
@@ -140,6 +149,16 @@ for (const [place, kind] of QUICK) {
 }
 
 const observer = new RiskObserver(FIRESCAN);
+/**
+ * FireScan's status this turn, from its validated result, or "" when there is none.
+ *
+ * :return: The status.
+ */
+function riskStatus() {
+  const outcome = observer.outcome();
+  return outcome.kind === "result" ? outcome.result.status : "";
+}
+const shelters = new ShelterObserver(SHELTERFIND, (state, text) => observer.step(state, text), riskStatus);
 let lastFinished = false;
 
 /**
@@ -150,7 +169,9 @@ let lastFinished = false;
 function drawProgress(finished) {
   const doc = progressList.ownerDocument;
   progressList.replaceChildren();
-  progressSteps(observer, finished).forEach((step, index) => {
+  const steps = progressSteps(observer, finished, shelters);
+  progressList.style.setProperty("--steps", String(steps.length));
+  steps.forEach((step, index) => {
     const item = doc.createElement("li");
     item.className = `step step-${step.state}`;
     item.dataset.step = step.key;
@@ -169,7 +190,10 @@ function drawProgress(finished) {
     item.append(number, label, detail);
     progressList.append(item);
   });
-  const waiting = needsApproval(observer);
+  const waiting = needsApproval(observer, shelters);
+  actionText.textContent = shelters.consentPending
+    ? "FireScan reported a risk signal, so the assistant wants to ask ShelterFind for open shelters near this place."
+    : "The assistant wants to send your question to FireScan.";
   actionNeeded.hidden = !waiting;
   markWaitingCard(waiting);
 }
@@ -196,7 +220,7 @@ function markWaitingCard(waiting) {
  * :param finished: True when the turn has ended.
  */
 function refresh(finished) {
-  if (!observer.relevant()) return;
+  if (!observer.relevant() && !shelters.involved) return;
   lastFinished = finished;
   progressCard.hidden = false;
   drawProgress(finished);
@@ -223,10 +247,47 @@ function refresh(finished) {
   const placeId = mapped?.location?.locationId || "";
   const moreLink = /^live-[a-z0-9-]+$/.test(placeId) ? { href: `${FIRESCAN.origin}/?place=${encodeURIComponent(placeId)}#check`, text: "Open FireScan's full map with zones →" } : null;
   showRiskMap(mapBox, { result: mapped, compact: true, moreLink }).catch((error) => console.error("Map failed", error));
+  showShelters(outcome.kind === "result" ? outcome.result.status : "");
   // Bring the answer into view where the visitor started, not in the chat.
   if (observer.source === "form") {
     output.focus({ preventScroll: true });
     resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+/**
+ * Show ShelterFind's part of the answer under FireScan's (ADR-023).
+ *
+ * :param status: FireScan's status this turn ("" when none).
+ */
+function showShelters(status) {
+  const outcome = shelters.outcome(status);
+  shelterBox.hidden = false;
+  const doc = shelterOutput.ownerDocument;
+  const provenance = doc.createElement("p");
+  provenance.className = "provenance";
+  if (outcome.kind === "result") {
+    provenance.textContent = `Answered by ${SHELTERFIND.label} (${new URL(SHELTERFIND.origin).host}) through its shared read action ${SHELTERFIND.actionName}, after you approved. Shown unchanged. Nothing was reserved.`;
+    renderShelterResult(shelterOutput, outcome.result);
+    shelterOutput.prepend(provenance);
+    return;
+  }
+  shelterOutput.replaceChildren();
+  shelterOutput.dataset.outcome = "NOT_SHOWN";
+  const reason = doc.createElement("p");
+  reason.className = outcome.reason === "NOT_NEEDED" ? "hint" : "status-detail";
+  reason.textContent = SHELTER_SKIP_REASONS[outcome.reason];
+  shelterOutput.append(reason);
+  if (outcome.reason === "NOT_NEEDED" && status !== "NO_IDENTIFIED_RISK") {
+    const unknown = doc.createElement("p");
+    unknown.className = "status-detail";
+    unknown.textContent = "FireScan's status is not known, which never means safe. If you may need a shelter, check your county's official shelter list or call 211; in immediate danger, call 911.";
+    shelterOutput.append(unknown);
+  } else if (outcome.reason !== "NOT_NEEDED") {
+    const next = doc.createElement("p");
+    next.className = "status-detail";
+    next.textContent = `${outcome.detail ? `${outcome.detail} ` : ""}Check your county's official shelter list or call 211; in immediate danger, call 911.`;
+    shelterOutput.append(next);
   }
 }
 
@@ -236,14 +297,18 @@ function refresh(finished) {
  * :return: The sentence.
  */
 function chatSummary() {
-  if (!lastFinished || !observer.relevant()) {
+  if (!lastFinished || (!observer.relevant() && !shelters.involved)) {
     return "I consulted this page's tools. The raw output is under Technical details. Add an AI key in AI model settings for written answers.";
   }
   const outcome = observer.outcome();
   if (outcome.kind === "result") {
     const where = outcome.result.location?.label || "the place you asked about";
     const mode = outcome.result.mode === "live" ? " from live official data" : "";
-    return `FireScan answered ${outcome.result.status} for ${where}${mode}. The full result, with sources and freshness, is under Result on this page.`;
+    const found = shelters.outcome(outcome.result.status);
+    const shelterText = found.kind === "result"
+      ? ` ShelterFind answered ${found.result.outcome} (${found.result.shelters.length} open shelter${found.result.shelters.length === 1 ? "" : "s"}; nothing reserved).`
+      : outcome.result.status === "RISK_SIGNAL_PRESENT" ? ` ShelterFind gave no result (${found.reason}).` : "";
+    return `FireScan answered ${outcome.result.status} for ${where}${mode}.${shelterText} The full result, with sources and freshness, is under Result on this page.`;
   }
   return `The status is UNKNOWN (${outcome.reason}): ${RM_UNKNOWN_REASONS[outcome.reason]} The details are under Result on this page.`;
 }
@@ -272,15 +337,26 @@ showRequest.addEventListener("click", focusConsentCard);
  */
 function observe(engine) {
   engine.trace.addEventListener("event", (event) => {
-    const finished = observer.onTrace(event.detail) === "finished";
+    const ev = event.detail;
+    const finished = observer.onTrace(ev) === "finished";
+    if (ev?.kind === "run" && ev.phase === "start" && observer.runSpan === ev.id) shelters.reset();
+    else shelters.onTrace(ev);
     refresh(finished);
   });
   const consent = engine.onConsent;
   engine.onConsent = async (info) => {
+    // ShelterFind only on FireScan's risk branch: the page declines any other request
+    // itself, without a card, so nothing is sent (ADR-023).
+    const automatic = shelters.gate(info);
+    if (automatic) {
+      refresh(false);
+      return automatic;
+    }
     observer.onConsentRequested(info);
     refresh(false);
     const decision = await consent(info);
     observer.onConsent(info, decision);
+    shelters.onConsent(info, decision);
     consentDecisions += 1;
     kpiConsents.textContent = String(consentDecisions);
     refresh(false);
@@ -290,7 +366,10 @@ function observe(engine) {
   engine.actions.execute = async (plan, confirm, invocationId) => {
     const receipts = await execute(plan, confirm, invocationId);
     (receipts || []).forEach((receipt, index) => {
-      if (plan[index]) observer.onReceipt(plan[index].entry, receipt);
+      if (plan[index]) {
+        observer.onReceipt(plan[index].entry, receipt);
+        shelters.onReceipt(plan[index].entry, receipt);
+      }
     });
     refresh(false);
     return receipts;
@@ -340,6 +419,10 @@ form.addEventListener("submit", (event) => {
     return;
   }
   resultCard.hidden = true;
+  // Forget the previous answer, so nothing reads it as this turn's.
+  output.dataset.status = "PENDING";
+  shelterOutput.dataset.outcome = "PENDING";
+  shelterBox.hidden = true;
   observer.expectFormTurn(text, currentMode() === "live" ? FIRESCAN.liveActionName : FIRESCAN.actionName);
   chatInput.value = text;
   // Focus the chat first, so the consent card can take focus when it appears.

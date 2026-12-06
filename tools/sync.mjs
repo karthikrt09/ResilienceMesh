@@ -13,9 +13,12 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RUNTIME = path.join(ROOT, "tools/agentify-website/runtime");
-export const APPS = ["resiliencemesh", "firescan"];
+export const APPS = ["resiliencemesh", "firescan", "shelterfind"];
 const CONTRACTS = [
-  { source: "contracts/fire-risk-result.schema.json", exportName: "FIRE_RISK_RESULT_SCHEMA", target: "js/contracts/fire-risk-result.schema.js" },
+  // An entry with "apps" is copied only into those apps.
+  { source: "contracts/fire-risk-result.schema.json", exportName: "FIRE_RISK_RESULT_SCHEMA", target: "js/contracts/fire-risk-result.schema.js", apps: ["firescan", "resiliencemesh"] },
+  { source: "contracts/shelter-result.schema.json", exportName: "SHELTER_RESULT_SCHEMA", target: "js/contracts/shelter-result.schema.js", apps: ["shelterfind", "resiliencemesh"] },
+  { source: "contracts/capacity-check.schema.json", exportName: "CAPACITY_CHECK_SCHEMA", target: "js/contracts/capacity-check.schema.js", apps: ["shelterfind", "resiliencemesh"] },
 ];
 // Our own page modules shared by every site, copied unchanged into apps/<site>/<target>.
 const SHARED = [
@@ -24,11 +27,14 @@ const SHARED = [
   { source: "shared/js/ca-places.js", target: "js/ca-places.js" },
   { source: "shared/js/place-search.js", target: "js/place-search.js" },
   { source: "shared/js/place-combobox.js", target: "js/place-combobox.js" },
-  { source: "shared/js/risk-map.js", target: "js/risk-map.js" },
+  { source: "shared/js/risk-map.js", target: "js/risk-map.js", apps: ["firescan", "resiliencemesh"] },
+  // ShelterFind's result view, also used by ResilienceMesh for the consolidated answer.
+  { source: "shared/js/shelter-view.js", target: "js/shelter-view.js", apps: ["shelterfind", "resiliencemesh"] },
   // Leaflet 1.9.4 (BSD-2-Clause), self-hosted and loaded only when a map is shown (ADR-020).
   ...["leaflet.js", "leaflet.css", "LICENSE", "UPSTREAM.md", "images/layers.png", "images/layers-2x.png"].map((file) => ({
     source: `shared/vendor/leaflet/${file}`,
     target: `vendor/leaflet/${file}`,
+    apps: ["firescan", "resiliencemesh"],
   })),
   { source: "shared/css/brand.css", target: "css/brand.css" },
   // Montserrat (SIL Open Font License 1.1), self-hosted so no page contacts a font CDN.
@@ -99,6 +105,7 @@ export async function sync(check) {
       await cp(RUNTIME, target, { recursive: true });
     }
     for (const contract of CONTRACTS) {
+      if (contract.apps && !contract.apps.includes(app)) continue;
       const json = JSON.parse(await readFile(path.join(ROOT, contract.source), "utf8"));
       const text = contractModule(json, contract.exportName, contract.source);
       const out = path.join(ROOT, "apps", app, contract.target);
@@ -112,6 +119,7 @@ export async function sync(check) {
       }
     }
     for (const shared of SHARED) {
+      if (shared.apps && !shared.apps.includes(app)) continue;
       const source = await readFile(path.join(ROOT, shared.source));
       const out = path.join(ROOT, "apps", app, shared.target);
       if (check) {

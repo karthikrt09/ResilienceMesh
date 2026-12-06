@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "shelterfind",
+      "front_man": "shelterfind_assistant",
+      "aliases": [
+        "shelterfind",
+        "shelterfind_assistant"
+      ],
+      "url": "shelterfind"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

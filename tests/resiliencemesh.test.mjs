@@ -11,7 +11,7 @@ import {
 
 const BASE = "http://127.0.0.1:8080";
 const kit = await loadSite("resiliencemesh", "resiliencemesh", BASE);
-const { FIRESCAN, DEMO_PLACES } = await import(kit.url("js/config.js"));
+const { FIRESCAN, SHELTERFIND, DEMO_PLACES } = await import(kit.url("js/config.js"));
 const { App, MAX_REQUEST_CHARS } = await import(kit.url("js/rm-app.js"));
 const { RiskObserver } = await import(kit.url("js/risk-observer.js"));
 const fireEngine = await import(new URL("../apps/firescan/js/risk-engine.js", import.meta.url).href);
@@ -32,15 +32,19 @@ test("template: the consent card gets focus, then focus returns to the chat", as
   await checkConsentFocus(kit);
 });
 
-test("partner: FireScan's network URL agrees across config, tools, link_labels and allowed_peers", () => {
-  assert.match(FIRESCAN.networkUrl, /^https:\/\//, "The committed site must point at FireScan's hosted https URL.");
+test("partner: each partner's network URL agrees across config, tools, link_labels and allowed_peers", () => {
   const front = kit.agentNetwork.getAgentSpec(kit.agentNetwork.findFrontMan());
-  assert.ok(front.tools.includes(FIRESCAN.networkUrl));
-  assert.equal(kit.agentNetwork.classifyTool(FIRESCAN.networkUrl).kind, "remote");
-  assert.equal(kit.config.link_labels[FIRESCAN.networkUrl], FIRESCAN.label);
-  assert.deepEqual(kit.manifest.allowed_peers, [FIRESCAN.origin]);
-  assert.equal(new URL(FIRESCAN.networkUrl).origin, FIRESCAN.origin);
-  assert.equal(new URL(FIRESCAN.networkUrl).pathname.split("/").pop(), FIRESCAN.toolName);
+  for (const peer of [FIRESCAN, SHELTERFIND]) {
+    assert.match(peer.networkUrl, /^https:\/\//, `The committed site must point at ${peer.label}'s hosted https URL.`);
+    assert.ok(front.tools.includes(peer.networkUrl));
+    assert.equal(kit.agentNetwork.classifyTool(peer.networkUrl).kind, "remote");
+    assert.equal(kit.config.link_labels[peer.networkUrl], peer.label);
+    assert.equal(new URL(peer.networkUrl).origin, peer.origin);
+    assert.equal(new URL(peer.networkUrl).pathname.split("/").pop(), peer.toolName);
+  }
+  assert.deepEqual(kit.manifest.allowed_peers, [FIRESCAN.origin, SHELTERFIND.origin]);
+  // FireScan comes before ShelterFind, so the risk check runs first (ADR-023).
+  assert.ok(front.tools.indexOf(FIRESCAN.networkUrl) < front.tools.indexOf(SHELTERFIND.networkUrl));
   // The coordinator has a second agent of its own, as the spec's minimum network shape asks.
   assert.ok(kit.config.tools.length >= 2);
 });
@@ -341,4 +345,112 @@ test("live: the place search finds one place, or says why not", () => {
   assert.deepEqual(App.page.findRealPlace("Bayview"), { ok: false, reason: "LOCATION_AMBIGUOUS" });
   assert.deepEqual(App.page.findRealPlace("Atlantis"), { ok: false, reason: "LOCATION_UNRESOLVED" });
   assert.equal(App.page.selectPlace("live-nowhere").ok, false);
+});
+
+// ---- ShelterObserver: ShelterFind only on FireScan's risk branch (ADR-023) -------
+
+const { ShelterObserver, SHELTER_SKIP_REASONS } = await import(kit.url("js/shelter-observer.js"));
+const shelterEngine = await import(new URL("../apps/shelterfind/js/shelter-engine.js", import.meta.url).href);
+const SHELTER_HOST = new URL(SHELTERFIND.origin).host;
+const SHELTER_ENTRY = { base: SHELTERFIND.origin, name: "find_open_shelters" };
+const SHELTER_CARD = { peerLabel: "ShelterFind", peerOrigin: SHELTER_HOST, requestText: "Open shelters near Cedar Hollow (demo-cedar-hollow)?" };
+
+/**
+ * A ShelterObserver whose FireScan status is fixed, logging into an array.
+ *
+ * :param status: The FireScan status this turn reports ("" for none).
+ * :return: {shelters, log}.
+ */
+function shelterTurn(status) {
+  const log = [];
+  const shelters = new ShelterObserver(SHELTERFIND, (state, text) => log.push({ state, text }), () => status);
+  return { shelters, log };
+}
+
+test("shelters: with no risk signal the page declines ShelterFind itself, with no card", () => {
+  for (const status of ["NO_IDENTIFIED_RISK", "UNKNOWN", ""]) {
+    const { shelters, log } = shelterTurn(status);
+    assert.equal(shelters.gate(SHELTER_CARD), "decline", status);
+    assert.equal(shelters.consentPending, false);
+    assert.equal(needsApproval(new RiskObserver(FIRESCAN), shelters), false);
+    assert.ok(log.some((line) => /did not ask ShelterFind/.test(line.text) && /Nothing was sent/.test(line.text)));
+    // The runtime's own "declined" note that follows is not the visitor's decline.
+    shelters.onTrace({ kind: "consent", phase: "note", decision: "declined", peerOrigin: SHELTER_HOST });
+    assert.equal(shelters.declined, false);
+    assert.equal(shelters.outcome(status).reason, "NOT_NEEDED");
+  }
+});
+
+test("shelters: on RISK_SIGNAL_PRESENT the visitor decides, and the card waits for them", () => {
+  const { shelters } = shelterTurn("RISK_SIGNAL_PRESENT");
+  assert.equal(shelters.gate(SHELTER_CARD), null);
+  assert.equal(shelters.consentPending, true);
+  assert.equal(needsApproval(new RiskObserver(FIRESCAN), shelters), true);
+  shelters.onConsent(SHELTER_CARD, "allow");
+  assert.equal(needsApproval(new RiskObserver(FIRESCAN), shelters), false);
+  const result = shelterEngine.findOpenShelters("demo-cedar-hollow");
+  shelters.onReceipt(SHELTER_ENTRY, { status: "succeeded", result });
+  const outcome = shelters.outcome("RISK_SIGNAL_PRESENT");
+  assert.equal(outcome.kind, "result");
+  assert.equal(outcome.result, result);
+  assert.equal(outcome.result.outcome, "RESULTS");
+});
+
+test("shelters: other sites' cards are not gated", () => {
+  const { shelters } = shelterTurn("");
+  assert.equal(shelters.gate({ peerLabel: "FireScan", peerOrigin: PEER_HOST, requestText: "x" }), null);
+  assert.equal(shelters.involved, false);
+});
+
+test("shelters: a visitor decline, an unreachable site and a broken contract each say why", () => {
+  const declined = shelterTurn("RISK_SIGNAL_PRESENT").shelters;
+  declined.gate(SHELTER_CARD);
+  declined.onConsent(SHELTER_CARD, "decline");
+  assert.equal(declined.outcome("RISK_SIGNAL_PRESENT").reason, "CONSENT_DECLINED");
+
+  const down = shelterTurn("RISK_SIGNAL_PRESENT").shelters;
+  down.onTrace({ kind: "remote_fetch", phase: "end", status: "error", error: "Failed to fetch", peerOrigin: SHELTER_HOST });
+  assert.deepEqual(down.outcome("RISK_SIGNAL_PRESENT"), { kind: "skipped", reason: "SOURCE_UNAVAILABLE", detail: "Failed to fetch" });
+
+  const broken = shelterTurn("RISK_SIGNAL_PRESENT").shelters;
+  broken.onReceipt(SHELTER_ENTRY, { status: "succeeded", result: { ...shelterEngine.findOpenShelters("demo-cedar-hollow"), outcome: "BEDS_HELD" } });
+  assert.equal(broken.outcome("RISK_SIGNAL_PRESENT").reason, "MALFORMED_RESPONSE");
+  const reserved = structuredClone(shelterEngine.findOpenShelters("demo-cedar-hollow"));
+  reserved.shelters[0].reservationId = "R-1";
+  const tampered = shelterTurn("RISK_SIGNAL_PRESENT").shelters;
+  tampered.onReceipt(SHELTER_ENTRY, { status: "succeeded", result: reserved });
+  assert.equal(tampered.outcome("RISK_SIGNAL_PRESENT").reason, "MALFORMED_RESPONSE");
+
+  assert.equal(shelterTurn("RISK_SIGNAL_PRESENT").shelters.outcome("RISK_SIGNAL_PRESENT").reason, "NOT_CONSULTED");
+  for (const reason of ["NOT_NEEDED", "CONSENT_DECLINED", "SOURCE_UNAVAILABLE", "MALFORMED_RESPONSE", "NOT_CONSULTED"]) assert.ok(SHELTER_SKIP_REASONS[reason]);
+});
+
+test("shelters: a resolved search is kept over a later unresolved one; other actions are ignored", () => {
+  const { shelters } = shelterTurn("RISK_SIGNAL_PRESENT");
+  shelters.onReceipt(SHELTER_ENTRY, { status: "succeeded", result: shelterEngine.findOpenShelters("demo-cedar-hollow") });
+  shelters.onReceipt(SHELTER_ENTRY, { status: "succeeded", result: shelterEngine.findOpenShelters("nowhere") });
+  shelters.onReceipt({ base: SHELTERFIND.origin, name: "get_shelter_details" }, { status: "succeeded", result: {} });
+  shelters.onReceipt({ base: "http://localhost:9999", name: "find_open_shelters" }, { status: "succeeded", result: {} });
+  assert.equal(shelters.outcome("RISK_SIGNAL_PRESENT").result.location.locationId, "demo-cedar-hollow");
+});
+
+test("progress: the shelter step is skipped without risk, waits for approval with it, then shows the outcome", () => {
+  const risk = turn(fetchOk, { consent: "allow", receipt: { status: "succeeded", result: fireEngine.checkLocationRisk("demo-laurel-flats") } });
+  const calm = shelterTurn("NO_IDENTIFIED_RISK").shelters;
+  calm.gate(SHELTER_CARD);
+  const calmSteps = progressSteps(risk, true, calm);
+  assert.deepEqual(calmSteps.map((s) => s.key), ["approval", "check", "shelters", "result"]);
+  assert.equal(calmSteps[2].state, "skipped");
+  assert.match(calmSteps[2].detail, /Not needed/);
+
+  const atRisk = turn(fetchOk, { consent: "allow", receipt: { status: "succeeded", result: fireEngine.checkLocationRisk("demo-cedar-hollow") } });
+  const asked = shelterTurn("RISK_SIGNAL_PRESENT").shelters;
+  asked.gate(SHELTER_CARD);
+  assert.deepEqual(progressSteps(atRisk, false, asked)[2], { key: "shelters", label: "ShelterFind searches", state: "active", detail: "Waiting for your approval" });
+  asked.onConsent(SHELTER_CARD, "allow");
+  assert.equal(progressSteps(atRisk, false, asked)[2].detail, "Searching…");
+  asked.onReceipt(SHELTER_ENTRY, { status: "succeeded", result: shelterEngine.findOpenShelters("demo-cedar-hollow") });
+  assert.deepEqual(progressSteps(atRisk, true, asked)[2], { key: "shelters", label: "ShelterFind searches", state: "done", detail: "RESULTS" });
+  // Without a shelter observer the strip keeps its three steps.
+  assert.equal(progressSteps(atRisk, true).length, 3);
 });

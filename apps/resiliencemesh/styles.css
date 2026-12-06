@@ -42,3 +42,7 @@
 #assistant .ns-consent.consent-waiting::before { content: "▼ Press Allow to continue"; white-space: nowrap; position: absolute; top: -27px; left: 0; padding: 3px 10px; border-radius: 999px; background: var(--amber); color: #1a1200; font: 800 0.75rem/1.4 Montserrat, sans-serif; letter-spacing: 0.02em; }
 @keyframes consent-glow { 50% { box-shadow: 0 0 22px 4px rgba(255, 181, 71, 0.35); } }
 @media (prefers-reduced-motion: reduce) { #assistant .ns-consent.consent-waiting { animation: none; } }
+/* ShelterFind's part of the answer (ADR-023), under FireScan's. */
+.shelter-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
+.shelter-section > h3 { margin: 0 0 10px; font-size: 1.05rem; }
+.shelter-section .shelter { border-color: rgba(78, 227, 154, 0.35); }

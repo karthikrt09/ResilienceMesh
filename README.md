@@ -1,22 +1,24 @@
 # ResilienceMesh: wildfire help, coordinated by agent websites
 
-**Live demo:** [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) · [FireScan](https://firescan-demo.karthikrt-rt.workers.dev/)
+**Live demo:** [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) · [FireScan](https://firescan-demo.karthikrt-rt.workers.dev/) · [ShelterFind](https://shelterfind-demo.karthikrt-rt.workers.dev/)
 
-ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). It shows how independent websites can work together through AI agents that run in the visitor's browser. A person asks one question about a California place. ResilienceMesh asks a specialist site, FireScan, through the official open agentic web mechanism, and only after the person approves. It then shows FireScan's evidence-backed answer, with sources, update times and a map.
+ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). It shows how independent websites can work together through AI agents that run in the visitor's browser. A person asks one question about a California place. ResilienceMesh asks a specialist site, FireScan, through the official open agentic web mechanism, and only after the person approves. If FireScan reports a risk signal, ResilienceMesh then asks a second specialist site, ShelterFind, for open shelters, again only after the person approves. It shows both evidence-backed answers together, with sources, update times and a map.
 
 > **Demonstration only.** This is not an official emergency or warning service. Follow official emergency alerts and local authorities, and call 911 if you are in immediate danger. AI answers can be wrong; demo places are fictional and their data is synthetic.
 
 ## What it does
 
-- **Two independent websites, each usable on its own.**
+- **Three independent websites, each usable on its own.**
   - [FireScan](https://firescan-demo.karthikrt-rt.workers.dev/) checks a California place for wildfire evacuation risk signals.
+  - [ShelterFind](https://shelterfind-demo.karthikrt-rt.workers.dev/) lists open emergency shelters near a demo place, with capacity, pets and accessibility marked known, unknown or stale. It reserves nothing.
   - [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) is the coordinating portal.
   - Each publishes its own agent network (`agent-manifest.json` + `.network.json`), runs it in the browser with the official runtime, and has its own assistant and AI model settings.
 - **Sites calling sites, with consent.**
   - ResilienceMesh's coordinator calls FireScan's network by URL.
   - A consent card names FireScan's address and the exact request, and nothing is sent until the visitor presses **Allow**.
   - FireScan's network then runs in the visitor's browser, on the visitor's model and key.
-  - FireScan shares read-only checks with other sites through its action bridge. A separate test site uses them too.
+  - Only when FireScan reports `RISK_SIGNAL_PRESENT` does a second card ask to search ShelterFind. Otherwise ResilienceMesh does not contact ShelterFind at all (the page enforces this, not just the AI).
+  - FireScan and ShelterFind share read-only capabilities with other sites through their action bridges. A separate test site uses FireScan's too.
 - **Three honest answers.**
   - `RISK_SIGNAL_PRESENT`, `NO_IDENTIFIED_RISK` or `UNKNOWN`.
   - `UNKNOWN` never means safe, and distance to a fire is never treated as an evacuation status.
@@ -25,6 +27,10 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
   - Type **demo** for four fictional places with deterministic synthetic results, which is the judging path.
   - Or type any of the 1,600+ California cities and communities to check them live.
   - Live checks read the official CAL FIRE and Cal OES evacuation zones, the Cal OES county inventory and NIFC wildfire incidents. Each place is matched against its official Census boundary, not just its centre point.
+- **Shelter answers that never overstate.**
+  - `RESULTS`, `NO_PUBLISHED_MATCH` (never "no shelters") or `UNKNOWN`.
+  - Missing capacity is "unknown — call ahead", never zero or full; an old figure is marked with its time. Nothing is ever reserved.
+  - Shelter data is synthetic for now; a real place says so and points to the county's official list and 211.
 - **A map after a live check.**
   - The place boundary, the evacuation zones coloured by official status (stale records dashed) and nearby fires.
   - Drawn on USGS The National Map (public domain, no key).
@@ -39,16 +45,17 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
 |---|---|
 | Public JSON describing the agent network | `apps/<site>/agent-manifest.json`, `apps/<site>/<site>.network.json` (CORS `*`) |
 | Browser runtime | `apps/<site>/runtime/`: the official runtime, copied unchanged (checked by `node tools/sync.mjs --check`) |
-| Interface for users and agents | Each site's page and chat; FireScan's shared reads in `apps/firescan/bridge/` |
+| Interface for users and agents | Each site's page and chat; shared reads in `apps/firescan/bridge/` and `apps/shelterfind/bridge/` |
 | AI model and key settings | The runtime's ⚙ AI model settings panel |
-| Calls between sites | `resiliencemesh.hocon` lists FireScan's network URL; `allowed_peers` names its origin |
+| Calls between sites | `resiliencemesh.hocon` lists FireScan's and ShelterFind's network URLs; `allowed_peers` names their origins |
 
 Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md). Decisions and the requirement-by-requirement mapping: `docs/10_DECISIONS.md`, `docs/12_SPEC_REQUIREMENTS_EXTRACT.md`, `docs/16_RULES_COMPLIANCE_CHECK.md`.
 
 ## Try it
 
 1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/). Demo Cedar Hollow is already selected.
-2. Press **Check with FireScan**, then press **Allow** on the highlighted card in the Coordinator assistant panel.
+2. Press **Check with FireScan**, then press **Allow** on the highlighted card in the Coordinator assistant panel. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result.
+   Try demo Laurel Flats too: no risk signal, so ShelterFind is not contacted.
 3. Type a real place, such as `Porterville` or `Paradise`, to check live official data and see the map.
 4. Optional: under ⚙ AI model settings, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-32b`) for written answers from a real model.
 
@@ -64,7 +71,11 @@ node tools/agentify-website/scripts/serve_site.mjs apps/firescan --port 8081 --o
 node tools/agentify-website/scripts/serve_site.mjs apps/resiliencemesh --port 8080 --open-as 127.0.0.1
 ```
 
-Then open http://localhost:8081/ (FireScan) and http://127.0.0.1:8080/ (ResilienceMesh). The sites must run on different origins. A local ResilienceMesh calls FireScan's hosted address, set in `apps/resiliencemesh/js/config.js`; the browser tests point a temporary copy at the local FireScan.
+```bash
+node tools/agentify-website/scripts/serve_site.mjs apps/shelterfind --port 8083 --open-as localhost
+```
+
+Then open http://localhost:8081/ (FireScan), http://localhost:8083/ (ShelterFind) and http://127.0.0.1:8080/ (ResilienceMesh). The sites must run on different origins. A local ResilienceMesh calls the partners' hosted addresses, set in `apps/resiliencemesh/js/config.js`; the browser tests point a temporary copy at the local partners.
 
 ## Tests
 
@@ -72,15 +83,15 @@ Then open http://localhost:8081/ (FireScan) and http://127.0.0.1:8080/ (Resilien
 npm test
 ```
 
-This runs lint, the sync and official build checks, the unit and conformance tests, and the Chromium browser suite. The browser suite starts its own servers on ports 8080–8082, so stop any you started. Tests never reach the internet: live sources are answered from saved real responses in `tests/fixtures/live/`, and map tiles and AI providers are stubbed.
+This runs lint, the sync and official build checks, the unit and conformance tests, and the Chromium browser suite. The browser suite starts its own servers on ports 8080–8083, so stop any you started. Tests never reach the internet: live sources are answered from saved real responses in `tests/fixtures/live/`, and map tiles and AI providers are stubbed.
 
 ## Project layout
 
 | Path | Contents |
 |---|---|
-| `apps/firescan/`, `apps/resiliencemesh/` | One static site each (deployed to Cloudflare Workers from this repository) |
+| `apps/firescan/`, `apps/shelterfind/`, `apps/resiliencemesh/` | One static site each (deployed to Cloudflare Workers from this repository) |
 | `shared/` | Code, styles, fonts and libraries copied into each site by `tools/sync.mjs` |
-| `contracts/` | The result JSON Schema both sites share |
+| `contracts/` | The result JSON Schemas the sites share (FireRiskResult, ShelterResult, CapacityCheck) |
 | `tools/` | The vendored official skill (`tools/agentify-website/`), plus the sync, build, lint and place-list tools |
 | `tests/`, `e2e/` | Unit/conformance tests and browser tests |
 | `docs/` | Product brief, architecture, decisions (ADRs), progress and compliance notes |
@@ -93,8 +104,8 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | 1. ResilienceMesh and FireScan, consent and demo data | Done |
 | 2. Live official data, every California place, map, place search | Done |
 | Rules and spec check, CSP, key-safety tests, Otari review | Done |
-| 3. ShelterFind (shelter information site) | Next |
-| 4. Action review and a simulated, approved action | Planned |
+| 3. ShelterFind (shelter information site), asked only on a risk signal | Done (synthetic shelter data; a live shelter source awaits validation) |
+| 4. Action review and a simulated, approved action | Next |
 | 5. MobilityHub (stretch) | Planned |
 | 6. Release and submission | Planned |
 
@@ -108,7 +119,7 @@ Latest details: `docs/11_PROGRESS.md`.
 - **California Department of Technology** Census place and county boundaries (public domain).
 - **USGS** The National Map basemaps (public domain).
 
-All are read live from public services and attributed in every result. No agency logos are used, and the project is not affiliated with any agency. Otari and Mozilla are trademarks of Mozilla; the project is independent and not affiliated with or endorsed by Mozilla or Mozilla.ai. Full register: `THIRD_PARTY.md`.
+All are read live from public services and attributed in every result. ShelterFind's shelters are synthetic demo data; no shelter source is used yet. No agency logos are used, and the project is not affiliated with any agency. Otari and Mozilla are trademarks of Mozilla; the project is independent and not affiliated with or endorsed by Mozilla or Mozilla.ai. Full register: `THIRD_PARTY.md`.
 
 ## Licence
 

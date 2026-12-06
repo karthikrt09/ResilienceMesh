@@ -1,6 +1,6 @@
 // ResilienceMesh's page object. The page's form and the assistant's actions
 // (site-actions.js) call these methods. No DOM access here, so Node tests import it.
-import { DEFAULT_QUESTION, DEMO_PLACES, FIRESCAN, LIVE_PLACES } from "./config.js";
+import { DEFAULT_QUESTION, DEMO_PLACES, FIRESCAN, LIVE_PLACES, SHELTERFIND } from "./config.js";
 import { censusPlaces, PlaceIndex } from "./place-search.js";
 
 // Every California Census place, for the place search. ResilienceMesh only suggests places
@@ -19,7 +19,7 @@ const REAL_PLACES = new PlaceIndex([
  */
 export const OFFICIAL_GUIDANCE = {
   emergency: "If you are in immediate danger, call 911 and follow instructions from local authorities.",
-  notice: "ResilienceMesh is a demonstration, not an official emergency-warning service. Results in this phase come from synthetic fixture data.",
+  notice: "ResilienceMesh is a demonstration, not an official emergency-warning service. Demo places use synthetic fixture data; shelters are synthetic and nothing is reserved. For real shelters, use your county's official list or call 211.",
   resources: [
     { name: "California Governor's Office of Emergency Services (Cal OES)", url: "https://www.caloes.ca.gov/" },
     { name: "CAL FIRE", url: "https://www.fire.ca.gov/" },
@@ -27,7 +27,8 @@ export const OFFICIAL_GUIDANCE = {
   ],
   // Partner agent websites ResilienceMesh may ask, with the visitor's consent.
   partners: [
-    { name: FIRESCAN.label, url: new URL("./", FIRESCAN.networkUrl).href, offers: "Wildfire evacuation risk signals for demo places, with sources and freshness." },
+    { name: FIRESCAN.label, url: new URL("./", FIRESCAN.networkUrl).href, offers: "Wildfire evacuation risk signals for California places, with sources and freshness." },
+    { name: SHELTERFIND.label, url: new URL("./", SHELTERFIND.networkUrl).href, offers: "Open emergency shelters near a demo place, asked only when FireScan reports a risk signal. Reserves nothing." },
   ],
 };
 

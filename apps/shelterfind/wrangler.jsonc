@@ -1,0 +1,16 @@
+// Cloudflare Workers static-assets config for the shelterfind site (ADR-007).
+// The Worker serves this folder as-is: no script, no build step. Its _headers file
+// applies. Set the Worker's "Root directory" to apps/shelterfind in Cloudflare.
+{
+  "name": "shelterfind-demo",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": ".",
+    // Serve every file at its exact path. The default HTML handling redirected
+    // bridge/action-bridge.html to bridge/action-bridge, which the official
+    // check_partner.mjs warns about (docs/16 F1). With HTML handling off, "/" is not a
+    // file, so the fallback serves index.html for it (and for any unknown path).
+    "html_handling": "none",
+    "not_found_handling": "single-page-application"
+  }
+}

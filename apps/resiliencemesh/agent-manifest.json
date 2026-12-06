@@ -5,7 +5,7 @@
       "name": "resiliencemesh",
       "front_man": "resiliencemesh_coordinator",
       "hocon": "./resiliencemesh.network.json",
-      "description": "Coordinates California wildfire help for demo places: asks the FireScan agent website for an evacuation risk signal with sources and freshness, with the visitor's consent. Synthetic fixture data.",
+      "description": "Coordinates California wildfire help: asks the FireScan agent website for an evacuation risk signal and, only when a risk signal is present, the ShelterFind agent website for open shelters, each with the visitor's consent, sources and freshness.",
       "tags": [
         "agentified-website",
         "wildfire",
@@ -17,6 +17,7 @@
         "Is there a wildfire risk near Cedar Hollow?",
         "Check Laurel Flats for a wildfire evacuation risk signal.",
         "What is the wildfire status for Granite Gap?",
+        "Find open shelters near Cedar Hollow if there is a risk signal.",
         "What should I do if I am in immediate danger?",
         "Can you book a shelter bed for me?"
       ]
@@ -28,7 +29,8 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://firescan-demo.karthikrt-rt.workers.dev"
+    "https://firescan-demo.karthikrt-rt.workers.dev",
+    "https://shelterfind-demo.karthikrt-rt.workers.dev"
   ],
   "peer_policy": {
     "mode": "closed",

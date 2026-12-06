@@ -143,15 +143,20 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 - Otari approved with conditions (ADR-022): the owner confirmed a full ResilienceMesh → FireScan check (Porterville) works on `alibaba/qwen3-32b`. Both pages now show the review's notices: experimental AI demo (answers can be wrong, check official sources, call 911), the key goes directly from the browser to the visitor's provider, and Otari and Mozilla trademarks with no affiliation. Tests: 96 unit, 21 browser.
 - Open-source preparation (owner approved): Apache-2.0 `LICENSE` and `NOTICE`, a public `README.md` (updated after every phase, CLAUDE.md step 7), and a history scan that found no keys, credential files or private data (the only emails are the owner's commit author, which the owner accepted, my commit trailers and a library author credit). Work merged to `main`. Eligibility recorded: Employee Entrant (Cognizant), Employee Prize only, participation encouraged by the company. The owner switches the repository to public.
 
+- Phase 3, ShelterFind (ADR-023): a third independent site, `apps/shelterfind`, with its own search page (place, pets, accessible, radius), assistant, AI settings, manifest, network, CSP and bridge. It shares four reads (`find_open_shelters`, `get_shelter_details`, `check_published_capacity`, `list_demo_locations`) with every site and no write. Synthetic county shelter lists for the four demo places give every outcome: `RESULTS` (capacity known, unknown and stale; a closed shelter never listed), `NO_PUBLISHED_MATCH` (Granite Gap, or a small radius) and `UNKNOWN` (stale Butte list; real places say no live source is enabled). New contracts `ShelterResult` and `CapacityCheck`.
+- ResilienceMesh now asks ShelterFind only when FireScan reports `RISK_SIGNAL_PRESENT`. The page declines any other ShelterFind request itself (nothing sent, no card); on the risk branch a second card asks the visitor. The result card shows FireScan's answer, then ShelterFind's shelters (from its validated receipt, nothing reserved), or why there are none. The timeline has a fourth step, and the hero graphic, network card and KPI show ShelterFind connected. Coordinator instructions stay under the 5,000-character budget.
+- Tests: 122 unit (ShelterFind engine, contracts, bridge, template checks; ShelterObserver gate and progress), 28 browser (ShelterFind standalone, its assistant, RM risk branch with two cards, no-risk and unknown branches never contacting ShelterFind, ShelterFind declined, ShelterFind offline, `check_partner` and CORS for ShelterFind).
+- Not done: the FEMA Open Shelters adapter (unverified endpoint, terms and CORS; host unreachable here; needs owner approval). Hosting: the owner creates the `shelterfind-demo` Cloudflare Worker (root `apps/shelterfind`); until then hosted ResilienceMesh's risk branch shows "ShelterFind could not be reached".
+
 ## Next action
 
-Phase 2 is done, including the place picker redesign. B1 is resolved: the live sources are validated and approved (ADR-017). Next: Phase 3 (ShelterFind), when the owner asks.
+Phase 3 is done in fixture mode. Owner: create the `shelterfind-demo` Worker in Cloudflare (Workers & Pages → Create → import this repository; root directory `apps/shelterfind`; deploy command `npx wrangler deploy`; branch `claude/magical-meitner-ewd5am`), then check the hosted three-site flow. Optional: approve validating the FEMA Open Shelters service for a live mode. Next phase: Phase 4 (Action Review and the simulated `hold_demo_space`).
 
 Suggested prompt:
 
 ```text
-Phases 1 and 2 are complete. Read CLAUDE.md, docs/10_DECISIONS.md, docs/11_PROGRESS.md and
-docs/15_RESULT_CONTRACTS.md, then execute prompts/03_BUILD_SHELTERFIND.md in fixture mode,
-following the FireScan pattern (bridge-shared reads, own assistant, same test layers).
+Phases 1-3 are complete. Read CLAUDE.md, docs/10_DECISIONS.md, docs/11_PROGRESS.md,
+docs/15_RESULT_CONTRACTS.md and prompts/04_*.md, then execute Phase 4: Action Review and
+ShelterFind's simulated hold_demo_space, with human approval in ShelterFind's window.
 Keep browser://mock as the default router. Stop when its exit criteria pass.
 ```

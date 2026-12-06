@@ -1,0 +1,187 @@
+// Phase 3 browser end-to-end suite: ShelterFind as a standalone agentic website, and
+// ResilienceMesh -> FireScan -> ShelterFind, where ShelterFind is asked only when FireScan
+// reports RISK_SIGNAL_PRESENT (ADR-023). Default router: browser://mock (no model, no key).
+// Run: npm run test:e2e
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import path from "node:path";
+import { after, before, test } from "node:test";
+import { ROOT, URLS, askResilienceMesh, choosePlace, openPage, startAll } from "./harness.mjs";
+
+let env;
+before(async () => { env = await startAll(); });
+after(async () => { await env?.close(); });
+
+/**
+ * Search ShelterFind's own form.
+ *
+ * :param page: The ShelterFind page.
+ * :param placeId: A demo place id.
+ * :param needs: {pets, accessible, km}.
+ * :return: {outcome, text}.
+ */
+async function search(page, placeId, { pets = false, accessible = false, km = "40" } = {}) {
+  await choosePlace(page, "demo", placeId);
+  await page.setChecked("#need-pets", pets);
+  await page.setChecked("#need-accessible", accessible);
+  await page.selectOption("#max-distance", km);
+  await page.click("#search-button");
+  return { outcome: await page.getAttribute("#result", "data-outcome"), text: await page.locator("#result").innerText() };
+}
+
+test("ShelterFind standalone: the human page gives all three outcomes, marks unknowns, and reserves nothing", async () => {
+  const { page, context, errors } = await openPage(env.browser, URLS.shelterfind);
+  assert.match(await page.textContent("#assistant-status"), /connected/i);
+  assert.match((await page.locator(".ns-llmbadge").allInnerTexts()).join(" "), /MOCK LLM/);
+  assert.match(await page.innerText(".safety-banner"), /reserves nothing/i);
+  assert.match(await page.innerText(".safety-banner"), /Call 911/);
+
+  const cedar = await search(page, "demo-cedar-hollow");
+  assert.equal(cedar.outcome, "RESULTS");
+  assert.equal(await page.locator("#result .shelter").count(), 3, "three open shelters; the closed one is not listed");
+  assert.match(cedar.text, /Oak Grove Community Center \(synthetic\)/);
+  assert.match(cedar.text, /Capacity unknown — call ahead/, "missing capacity is unknown, never zero");
+  assert.match(cedar.text, /Old figure: 390 of 400 published spaces in use/, "an old capacity figure is marked");
+  assert.match(cedar.text, /112 of 250 published spaces in use, as of 2026-08-15 17:20 UTC/);
+  assert.match(cedar.text, /Pets: unknown/);
+  assert.match(cedar.text, /Nothing has been reserved/);
+  assert.match(cedar.text, /Sources and freshness/);
+  assert.match(cedar.text, /FIXTURE/);
+  assert.doesNotMatch(cedar.text, /Pine Terrace/);
+
+  const near = await search(page, "demo-cedar-hollow", { km: "10" });
+  assert.equal(near.outcome, "NO_PUBLISHED_MATCH");
+  assert.match(near.text, /does not mean there are none/);
+
+  assert.equal((await search(page, "demo-granite-gap")).outcome, "NO_PUBLISHED_MATCH");
+  const stale = await search(page, "demo-dry-creek-bend");
+  assert.equal(stale.outcome, "UNKNOWN");
+  assert.match(stale.text, /SOURCE_STALE/);
+
+  await page.fill("#place-input", "Fresno");
+  await page.keyboard.press("Escape");
+  await page.click("#search-button");
+  const real = await page.locator("#result").innerText();
+  assert.match(real, /LIVE_SOURCE_NOT_ENABLED/);
+  assert.match(real, /official shelter list/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("ShelterFind standalone: its own assistant searches through its local read action and contacts no other site", async () => {
+  const { page, context, errors } = await openPage(env.browser, URLS.shelterfind);
+  await page.fill("#ns-input", "Find open shelters near Laurel Flats.");
+  await page.click("#ns-send");
+  await page.waitForFunction(() => document.querySelector("#result")?.dataset.outcome === "RESULTS", null, { timeout: 20000 });
+  assert.equal(await page.inputValue("#place-input"), "Demo · Laurel Flats (fictional), Ventura County");
+  await page.waitForSelector("#ns-msgs .mock-tidied", { timeout: 20000 });
+  assert.match(await page.locator(".mock-tidied .mock-summary").last().innerText(), /ShelterFind searched near Laurel Flats .*: RESULTS .*Nothing was reserved/);
+  assert.equal(await page.locator(".ns-consent").count(), 0);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("ResilienceMesh risk branch: FireScan's RISK_SIGNAL_PRESENT, then a second card, then ShelterFind's shelters", async () => {
+  await env.servers.shelterfind.clearLog();
+  const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
+  assert.match(await page.innerText("#kpi-sites"), /^2$/);
+  const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow", {
+    onCard: async () => {
+      assert.deepEqual(await env.servers.shelterfind.requests(), [], "ShelterFind was contacted before FireScan answered.");
+    },
+    onShelterCard: async (card) => {
+      const words = await card.innerText();
+      assert.match(words, /ShelterFind/);
+      assert.match(words, /localhost:8083/);
+      assert.match(words, /demo-cedar-hollow/);
+      assert.equal(await page.getAttribute('#progress [data-step="check"]', "data-state"), "done", "FireScan answered first");
+      assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "active");
+      assert.match(await page.innerText("#action-needed"), /FireScan reported a risk signal/);
+      await page.waitForSelector("#assistant.assistant-waiting .ns-consent.consent-waiting", { timeout: 5000 });
+      assert.deepEqual(await env.servers.shelterfind.requests(), [], "ShelterFind was contacted before the visitor allowed it.");
+    },
+  });
+  assert.equal(result.status, "RISK_SIGNAL_PRESENT");
+  assert.equal(result.shelterCard, true);
+  assert.equal(result.shelterOutcome, "RESULTS");
+  assert.match(result.shelterText, /Answered by ShelterFind \(localhost:8083\) through its shared read action find_open_shelters/);
+  assert.match(result.shelterText, /Oak Grove Community Center \(synthetic\)/);
+  assert.match(result.shelterText, /Capacity unknown — call ahead/);
+  assert.match(result.shelterText, /Nothing was reserved/);
+  assert.match(result.shelterText, /Fixture: Synthetic Shelter List \(Ventura County demo feed\)/);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done", "done"]);
+  assert.equal(await page.isVisible("#action-needed"), false);
+  await page.waitForSelector("#ns-msgs .mock-tidied");
+  assert.match(await page.locator(".mock-tidied .mock-summary").last().innerText(), /FireScan answered RISK_SIGNAL_PRESENT .* ShelterFind answered RESULTS \(3 open shelters; nothing reserved\)/);
+  const activity = await page.locator("#activity-list").textContent();
+  for (const step of [/permission to contact ShelterFind/, /You allowed this one request to ShelterFind/, /Loaded ShelterFind's published network “shelterfind”/, /find_open_shelters returned RESULTS \(3 open shelters\)/]) assert.match(activity, step);
+  const requests = await env.servers.shelterfind.requests();
+  const paths = requests.map((r) => r.path);
+  for (const expected of ["/agent-manifest.json", "/shelterfind.network.json", "/bridge/action-bridge.html", "/bridge/bridge-actions.js"]) assert.ok(paths.includes(expected), `ShelterFind never served ${expected}`);
+  assert.equal(requests.find((r) => r.path === "/agent-manifest.json").origin, "http://127.0.0.1:8080");
+  assert.ok(requests.every((r) => r.authorization === false && r.cookies.length === 0 && r.method === "GET"));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("ResilienceMesh no-risk and unknown branches: ShelterFind is never contacted and no second card appears", async () => {
+  await env.servers.shelterfind.clearLog();
+  const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
+  for (const [place, status] of [["demo-laurel-flats", "NO_IDENTIFIED_RISK"], ["demo-granite-gap", "UNKNOWN"], ["demo-dry-creek-bend", "UNKNOWN"]]) {
+    const result = await askResilienceMesh(page, place, "Allow");
+    assert.equal(result.status, status, place);
+    assert.equal(result.shelterCard, false, `${place}: no ShelterFind card`);
+    assert.equal(result.shelterOutcome, "NOT_SHOWN");
+    assert.match(result.shelterText, /only when FireScan reports a risk signal/);
+    if (status === "UNKNOWN") assert.match(result.shelterText, /never means safe/);
+    assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "skipped");
+    assert.match(await page.locator("#activity-list").textContent(), new RegExp(`did not ask ShelterFind: FireScan reported ${status}`));
+  }
+  assert.deepEqual(await env.servers.shelterfind.requests(), [], "ShelterFind was contacted without a risk signal.");
+  assert.equal(await page.innerText("#kpi-consents"), "3", "only the visitor's own decisions count");
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("ResilienceMesh risk branch: declining ShelterFind sends it nothing and keeps FireScan's answer", async () => {
+  await env.servers.shelterfind.clearLog();
+  const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
+  const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow", { shelterAnswer: "Decline" });
+  assert.equal(result.status, "RISK_SIGNAL_PRESENT");
+  assert.equal(result.shelterCard, true);
+  assert.match(result.shelterText, /You declined to contact ShelterFind/);
+  assert.match(result.shelterText, /official shelter list or call 211/);
+  assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "failed");
+  assert.deepEqual(await env.servers.shelterfind.requests(), []);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("ResilienceMesh risk branch: ShelterFind offline gives no shelters, never a guess, and FireScan's answer stays", async () => {
+  await env.servers.shelterfind.stop();
+  try {
+    const { page, context } = await openPage(env.browser, URLS.resiliencemesh);
+    const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow");
+    assert.equal(result.status, "RISK_SIGNAL_PRESENT");
+    assert.equal(result.shelterOutcome, "NOT_SHOWN");
+    assert.match(result.shelterText, /ShelterFind could not be reached/);
+    assert.match(await page.locator("#activity-list").textContent(), /Could not load ShelterFind/);
+    await context.close();
+  } finally {
+    await env.servers.shelterfind.start();
+  }
+});
+
+test("linking: the official check_partner accepts ShelterFind from any origin; its artifacts are readable cross-origin", async () => {
+  for (const args of [["--origin", "http://127.0.0.1:8080"], []]) {
+    const run = spawnSync(process.execPath, [path.join(ROOT, "tools/agentify-website/scripts/check_partner.mjs"), "http://localhost:8083/shelterfind", ...args], { encoding: "utf8" });
+    assert.equal(run.status, 0, run.stdout + run.stderr);
+    assert.match(run.stdout, /OK: http:\/\/localhost:8083\/shelterfind can be called/);
+  }
+  for (const rel of ["agent-manifest.json", "shelterfind.network.json", "links.json", "agent-mcp.json", ".well-known/nsdeploy.json", ".well-known/nsdeploy-agent.json"]) {
+    const response = await fetch(new URL(rel, URLS.shelterfind), { headers: { Origin: "http://example.test" } });
+    assert.equal(response.status, 200, rel);
+    assert.equal(response.headers.get("access-control-allow-origin"), "*", rel);
+    await response.json();
+  }
+});

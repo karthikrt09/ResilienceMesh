@@ -14,11 +14,13 @@ const SERVE = path.join(ROOT, "tools/agentify-website/scripts/serve_site.mjs");
 const BUILD = path.join(ROOT, "tools/agentify-website/scripts/build_network.mjs");
 
 export const LOCAL_FIRESCAN_ORIGIN = "http://localhost:8081";
+export const LOCAL_SHELTERFIND_ORIGIN = "http://localhost:8083";
 
 export const URLS = {
   resiliencemesh: "http://127.0.0.1:8080/",
   firescan: "http://localhost:8081/",
   caller: "http://127.0.0.1:8082/",
+  shelterfind: "http://localhost:8083/",
 };
 
 /**
@@ -109,12 +111,13 @@ export async function buildCaller(tmp) {
 }
 
 /**
- * Copy ResilienceMesh into a temporary folder and point it at the local FireScan.
+ * Copy ResilienceMesh into a temporary folder and point it at the local FireScan and
+ * ShelterFind.
  *
- * The committed site calls FireScan's hosted https URL. The browser tests need a FireScan
- * they control (request logs, an offline case), so this copy swaps FireScan's hosted
- * origin for http://localhost:8081 in the config, the network source, the manifest and
- * the page's Content-Security-Policy,
+ * The committed site calls the partners' hosted https URLs. The browser tests need
+ * partners they control (request logs, an offline case), so this copy swaps FireScan's
+ * hosted origin for http://localhost:8081 and ShelterFind's for http://localhost:8083 in
+ * the config, the network source, the manifest and the page's Content-Security-Policy,
  * then rebuilds the copy with the official build script.
  *
  * :param tmp: The temporary folder.
@@ -123,12 +126,15 @@ export async function buildCaller(tmp) {
 export async function localResilienceMesh(tmp) {
   const dir = path.join(tmp, "resiliencemesh");
   await cp(path.join(ROOT, "apps/resiliencemesh"), dir, { recursive: true });
-  const { FIRESCAN } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
+  const { FIRESCAN, SHELTERFIND } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
   for (const rel of ["js/config.js", "resiliencemesh.hocon", "agent-manifest.json", "index.html"]) {
     const file = path.join(dir, rel);
-    const text = await readFile(file, "utf8");
-    if (!text.includes(FIRESCAN.origin)) throw new Error(`${rel} does not name FireScan's origin ${FIRESCAN.origin}`);
-    await writeFile(file, text.split(FIRESCAN.origin).join(LOCAL_FIRESCAN_ORIGIN));
+    let text = await readFile(file, "utf8");
+    for (const [peer, local] of [[FIRESCAN, LOCAL_FIRESCAN_ORIGIN], [SHELTERFIND, LOCAL_SHELTERFIND_ORIGIN]]) {
+      if (!text.includes(peer.origin)) throw new Error(`${rel} does not name ${peer.label}'s origin ${peer.origin}`);
+      text = text.split(peer.origin).join(local);
+    }
+    await writeFile(file, text);
   }
   const run = spawnSync(process.execPath, [BUILD, path.join(dir, "resiliencemesh.hocon"), "--manifest", path.join(dir, "agent-manifest.json")], { encoding: "utf8" });
   if (run.status !== 0) throw new Error(`local ResilienceMesh build failed:\n${run.stdout}${run.stderr}`);
@@ -136,7 +142,7 @@ export async function localResilienceMesh(tmp) {
 }
 
 /**
- * Start all three sites and a browser.
+ * Start all four sites (three demo sites and the test caller) and a browser.
  *
  * :return: {servers, browser, tmp, close()}.
  */
@@ -146,6 +152,7 @@ export async function startAll() {
     firescan: new SiteServer(path.join(ROOT, "apps/firescan"), 8081, "localhost", path.join(tmp, "firescan.jsonl")),
     resiliencemesh: new SiteServer(await localResilienceMesh(tmp), 8080, "127.0.0.1", path.join(tmp, "resiliencemesh.jsonl")),
     caller: new SiteServer(await buildCaller(tmp), 8082, "127.0.0.1", path.join(tmp, "caller.jsonl")),
+    shelterfind: new SiteServer(path.join(ROOT, "apps/shelterfind"), 8083, "localhost", path.join(tmp, "shelterfind.jsonl")),
   };
   for (const server of Object.values(servers)) await server.start();
   const browser = await playwright().chromium.launch();
@@ -191,3 +198,44 @@ export async function choosePlace(page, query, placeId) {
   await page.fill("#place-input", query);
   await page.click(`#place-options [data-place-id="${placeId}"]`);
 }
+
+/**
+ * Ask ResilienceMesh about a demo place through its form and answer the consent cards: the
+ * FireScan card, then, when FireScan reports a risk signal, the ShelterFind card.
+ *
+ * :param page: The ResilienceMesh page.
+ * :param placeId: A demo place id.
+ * :param answer: FireScan card: "Allow", "Always allow" or "Decline".
+ * :param options: {onCard, shelterAnswer, onShelterCard}. shelterAnswer answers a
+ *   ShelterFind card if one appears (default "Allow").
+ * :return: {status, reason, text, shelterCard, shelterOutcome, shelterText}.
+ */
+export async function askResilienceMesh(page, placeId, answer, { onCard, shelterAnswer = "Allow", onShelterCard } = {}) {
+  const statuses = ["RISK_SIGNAL_PRESENT", "NO_IDENTIFIED_RISK", "UNKNOWN"];
+  await choosePlace(page, "demo", placeId);
+  const before = await page.locator(".ns-consent").count();
+  await page.click("#ask-button");
+  await page.waitForFunction((n) => document.querySelectorAll(".ns-consent").length > n, before, { timeout: 10000 });
+  const card = page.locator(".ns-consent").last();
+  if (onCard) await onCard(card);
+  await card.getByRole("button", { name: answer, exact: true }).click();
+  const answered = before + 1;
+  await page.waitForFunction(([list, n]) => list.includes(document.querySelector("#rm-result")?.dataset.status) || document.querySelectorAll(".ns-consent").length > n, [statuses, answered], { timeout: 30000 });
+  let shelterCard = false;
+  if (await page.locator(".ns-consent").count() > answered) {
+    shelterCard = true;
+    const second = page.locator(".ns-consent").last();
+    if (onShelterCard) await onShelterCard(second);
+    await second.getByRole("button", { name: shelterAnswer, exact: true }).click();
+  }
+  await page.waitForFunction((list) => list.includes(document.querySelector("#rm-result")?.dataset.status), statuses, { timeout: 30000 });
+  return {
+    status: await page.getAttribute("#rm-result", "data-status"),
+    reason: await page.getAttribute("#rm-result", "data-reason"),
+    text: await page.locator("#rm-result").innerText(),
+    shelterCard,
+    shelterOutcome: await page.getAttribute("#rm-shelter-result", "data-outcome"),
+    shelterText: await page.locator("#rm-shelter-result").innerText(),
+  };
+}
+

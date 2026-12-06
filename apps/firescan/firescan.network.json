@@ -11,7 +11,7 @@
     ]
   },
   "llm_config": {
-    "model_name": "alibaba/qwen3.8-flash"
+    "model_name": "alibaba/qwen3-32b"
   },
   "max_steps": 8,
   "cruse": {

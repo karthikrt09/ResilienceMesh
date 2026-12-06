@@ -1,15 +1,17 @@
-// The three-step progress strip under the Ask button: approve -> FireScan checks -> result.
-// Pure: it reads a RiskObserver and returns plain data, so Node tests check every state.
+// The progress strip under the Ask button: approve -> FireScan checks -> shelters (only on
+// a risk signal, ADR-023) -> result. Pure: it reads the observers and returns plain data,
+// so Node tests check every state.
 
 /**
  * Work out each step's state for the current turn.
  *
  * :param observer: The RiskObserver for the turn.
  * :param finished: True once the turn has ended.
+ * :param shelter: The ShelterObserver for the turn, or undefined for no shelter step.
  * :return: [{key, label, state, detail}], where state is "todo", "active", "done",
  *   "skipped" or "failed".
  */
-export function progressSteps(observer, finished) {
+export function progressSteps(observer, finished, shelter) {
   const outcome = finished ? observer.outcome() : null;
   const approval = { key: "approval", label: "Your approval", state: "todo", detail: "" };
   const check = { key: "check", label: "FireScan checks", state: "todo", detail: "" };
@@ -23,8 +25,10 @@ export function progressSteps(observer, finished) {
   } else if (observer.allowed || observer.peerStarted || observer.receipt) {
     approval.state = "done";
     approval.detail = "Allowed";
-    check.state = "active";
-    check.detail = "Working…";
+    // FireScan may answer before the turn ends, while ShelterFind's card waits.
+    const answered = observer.receipt?.status === "succeeded";
+    check.state = answered ? "done" : "active";
+    check.detail = answered ? "Answered" : "Working…";
   } else if (observer.consentPending) {
     approval.state = "active";
     approval.detail = "Waiting for you";
@@ -52,15 +56,44 @@ export function progressSteps(observer, finished) {
       result.detail = `UNKNOWN (${outcome.reason})`;
     }
   }
-  return [approval, check, result];
+  if (!shelter) return [approval, check, result];
+  return [approval, check, shelterStep(shelter, finished, outcome?.kind === "result" ? outcome.result.status : ""), result];
+}
+
+/**
+ * The shelter step's state.
+ *
+ * :param shelter: The ShelterObserver.
+ * :param finished: True once the turn has ended.
+ * :param riskStatus: FireScan's final status, once finished.
+ * :return: {key, label, state, detail}.
+ */
+function shelterStep(shelter, finished, riskStatus) {
+  const step = { key: "shelters", label: "ShelterFind searches", state: "todo", detail: "Only if a risk signal is present" };
+  if (shelter.gated) {
+    return { ...step, state: "skipped", detail: "Not needed: no risk signal" };
+  }
+  if (shelter.declined) return { ...step, state: "failed", detail: "Declined" };
+  if (!finished) {
+    if (shelter.consentPending) return { ...step, state: "active", detail: "Waiting for your approval" };
+    if (shelter.allowed || shelter.peerStarted || shelter.receipt) return { ...step, state: "active", detail: "Searching…" };
+    return step;
+  }
+  const outcome = shelter.outcome(riskStatus);
+  if (outcome.kind === "result") return { ...step, state: "done", detail: outcome.result.outcome };
+  if (outcome.reason === "NOT_NEEDED") return { ...step, state: "skipped", detail: "Not needed: no risk signal" };
+  return { ...step, state: "failed", detail: outcome.reason === "NOT_CONSULTED" ? "Not asked" : "No answer" };
 }
 
 /**
  * Whether the visitor must act now: a consent card is waiting.
  *
  * :param observer: The RiskObserver.
- * :return: True while the card waits.
+ * :param shelter: The ShelterObserver, if any.
+ * :return: True while a card waits.
  */
-export function needsApproval(observer) {
-  return Boolean(observer.consentPending) && !observer.declined && !observer.allowed;
+export function needsApproval(observer, shelter) {
+  const risk = Boolean(observer.consentPending) && !observer.declined && !observer.allowed;
+  const shelters = Boolean(shelter?.consentPending) && !shelter.declined && !shelter.allowed;
+  return risk || shelters;
 }

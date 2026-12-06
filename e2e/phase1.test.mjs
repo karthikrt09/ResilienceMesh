@@ -1,4 +1,4 @@
-// Phase 1 browser end-to-end suite: FireScan and ResilienceMesh as standalone agentic
+// Phase 1 browser end-to-end suite (updated for Phase 3's second card on the risk branch): FireScan and ResilienceMesh as standalone agentic
 // websites on separate origins, and ResilienceMesh -> FireScan through the runtime's
 // peer loading with visible consent. Default router: browser://mock (no model, no key).
 // Run: npm run test:e2e
@@ -6,37 +6,12 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { ROOT, URLS, openPage, startAll, choosePlace } from "./harness.mjs";
+import { ROOT, URLS, askResilienceMesh, openPage, startAll, choosePlace } from "./harness.mjs";
 
 let env;
 before(async () => { env = await startAll(); });
 after(async () => { await env?.close(); });
 
-const STATUSES = ["RISK_SIGNAL_PRESENT", "NO_IDENTIFIED_RISK", "UNKNOWN"];
-
-/**
- * Ask ResilienceMesh about a place through its form and answer the consent card.
- *
- * :param page: The ResilienceMesh page.
- * :param placeId: A demo place id.
- * :param answer: "Allow", "Always allow" or "Decline".
- * :param onCard: Optional async callback run while the card waits.
- * :return: The result panel's status and reason.
- */
-async function askResilienceMesh(page, placeId, answer, onCard) {
-  await choosePlace(page, "demo", placeId);
-  await page.click("#ask-button");
-  const card = page.locator(".ns-consent").last();
-  await card.waitFor({ timeout: 10000 });
-  if (onCard) await onCard(card);
-  await card.getByRole("button", { name: answer, exact: true }).click();
-  await page.waitForFunction((statuses) => statuses.includes(document.querySelector("#rm-result")?.dataset.status), STATUSES, { timeout: 30000 });
-  return {
-    status: await page.getAttribute("#rm-result", "data-status"),
-    reason: await page.getAttribute("#rm-result", "data-reason"),
-    text: await page.locator("#rm-result").innerText(),
-  };
-}
 
 test("FireScan standalone: the human page gives all three results, with its own chat and AI settings", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
@@ -101,7 +76,7 @@ test("ResilienceMesh standalone: loads with its own chat and settings, and conta
 test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRESENT with source and freshness", async () => {
   await env.servers.firescan.clearLog();
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
-  const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow", async (card) => {
+  const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow", { onCard: async (card) => {
     const words = await card.innerText();
     assert.match(words, /FireScan/);
     assert.match(words, /localhost:8081/);
@@ -112,7 +87,7 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
     // Keyboard users land on the card.
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("ns-consent-title")), true);
     assert.deepEqual(await env.servers.firescan.requests(), [], "FireScan was contacted before the visitor allowed it.");
-  });
+  } });
   assert.equal(result.status, "RISK_SIGNAL_PRESENT");
   assert.match(result.text, /Evacuation Warning — zone VEN-E014/);
   assert.match(result.text, /Fixture: Synthetic Evacuation Zones \(Ventura County demo feed\)/);
@@ -120,7 +95,7 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
   assert.match(result.text, /FIXTURE/);
   assert.match(result.text, /fresh/);
   assert.match(result.text, /Answered by FireScan \(localhost:8081\)/);
-  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done"]);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done", "done"]);
   assert.equal(await page.isVisible("#action-needed"), false);
   // The chat shows one plain sentence, not the mock's raw JSON.
   await page.waitForSelector("#ns-msgs .mock-tidied");
@@ -165,7 +140,7 @@ test("ResilienceMesh -> FireScan: Decline sends nothing to FireScan and shows UN
   assert.equal(result.reason, "CONSENT_DECLINED");
   assert.match(result.text, /Do not assume it is safe/);
   assert.match(await page.locator("#activity-list").textContent(), /You declined\. Nothing was sent to FireScan\./);
-  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["failed", "skipped", "done"]);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["failed", "skipped", "skipped", "done"]);
   assert.deepEqual(await env.servers.firescan.requests(), []);
   assert.deepEqual(errors, []);
   await context.close();

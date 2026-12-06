@@ -1,0 +1,83 @@
+{
+  "brand": "ShelterFind Assistant",
+  "networks": [
+    {
+      "name": "shelterfind",
+      "front_man": "shelterfind_assistant",
+      "hocon": "./shelterfind.network.json",
+      "description": "Find open emergency shelters on the published list near a California location, with capacity, pets and accessibility marked known, unknown or stale, and the sources and freshness behind each answer. Fictional demo places with synthetic fixture data. Reserves nothing.",
+      "tags": [
+        "agentified-website",
+        "emergency-shelters",
+        "california",
+        "demo-fixture-data"
+      ],
+      "sample_queries": [
+        "Find open shelters near Cedar Hollow.",
+        "Which shelters near demo-laurel-flats accept pets?",
+        "What is the published capacity of SF-VEN-02?",
+        "Are there shelters near Granite Gap?",
+        "Which demo locations can you search?",
+        "Can you reserve a shelter bed for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "ShelterFind calls no other site. Other agent sites may call its network; it shares read-only actions through its bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "shelterfind",
+    "front_man": "shelterfind_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#157a4a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "shelterfind",
+        "front_man": "shelterfind_assistant",
+        "aliases": [
+          "shelterfind",
+          "shelterfind_assistant"
+        ],
+        "url": "shelterfind"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "find_open_shelters",
+      "get_shelter_details",
+      "check_published_capacity",
+      "list_demo_locations"
+    ]
+  }
+}

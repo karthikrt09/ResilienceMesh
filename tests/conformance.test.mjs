@@ -1,4 +1,4 @@
-// Repository-level conformance checks for both agent websites (spec: Worldwide Agentic
+// Repository-level conformance checks for every agent website (spec: Worldwide Agentic
 // Web MVP Profile 0.3; official skill agentify-website). Static checks only; the browser
 // suites in e2e/ check the same artifacts over HTTP.
 // Run: npm run test:unit
@@ -12,6 +12,7 @@ import { ROOT } from "./support/site-kit.mjs";
 
 const SITES = [
   { app: "firescan", network: "firescan", front: "firescan_assistant" },
+  { app: "shelterfind", network: "shelterfind", front: "shelterfind_assistant" },
   { app: "resiliencemesh", network: "resiliencemesh", front: "resiliencemesh_coordinator" },
 ];
 const PUBLIC = (network) => [
@@ -93,13 +94,17 @@ test("manifests: one network each, mock router by default with a BYOK upgrade, c
   }
 });
 
-test("FireScan calls no other site; ResilienceMesh calls only FireScan", async () => {
+test("FireScan and ShelterFind call no other site; ResilienceMesh calls only those two", async () => {
   assert.deepEqual((await json("apps/firescan/agent-manifest.json")).allowed_peers, []);
+  assert.deepEqual((await json("apps/shelterfind/agent-manifest.json")).allowed_peers, []);
   const firescanNetwork = await json("apps/firescan/firescan.network.json");
   for (const agent of firescanNetwork.tools) assert.ok(!(agent.tools || []).some((ref) => /^https?:/.test(ref)));
-  const { FIRESCAN } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
-  assert.deepEqual((await json("apps/resiliencemesh/agent-manifest.json")).allowed_peers, [FIRESCAN.origin]);
+  const shelterfindNetwork = await json("apps/shelterfind/shelterfind.network.json");
+  for (const agent of shelterfindNetwork.tools) assert.ok(!(agent.tools || []).some((ref) => /^https?:/.test(ref)));
+  const { FIRESCAN, SHELTERFIND } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
+  assert.deepEqual((await json("apps/resiliencemesh/agent-manifest.json")).allowed_peers, [FIRESCAN.origin, SHELTERFIND.origin]);
   assert.match(FIRESCAN.origin, /^https:\/\/[^/]+$/, "ResilienceMesh must call FireScan's hosted https origin.");
+  assert.match(SHELTERFIND.origin, /^https:\/\/[^/]+$/, "ResilienceMesh must call ShelterFind's hosted https origin.");
 });
 
 test("spec negatives: validateNetwork rejects a network whose agent names a missing tool", async () => {
@@ -131,7 +136,7 @@ test("spec negatives: composition cycles and depth over 5 are refused", async ()
   assert.doesNotThrow(() => registry.checkCycle(chain.slice(0, 1), "http://localhost:8081", "firescan"));
 });
 
-test("safety copy: both pages say demo, not an official warning service, and 911", async () => {
+test("safety copy: every page says demo, not an official warning service, and 911", async () => {
   for (const site of SITES) {
     const page = await readFile(path.join(ROOT, "apps", site.app, "index.html"), "utf8");
     assert.match(page, /Demonstration only/);
@@ -145,7 +150,7 @@ test("safety copy: both pages say demo, not an official warning service, and 911
 test("each page sends a restrictive Content-Security-Policy: own scripts only, listed hosts only (spec section 4)", async () => {
   const { readFile } = await import("node:fs/promises");
   const policies = {};
-  for (const app of ["firescan", "resiliencemesh"]) {
+  for (const app of ["firescan", "resiliencemesh", "shelterfind"]) {
     const html = await readFile(new URL(`../apps/${app}/index.html`, import.meta.url), "utf8");
     const match = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
     assert.ok(match, `${app}: CSP meta tag`);
@@ -157,17 +162,19 @@ test("each page sends a restrictive Content-Security-Policy: own scripts only, l
     assert.deepEqual(policy["script-src"], ["'self'"], app);
     assert.deepEqual(policy["object-src"], ["'none'"], app);
     for (const host of ["https://api.otari.ai", "https://openrouter.ai", "https://api.openai.com"]) assert.ok(policy["connect-src"].includes(host), `${app} allows ${host}`);
-    assert.ok(policy["img-src"].includes("https://basemap.nationalmap.gov"), `${app} map tiles`);
+    if (app !== "shelterfind") assert.ok(policy["img-src"].includes("https://basemap.nationalmap.gov"), `${app} map tiles`);
     assert.ok(!policy["connect-src"].includes("*") && !policy["connect-src"].includes("https:"), `${app}: no wildcard connections`);
   }
   for (const host of ["https://services.arcgis.com", "https://services3.arcgis.com", "https://services5.arcgis.com"]) assert.ok(policies.firescan["connect-src"].includes(host), host);
   const { FIRESCAN } = await import("../apps/resiliencemesh/js/config.js");
   assert.ok(policies.resiliencemesh["connect-src"].includes(FIRESCAN.origin) && policies.resiliencemesh["frame-src"].includes(FIRESCAN.origin), "RM may reach FireScan and frame its bridge");
+  const { SHELTERFIND } = await import("../apps/resiliencemesh/js/config.js");
+  assert.ok(policies.resiliencemesh["connect-src"].includes(SHELTERFIND.origin) && policies.resiliencemesh["frame-src"].includes(SHELTERFIND.origin), "RM may reach ShelterFind and frame its bridge");
 });
 
 test("AI provider notices: both pages say AI answers can be wrong, keys go only to the visitor's provider, and no Mozilla affiliation (Otari terms review, ADR-022)", async () => {
   const { readFile } = await import("node:fs/promises");
-  for (const app of ["firescan", "resiliencemesh"]) {
+  for (const app of ["firescan", "resiliencemesh", "shelterfind"]) {
     const text = (await readFile(new URL(`../apps/${app}/index.html`, import.meta.url), "utf8")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     assert.match(text, /Experimental AI demo\. AI answers can be wrong/, app);
     assert.match(text, /directly from your browser to that provider with your own key/, app);

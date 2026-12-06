@@ -257,3 +257,26 @@ Decision: keep Otari as an optional visitor choice, under the review's five cond
 A conformance test checks the notices. The review was done with an AI assistant from the owner's browser; this environment cannot reach otari.ai. Re-read the terms before submission if they change.
 Consequences: wording only; the default judging path (keyless mock, fixture data) is unchanged. Use `alibaba/qwen3-32b` with Otari; the model Connect with Otari fills in returned 502 at test time.
 
+
+## ADR-023: ShelterFind, and ResilienceMesh asks it only on FireScan's risk branch
+Status: Accepted (2026-12-06; Phase 3, prompts/03_BUILD_SHELTERFIND.md)
+Context: Phase 3 adds a second independent specialist site. ADR-003 and ADR-008 say ShelterFind is called only when FireScan returns the risk branch. The keyless mock router calls every tool of an agent in order, one per turn, so the model cannot be relied on to branch.
+Decision:
+- ShelterFind (`apps/shelterfind`) is built like FireScan: its own page, assistant, AI settings, manifest, network, CSP, `_headers` and Cloudflare Worker (`shelterfind-demo`). It shares four reads with every site through its bridge (`find_open_shelters`, `get_shelter_details`, `check_published_capacity`, `list_demo_locations`) and no write. `hold_demo_space` waits for Phase 4.
+- Contracts: `contracts/shelter-result.schema.json` (`shelterfind.ShelterResult/v1`) and `contracts/capacity-check.schema.json` (`shelterfind.CapacityCheck/v1`), in the runtime's schema subset (no `null`; optional fields are omitted). `distanceKm` is omitted when there is no reference place (details by id). No reservation field. `tools/sync.mjs` entries may now name the apps they go to.
+- Rules (fixture mode, the default and only mode):
+  - Outcomes: `RESULTS`, `NO_PUBLISHED_MATCH` (a fresh list covers the place but nothing open matches: never "no shelters"), `UNKNOWN` (unresolved, ambiguous, out of coverage, stale list, or a real place with no live source enabled).
+  - Capacity: `KNOWN` when published and at most 6 hours old, `STALE` when older (the figure is kept, with its time), `UNKNOWN` when not published. Never zero or full.
+  - A list older than 2 hours is stale: `UNKNOWN`/`SOURCE_STALE`, no shelters listed as current.
+  - Pets and accessibility are `YES`, `NO` or `UNKNOWN` as published. A REQUIRED need removes only a published `NO`; `UNKNOWN` stays, marked.
+  - Closed shelters are never listed as open; details by id still describe them as closed.
+  - Real California places resolve (the shared Census list) but answer `UNKNOWN`/`LIVE_SOURCE_NOT_ENABLED` with a pointer to the county's official list and 211, without any request.
+- Fixtures: the four demo places FireScan uses, with synthetic county lists. Cedar Hollow and Laurel Flats (Ventura): three open shelters (capacity known, unknown and stale) and one closed. Granite Gap (Inyo): a fresh list with no open shelter (`NO_PUBLISHED_MATCH`). Dry Creek Bend (Butte): a stale list (`UNKNOWN`). Scenario time matches FireScan's.
+- ResilienceMesh:
+  - The coordinator lists FireScan, then ShelterFind, then `safety_guide`; `link_labels`, `allowed_peers`, config and CSP (`connect-src`, `frame-src`) name ShelterFind's hosted origin. The instructions say to ask ShelterFind only on `RISK_SIGNAL_PRESENT`.
+  - The page enforces it. Its `engine.onConsent` wrapper (ADR-013) declines a ShelterFind request itself, before any card, unless FireScan's validated result this turn is `RISK_SIGNAL_PRESENT`. Declining sends nothing, so it is always safe; allowing still needs the visitor's own Allow on a second card. The activity feed says ResilienceMesh did not ask ShelterFind and why. Automatic declines are not counted as the visitor's decisions.
+  - The shelter section comes only from ShelterFind's `find_open_shelters` receipt, validated against the contract (`ShelterObserver`), never from model text. Otherwise it says why: not needed, declined, unreachable, malformed, or not consulted. With an `UNKNOWN` risk status it adds that unknown never means safe and points to the official list and 211.
+  - The timeline gains a "ShelterFind searches" step. The hero graphic, network card and KPI show ShelterFind connected.
+- The FEMA Open Shelters adapter stays pending (THIRD_PARTY.md): its endpoint, terms, CORS and fields are unverified and the host is not reachable from this environment. It needs validation and the owner's approval before any live mode.
+- Default Otari model: all three sites now name `alibaba/qwen3-32b` (ADR-022).
+Consequences: with a real model that skips ShelterFind on the risk branch, the section says "not consulted". The runtime's decline message to the model reads "The user declined"; the coordinator's instructions already tell it not to ask without a risk signal. Two consent cards on the risk branch are by design: each partner gets its own approval.

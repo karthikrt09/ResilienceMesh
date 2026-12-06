@@ -15,6 +15,7 @@
     "test:e2e": "node --test --test-concurrency=1 \"e2e/*.test.mjs\"",
     "test": "npm run lint && npm run build -- --check && npm run test:unit && npm run test:e2e",
     "serve:firescan": "node tools/agentify-website/scripts/serve_site.mjs apps/firescan --port 8081 --open-as localhost",
+    "serve:shelterfind": "node tools/agentify-website/scripts/serve_site.mjs apps/shelterfind --port 8083 --open-as localhost",
     "serve:resiliencemesh": "node tools/agentify-website/scripts/serve_site.mjs apps/resiliencemesh --port 8080 --open-as 127.0.0.1"
   },
   "devDependencies": {

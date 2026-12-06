@@ -1,4 +1,4 @@
-// ResilienceMesh's own configuration. The FireScan URL must match the coordinator's
+// ResilienceMesh's own configuration. Each partner URL must match the coordinator's
 // "tools", "link_labels" and the manifest's "allowed_peers"; tests/conformance.test.mjs
 // checks that they agree.
 
@@ -18,6 +18,20 @@ export const FIRESCAN = {
   // FireScan's live read of official public data (ADR-017), used when the visitor picks
   // a real place with the Live (beta) switch.
   liveActionName: "check_live_location_risk",
+};
+
+/**
+ * ShelterFind's published network (ADR-023). ResilienceMesh asks it only when FireScan
+ * reports RISK_SIGNAL_PRESENT; the page declines any other ShelterFind request itself, so
+ * nothing is sent. Hosted on Cloudflare Workers like FireScan; the e2e suite rewrites it to
+ * a local ShelterFind.
+ */
+export const SHELTERFIND = {
+  networkUrl: "https://shelterfind-demo.karthikrt-rt.workers.dev/shelterfind",
+  origin: "https://shelterfind-demo.karthikrt-rt.workers.dev",
+  label: "ShelterFind",
+  toolName: "shelterfind",
+  actionName: "find_open_shelters",
 };
 
 /**

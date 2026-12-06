@@ -1,0 +1,35 @@
+/* ShelterFind page styles. The shared brand (colors, type, components, dark chat) is in
+   css/brand.css, copied from shared/css/brand.css. ShelterFind keeps the network's navy
+   theme with a mint/green accent. */
+:root {
+  --accent: #4ee39a;        /* Mint */
+  --accent-strong: #1fbf75; /* Green */
+  --accent-ink: #157a4a;    /* white text on it: 5.4:1 */
+  --line: rgba(78, 227, 154, 0.16);
+  --line-strong: rgba(78, 227, 154, 0.34);
+}
+body {
+  background:
+    radial-gradient(1100px 560px at 85% -10%, rgba(31, 191, 117, 0.18), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, rgba(53, 207, 255, 0.07), transparent 60%),
+    var(--navy);
+  background-attachment: fixed;
+}
+.hero-compact { grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
+.hero-compact h1 { font-size: clamp(1.8rem, 3.6vw, 2.7rem); max-width: 22em; }
+.hero-compact .lead { max-width: 58em; }
+.command-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); gap: 16px; align-items: start; }
+.task { display: grid; gap: 16px; min-width: 0; }
+.info-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+@media (max-width: 900px) { .command-grid, .info-grid { grid-template-columns: minmax(0, 1fr); } }
+.card > h2 { font-size: 1.1rem; margin: 0 0 12px; }
+.card p { margin: 0 0 10px; }
+.check-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.check-form button { justify-self: start; }
+.needs { display: flex; flex-wrap: wrap; gap: 8px 18px; border: 0; margin: 0; padding: 0; }
+.needs legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: 0.9rem; }
+.needs label { display: inline-flex; gap: 8px; align-items: center; font-size: 0.92rem; }
+.needs select { min-width: 7em; }
+.result { overflow-wrap: anywhere; }
+.result:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
+.table-scroll .sources { overflow-wrap: normal; }

@@ -69,39 +69,53 @@ Rules:
 - Area checked: a Census place's official boundary, read live from the California Department of Technology layer and simplified to about 200 m; coordinates and featured towns without a boundary are checked at their point. If the boundary cannot be read, the result is `UNKNOWN` and no zone service is queried. Any active zone touching the boundary is a signal; the boundary source's note says a zone may cover only part of the place. Coverage needs every county the area touches to be in use.
 - Sources: two zone sources, the county inventory, the place boundary (`kind: "place_boundaries"`, only for a boundary check) and the incident feed. `location.label` says which area was checked: "(real place, official city boundary)", "(… community boundary)" or "(… town centre)".
 
-## `ShelterResult` (owned by ShelterFind; `find_open_shelters`)
+## `ShelterResult` (owned by ShelterFind; `find_open_shelters`, `get_shelter_details`)
+
+Source of truth: `contracts/shelter-result.schema.json` (ADR-023). The runtime's schema subset has no `null`, so optional fields are omitted.
 
 ```json
 {
   "schema": "shelterfind.ShelterResult/v1",
-  "query": { "locationId": "demo-ojai", "lat": 34.448, "lon": -119.243, "maxDistanceKm": 60, "needs": { "pets": null, "accessible": null } },
   "outcome": "RESULTS | NO_PUBLISHED_MATCH | UNKNOWN",
+  "mode": "fixture",
+  "query": { "text": "Cedar Hollow (demo-cedar-hollow)", "maxDistanceKm": 40, "needs": { "pets": "ANY | REQUIRED", "accessible": "ANY | REQUIRED" } },
+  "location": { "resolved": true, "locationId": "demo-cedar-hollow", "label": "…", "county": "Ventura", "lat": 34.47, "lon": -119.2 },
   "shelters": [
     {
-      "shelterId": "…",
+      "shelterId": "SF-VEN-01",
       "name": "…",
       "address": "…",
-      "distanceKm": 18.2,
-      "publishedStatus": "exact source status text (e.g. OPEN)",
-      "capacity": { "published": 250, "population": 120, "asOf": "…", "state": "KNOWN | UNKNOWN | STALE" },
+      "lat": 34.35, "lon": -119.08,
+      "distanceKm": 17.3,
+      "publishedStatus": "exact source status text (e.g. Open)",
+      "statusUpdatedAt": "…",
+      "capacity": { "state": "KNOWN | UNKNOWN | STALE", "published": 250, "population": 112, "asOf": "…", "note": "…" },
       "pets": "YES | NO | UNKNOWN",
       "accessible": "YES | NO | UNKNOWN",
       "operator": "…",
-      "demoHold": { "heldSpaces": 0, "simulated": true },
-      "source": { "…": "SourceRef" }
+      "sourceName": "…"
     }
   ],
+  "note": "optional plain-language note",
   "unknownReasons": [],
-  "sources": [ { "…": "SourceRef" } ],
-  "disclaimer": "Published shelter information can change. Call ahead or follow local officials. Holds are simulated.",
+  "sources": [ { "…": "SourceRef, kind \"shelters\"" } ],
+  "scenarioTime": "2026-08-15T18:00:00Z",
+  "disclaimer": "…",
   "generatedAt": "…"
 }
 ```
 
 Rules:
-- Missing capacity is shown as `capacity.state: "UNKNOWN"`. It is never shown as zero or as full.
+- Missing capacity is shown as `capacity.state: "UNKNOWN"`. It is never shown as zero or as full. A figure older than 6 hours is `STALE` and keeps its time.
 - `NO_PUBLISHED_MATCH` means "no suitable published shelter found". It does not mean "there are no shelters".
-- The shape has no reservation field. `demoHold` is synthetic and always has `simulated: true`.
+- `unknownReasons`: `LOCATION_UNRESOLVED`, `LOCATION_AMBIGUOUS`, `OUT_OF_COVERAGE`, `SOURCE_STALE` (list older than 2 hours), `SOURCE_UNAVAILABLE`, `MALFORMED_RESPONSE`, `LIVE_SOURCE_NOT_ENABLED` (a real place; no live source is approved), `SHELTER_NOT_FOUND` (details by id).
+- A REQUIRED need removes only shelters that publish `NO`; `UNKNOWN` stays.
+- `distanceKm` is omitted for details by id. Closed shelters are never listed by `find_open_shelters`.
+- The shape has no reservation field. `demoHold` (optional) is synthetic and always has `simulated: true`; it is used from Phase 4.
+
+## `CapacityCheck` (owned by ShelterFind; `check_published_capacity`)
+
+Source of truth: `contracts/capacity-check.schema.json`. `{schema: "shelterfind.CapacityCheck/v1", shelterId, found, mode, name?, publishedStatus?, capacity {state, published?, population?, asOf?, note?}, unknownReasons (SHELTER_NOT_FOUND, SOURCE_STALE, SOURCE_UNAVAILABLE), sources, scenarioTime, disclaimer, generatedAt}`. A stale list gives `capacity.state: "UNKNOWN"`. Published capacity is not a reservation.
 
 ## `DemoHoldReceipt` (owned by ShelterFind; `hold_demo_space`, irreversible bridge write)
 

@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <!-- Content-Security-Policy (spec section 4, docs/16 F4): scripts only from this site;
-       connections only to this site, FireScan (its files and its action bridge frame), USGS map tiles and the AI providers offered under
+       connections only to this site, FireScan and ShelterFind (their files and action bridge frames), USGS map tiles and the AI providers offered under
        AI model settings (plus a local model on localhost). A router not listed here is
        refused by the browser; add it here to offer it. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://basemap.nationalmap.gov; font-src 'self'; connect-src 'self' https://firescan-demo.karthikrt-rt.workers.dev https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.groq.com http://localhost:* http://127.0.0.1:*; frame-src 'self' https://firescan-demo.karthikrt-rt.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://basemap.nationalmap.gov; font-src 'self'; connect-src 'self' https://firescan-demo.karthikrt-rt.workers.dev https://shelterfind-demo.karthikrt-rt.workers.dev https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.groq.com http://localhost:* http://127.0.0.1:*; frame-src 'self' https://firescan-demo.karthikrt-rt.workers.dev https://shelterfind-demo.karthikrt-rt.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ResilienceMesh — wildfire help, coordinated by agent websites (demo)</title>
   <meta name="description" content="ResilienceMesh coordinates California wildfire help by asking independent agent websites such as FireScan, with your consent. Synthetic fixture data; not an official warning service.">
@@ -58,11 +58,12 @@
         </div>
       </div>
       <svg class="hero-art" viewBox="0 0 560 420" role="img" aria-labelledby="hero-art-title hero-art-desc">
-        <title id="hero-art-title">The network today: ResilienceMesh connected to FireScan.</title>
-        <desc id="hero-art-desc">Eight more agent websites are planned and not yet built or connected: FireWeather, AirWatch, RouteWatch, MobilityHub, ShelterFind, AnimalSafe, CareConnect and PowerWatch.</desc>
+        <title id="hero-art-title">The network today: ResilienceMesh connected to FireScan and ShelterFind.</title>
+        <desc id="hero-art-desc">Seven more agent websites are planned and not yet built or connected: FireWeather, AirWatch, RouteWatch, MobilityHub, AnimalSafe, CareConnect and PowerWatch.</desc>
         <defs>
           <radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#35cfff" stop-opacity="0.45"/><stop offset="1" stop-color="#35cfff" stop-opacity="0"/></radialGradient>
           <linearGradient id="live-link" x1="0" x2="1"><stop offset="0" stop-color="#35cfff"/><stop offset="1" stop-color="#ffb547"/></linearGradient>
+          <linearGradient id="live-link-shelter" x1="1" x2="0"><stop offset="0" stop-color="#35cfff"/><stop offset="1" stop-color="#4ee39a"/></linearGradient>
         </defs>
         <g stroke="#35cfff" stroke-opacity="0.1" stroke-width="1" fill="none"><path d="M412 90 482 179 458 280 350 346 210 346 102 280 78 179 148 90 280 55Z"/><path d="M412 90 350 346M482 179 102 280M458 280 148 90M210 346 280 55M78 179 412 90"/></g>
         <g fill="#35cfff" fill-opacity="0.3"><circle cx="30" cy="40" r="2.5"/><circle cx="110" cy="18" r="2.5"/><circle cx="450" cy="20" r="2.5"/><circle cx="535" cy="60" r="2.5"/><circle cx="545" cy="300" r="2.5"/><circle cx="470" cy="405" r="2.5"/><circle cx="90" cy="400" r="2.5"/><circle cx="15" cy="250" r="2.5"/><circle cx="200" cy="395" r="2.5"/><circle cx="380" cy="15" r="2.5"/></g>
@@ -71,7 +72,7 @@
         <path d="M280 205 458 280" stroke="#8fd3ff" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="5 7" fill="none"/>
         <path d="M280 205 350 346" stroke="#62e6dc" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="5 7" fill="none"/>
         <path d="M280 205 210 346" stroke="#9a7bff" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="5 7" fill="none"/>
-        <path d="M280 205 102 280" stroke="#35d69a" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="5 7" fill="none"/>
+        <path class="live-link" d="M280 205 102 280" stroke="url(#live-link-shelter)" stroke-width="3" fill="none"/>
         <path d="M280 205 78 179" stroke="#d9b382" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="5 7" fill="none"/>
         <path d="M280 205 148 90" stroke="#ff8fb1" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="5 7" fill="none"/>
         <path d="M280 205 280 55" stroke="#ffd84d" stroke-opacity="0.4" stroke-width="1.6" stroke-dasharray="5 7" fill="none"/>
@@ -99,10 +100,10 @@
           <path transform="translate(200.4 336.4) scale(0.8)" d="M5 16h14M6 16v-6l3-4h6l3 4v6M8 19v-3M16 19v-3" stroke="#9a7bff" stroke-opacity="0.85" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
           <text x="210" y="381" fill="#c3d0df" font-size="12" font-weight="600">MobilityHub</text>
           <text x="210" y="394" fill="#8fa3ba" font-size="10">planned</text>
-          <circle cx="102" cy="280" r="20" fill="#0d1d33" stroke="#35d69a" stroke-opacity="0.65" stroke-width="1.8" stroke-dasharray="4 4"/>
-          <path transform="translate(92.4 270.4) scale(0.8)" d="M4 12 12 5l8 7M7 11v8h10v-8" stroke="#35d69a" stroke-opacity="0.85" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-          <text x="102" y="315" fill="#c3d0df" font-size="12" font-weight="600">ShelterFind</text>
-          <text x="102" y="328" fill="#8fa3ba" font-size="10">planned</text>
+          <circle cx="102" cy="280" r="25" fill="#0e2a1d" stroke="#4ee39a" stroke-width="2.5"/>
+          <path transform="translate(90 268)" d="M2 12 12 4l10 8M5 11v10h14V11" stroke="#4ee39a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          <text x="102" y="322" fill="#4ee39a" font-size="14" font-weight="700">ShelterFind</text>
+          <text x="102" y="336" fill="#a7b6c9" font-size="10.5">connected</text>
           <circle cx="78" cy="179" r="20" fill="#0d1d33" stroke="#d9b382" stroke-opacity="0.65" stroke-width="1.8" stroke-dasharray="4 4"/>
           <path transform="translate(68.4 169.4) scale(0.8)" d="M12 13c-3 0-5 3-5 5 0 1.5 1.5 2 3 1.5s2.5-.5 4 0 3 0 3-1.5c0-2-2-5-5-5ZM8 9.5a1.5 1.5 0 1 0 0-.01M16 9.5a1.5 1.5 0 1 0 0-.01M5 13.5a1.3 1.3 0 1 0 0-.01M19 13.5a1.3 1.3 0 1 0 0-.01" stroke="#d9b382" stroke-opacity="0.85" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
           <text x="78" y="214" fill="#c3d0df" font-size="12" font-weight="600">AnimalSafe</text>
@@ -123,14 +124,14 @@
       <div class="section-head">
         <div>
           <h2 id="command-heading">Wildfire Response Command Center</h2>
-          <p>Ask FireScan, an independent agent website, about a California place or a fictional demo place. Nothing is sent until you approve.</p>
+          <p>Ask FireScan, an independent agent website, about a California place or a fictional demo place. When it reports a risk signal, ShelterFind, another independent site, is asked for open shelters. Nothing is sent until you approve.</p>
         </div>
       </div>
 
       <ul class="kpis" id="kpis" aria-label="This visit at a glance">
         <li class="card kpi">
           <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><circle cx="4" cy="6" r="2"/><circle cx="20" cy="6" r="2"/><circle cx="12" cy="21" r="2"/><path d="M6 7l4 3M18 7l-4 3M12 15v4"/></svg></span>
-          <div><div class="kpi-value" id="kpi-sites">1</div><div class="kpi-label">Agent website connected <span class="nowrap">(FireScan)</span></div></div>
+          <div><div class="kpi-value" id="kpi-sites">2</div><div class="kpi-label">Agent websites connected <span class="nowrap">(FireScan, ShelterFind)</span></div></div>
         </li>
         <li class="card kpi">
           <span class="kpi-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg></span>
@@ -168,7 +169,7 @@
               </div>
               <button type="submit" id="ask-button" class="btn btn-primary">Check with FireScan</button>
             </form>
-            <p id="consent-tip" class="consent-tip"><span class="consent-tip-icon" aria-hidden="true">✋</span><span><strong>One more step after you press Check:</strong> an approval card appears in the <strong>Coordinator assistant</strong> panel <span class="where-wide">on the right</span><span class="where-narrow">below</span>. Press <strong>Allow</strong> there to send your request to FireScan. Nothing is sent until you do.</span></p>
+            <p id="consent-tip" class="consent-tip"><span class="consent-tip-icon" aria-hidden="true">✋</span><span><strong>One more step after you press Check:</strong> an approval card appears in the <strong>Coordinator assistant</strong> panel <span class="where-wide">on the right</span><span class="where-narrow">below</span>. Press <strong>Allow</strong> there to send your request to FireScan. If FireScan reports a risk signal, a second card asks to search ShelterFind for open shelters. Nothing is sent to either site until you allow it.</span></p>
             <div class="quick-actions">
               <span class="hint">Quick actions</span>
               <div id="quick-actions" class="chips"></div>
@@ -188,12 +189,16 @@
             <h3 id="result-heading" class="card-title">Result</h3>
             <div id="rm-result" class="result" tabindex="-1" aria-live="polite"></div>
             <section id="rm-result-map" class="risk-map" aria-label="Map of the place checked" hidden></section>
+            <section id="rm-shelters" class="shelter-section" aria-labelledby="shelters-heading" hidden>
+              <h3 id="shelters-heading">Open shelters <span class="hint">from ShelterFind, only when a risk signal is present</span></h3>
+              <div id="rm-shelter-result" class="result"></div>
+            </section>
           </section>
         </div>
 
         <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
           <h3 id="assistant-heading" class="card-title">Coordinator assistant <span class="hint">runs in your browser</span></h3>
-          <p class="assistant-note">Asks FireScan only with your consent. Default: a built-in demo mock (no AI model, nothing sent anywhere). With your own key under AI model settings, your messages and this page's data go to the provider you choose.</p>
+          <p class="assistant-note">Asks FireScan, and ShelterFind on a risk signal, only with your consent. Default: a built-in demo mock (no AI model, nothing sent anywhere). With your own key under AI model settings, your messages and this page's data go to the provider you choose.</p>
           <p class="assistant-note ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the result card and the official sources it links, follow official emergency alerts, and call 911 if you are in danger. If you connect an AI provider such as Otari, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key.</p>
           <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the official guidance.</p>
           <div id="agent-app">
@@ -210,7 +215,7 @@
       <div class="lower-grid">
         <section class="card" aria-labelledby="activity-heading">
           <h3 id="activity-heading" class="card-title">Agent activity feed <span id="activity-count" class="hint"></span></h3>
-          <p id="activity-empty" class="hint">No activity yet. Check a place to see each step: what the coordinator asked, what you approved and what FireScan returned.</p>
+          <p id="activity-empty" class="hint">No activity yet. Check a place to see each step: what the coordinator asked, what you approved and what FireScan and ShelterFind returned.</p>
           <ol id="activity-list" class="feed"></ol>
         </section>
 
@@ -218,12 +223,12 @@
           <h3 id="network-heading" class="card-title">Network overview</h3>
           <ul class="link-list">
             <li><a id="network-firescan" href="https://firescan-demo.karthikrt-rt.workers.dev/" rel="noopener"><span><strong>FireScan</strong><br><span class="hint">Wildfire evacuation risk signals</span></span><span class="tag tag-live">Connected</span></a></li>
+            <li><a id="network-shelterfind" href="https://shelterfind-demo.karthikrt-rt.workers.dev/" rel="noopener"><span><strong>ShelterFind</strong><br><span class="hint">Open shelters, asked only on a risk signal</span></span><span class="tag tag-live">Connected</span></a></li>
             <li><span class="planned-site"><span class="planned-name"><span class="planned-dot" style="--dot: #ff7a6b" aria-hidden="true"></span><span><strong>FireWeather</strong><br><span class="hint">Red Flag Warnings</span></span></span><span class="tag tag-planned">Planned</span></span></li>
             <li><span class="planned-site"><span class="planned-name"><span class="planned-dot" style="--dot: #8fd3ff" aria-hidden="true"></span><span><strong>AirWatch</strong><br><span class="hint">Smoke and air quality</span></span></span><span class="tag tag-planned">Planned</span></span></li>
             <li><span class="planned-site"><span class="planned-name"><span class="planned-dot" style="--dot: #62e6dc" aria-hidden="true"></span><span><strong>RouteWatch</strong><br><span class="hint">Road closures on the way out</span></span></span><span class="tag tag-planned">Planned</span></span></li>
             <li><span class="planned-site"><span class="planned-name"><span class="planned-dot" style="--dot: #9a7bff" aria-hidden="true"></span><span><strong>MobilityHub</strong><br><span class="hint">Evacuation transport</span></span></span><span class="tag tag-planned">Planned</span></span></li>
-            <li><span class="planned-site"><span class="planned-name"><span class="planned-dot" style="--dot: #35d69a" aria-hidden="true"></span><span><strong>ShelterFind</strong><br><span class="hint">Open shelters and capacity</span></span></span><span class="tag tag-planned">Planned</span></span></li>
-            <li><span class="planned-site"><span class="planned-name"><span class="planned-dot" style="--dot: #d9b382" aria-hidden="true"></span><span><strong>AnimalSafe</strong><br><span class="hint">Pet and livestock evacuation</span></span></span><span class="tag tag-planned">Planned</span></span></li>
+                        <li><span class="planned-site"><span class="planned-name"><span class="planned-dot" style="--dot: #d9b382" aria-hidden="true"></span><span><strong>AnimalSafe</strong><br><span class="hint">Pet and livestock evacuation</span></span></span><span class="tag tag-planned">Planned</span></span></li>
             <li><span class="planned-site"><span class="planned-name"><span class="planned-dot" style="--dot: #ff8fb1" aria-hidden="true"></span><span><strong>CareConnect</strong><br><span class="hint">Access and functional needs</span></span></span><span class="tag tag-planned">Planned</span></span></li>
             <li><span class="planned-site"><span class="planned-name"><span class="planned-dot" style="--dot: #ffd84d" aria-hidden="true"></span><span><strong>PowerWatch</strong><br><span class="hint">Power shutoffs (PSPS)</span></span></span><span class="tag tag-planned">Planned</span></span></li>
           </ul>
@@ -248,7 +253,8 @@
         <li class="card"><h3>You ask</h3><p>Your request goes to ResilienceMesh's coordinator, which runs in your browser.</p></li>
         <li class="card"><h3>You approve</h3><p>A consent card names FireScan, its address and your request. Nothing reaches FireScan until you choose Allow.</p></li>
         <li class="card"><h3>FireScan answers</h3><p>Your browser reads FireScan's public agent files and calls its shared read action <code>check_location_risk</code>.</p></li>
-        <li class="card"><h3>You see the evidence</h3><p>Status, sources, update times, mode and freshness, shown unchanged. If you decline or FireScan cannot be reached, the result is <code>UNKNOWN</code>.</p></li>
+        <li class="card"><h3>Shelters, only if at risk</h3><p>When FireScan reports <code>RISK_SIGNAL_PRESENT</code>, a second card asks to search ShelterFind's <code>find_open_shelters</code>. Otherwise ShelterFind is not contacted. Nothing is reserved.</p></li>
+        <li class="card"><h3>You see the evidence</h3><p>Status, shelters, sources, update times, mode and freshness, shown unchanged. If you decline or FireScan cannot be reached, the result is <code>UNKNOWN</code>.</p></li>
       </ol>
     </section>
   </main>

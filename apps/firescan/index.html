@@ -85,6 +85,7 @@
         <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
           <h2 id="assistant-heading">Ask FireScan</h2>
           <p class="assistant-note">Ask about a demo place or a real California city's wildfire evacuation risk signal; the assistant uses the same checks as the form. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). With your own key, your messages and this page's data go to the LLM provider you choose in the settings below. FireScan has no actions that change anything.</p>
+          <p class="assistant-note ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the result card and the official sources it links, follow official emergency alerts, and call 911 if you are in danger. If you connect an AI provider such as Otari, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key.</p>
           <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
           <div id="agent-app">
             <div data-ns-slot="header"></div>
@@ -125,7 +126,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <p><a class="logo" href="#top" aria-label="FireScan home"><svg aria-hidden="true"><use href="#fs-mark"/></svg><span>Fire<span class="logo-accent">Scan</span></span></a></p>
-      <p>FireScan is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). It is an independent site in the ResilienceMesh demonstration network. Not affiliated with CAL FIRE, Cal OES or any agency. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>). Leaflet map library: BSD-2-Clause (<a href="vendor/leaflet/LICENSE">license</a>).</p>
+      <p>FireScan is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). It is an independent site in the ResilienceMesh demonstration network. Not affiliated with CAL FIRE, Cal OES or any agency. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>). Leaflet map library: BSD-2-Clause (<a href="vendor/leaflet/LICENSE">license</a>). Otari and Mozilla are trademarks of Mozilla; they are named only as one AI provider visitors may choose. This is an independent project, not affiliated with or endorsed by Mozilla or Mozilla.ai.</p>
     </div>
   </footer>
 </body>

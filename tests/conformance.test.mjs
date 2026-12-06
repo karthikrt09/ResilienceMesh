@@ -165,3 +165,14 @@ test("each page sends a restrictive Content-Security-Policy: own scripts only, l
   assert.ok(policies.resiliencemesh["connect-src"].includes(FIRESCAN.origin) && policies.resiliencemesh["frame-src"].includes(FIRESCAN.origin), "RM may reach FireScan and frame its bridge");
 });
 
+test("AI provider notices: both pages say AI answers can be wrong, keys go only to the visitor's provider, and no Mozilla affiliation (Otari terms review, ADR-022)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const app of ["firescan", "resiliencemesh"]) {
+    const text = (await readFile(new URL(`../apps/${app}/index.html`, import.meta.url), "utf8")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    assert.match(text, /Experimental AI demo\. AI answers can be wrong/, app);
+    assert.match(text, /directly from your browser to that provider with your own key/, app);
+    assert.match(text, /call 911/, app);
+    assert.match(text, /not affiliated with or endorsed by Mozilla or Mozilla\.ai/, app);
+  }
+});
+

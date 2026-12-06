@@ -54,7 +54,7 @@ One warning from `check_partner.mjs`: Cloudflare redirects `bridge/action-bridge
 
 ## Follow-ups
 
-Done on 2026-12-06 (ADR-021): F1, F4, F5. Open: F2 (owner decision at submission), F3, F6.
+Done on 2026-12-06: F1, F4, F5 (ADR-021) and F3 (ADR-022, Otari approved with conditions). Open: F2 (owner decision at submission), F6.
 
 - **F1** Remove the `.html` → extensionless redirect for `bridge/action-bridge.html` (Cloudflare assets `html_handling`), then re-run `check_partner.mjs` on the hosted sites until it shows no warning.
 - **F2** Before submission, with the owner's approval:

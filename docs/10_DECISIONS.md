@@ -244,3 +244,16 @@ Decision:
 - Tests: `e2e/byok.test.mjs` answers a fake visitor router with Playwright. It shows that every model call, FireScan's included, uses the visitor's key, router and model, and that FireScan's server receives no Authorization header, cookie or key in a URL. It also shows that a second FireScan call in one query is refused and shown in the activity feed. A conformance test checks both pages' policies.
 Consequences: a new AI provider or data host must be added to the policy. Unknown paths return the home page with status 200 instead of a 404.
 
+## ADR-022: Otari approved with conditions; AI and provider notices on both pages
+Status: Accepted (2026-12-06; the owner reviewed Otari's terms with an AI assistant and shared the verdict "allowed with conditions")
+Context: Otari is the official examples' default BYOK router, and the owner tested it on both sites. Its terms review was open (docs/16 F3).
+Decision: keep Otari as an optional visitor choice, under the review's five conditions.
+1. No shared or publisher key. The visitor's own key only, never in the repository or published files (already true; no publisher-funded proxy).
+2. OAuth over HTTPS with PKCE S256, the site origin as `client_id`, and tokens kept out of URLs. The unmodified official runtime already does this.
+3. Both pages say this is an experimental AI demo whose answers can be wrong, point to the result card's official sources and official alerts, and say to call 911.
+4. Both footers say Otari and Mozilla are trademarks of Mozilla, named only as a provider choice, and that the project is independent, not affiliated with or endorsed by Mozilla or Mozilla.ai. No Otari or Mozilla logos or names in project names.
+5. Both pages say that, with a connected provider, messages go directly from the browser to that provider with the visitor's own key, and that logging and retention follow the visitor's account there.
+
+A conformance test checks the notices. The review was done with an AI assistant from the owner's browser; this environment cannot reach otari.ai. Re-read the terms before submission if they change.
+Consequences: wording only; the default judging path (keyless mock, fixture data) is unchanged. Use `alibaba/qwen3-32b` with Otari; the model Connect with Otari fills in returned 502 at test time.
+

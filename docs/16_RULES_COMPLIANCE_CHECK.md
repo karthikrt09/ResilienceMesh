@@ -61,7 +61,7 @@ Done on 2026-12-06 (ADR-021): F1, F4, F5. Open: F2 (owner decision at submission
   - make the repository public and add a licence (e.g. Apache-2.0, to match the runtime);
   - check the history for anything private first; commits carry the owner's personal email as author.
   - Optionally package reusable parts for the community (Potential Impact): the California place list and search box, the live evacuation-zone adapter, and the risk map. Optionally list the sites in the official `docs/agentic_websites.md` through a pull request, as other entrants do.
-- **F3** Re-check the Otari terms, or keep Otari out of the demo and video. Keep the CAL FIRE attribution as it is.
+- **F3** Re-check the Otari terms, or keep Otari out of the demo and video. Keep the CAL FIRE attribution as it is. Update 2026-12-06: the owner connected Otari on both hosted sites. `alibaba/qwen3-32b` works; the default `alibaba/qwen3.8-flash` returned 502 (feedback for the submission's Otari question). The terms review is still open.
 - **F4** Add a page Content-Security-Policy to both sites that allows:
   - self;
   - the ArcGIS and USGS hosts;

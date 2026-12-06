@@ -40,8 +40,8 @@ One warning from `check_partner.mjs`: Cloudflare redirects `bridge/action-bridge
 | Text description; screenshots | To do (Phase 6) | `docs/09` |
 | Video under 2 minutes, browser footage, **the entrant's own (not AI-generated) narration**, public on YouTube, no third-party trademarks or music without permission | To do (Phase 6) | `docs/09`. Avoid showing agency logos and the fire.ca.gov site; use no music, or only licensed music. |
 | If Otari is used: give the Otari account email and a sentence of feedback | Conditional | Only if the demo or video uses Otari |
-| Eligibility: Employee Entrants (Cognizant, Mozilla, NANDA/MIT, AWS, UT Austin, AI Commons, and affiliates) can win only the Employee Prize; no project funded by the Sponsor; no work done as a job duty | Owner to confirm | Personal accounts and equipment (`docs/13`) |
-| "Everything you build is open source" (Overview); shared tools count toward Potential Impact | Gap | The repository is **private** and has **no LICENSE**. See F2. |
+| Eligibility: Employee Entrants (Cognizant, Mozilla, NANDA/MIT, AWS, UT Austin, AI Commons, and affiliates) can win only the Employee Prize; no project funded by the Sponsor; no work done as a job duty, or with Sponsor or Partner resources not available to all entrants | Confirmed 2026-12-06 | The owner is a Cognizant employee, so this is an **Employee Entrant** (Employee Prize only), which the owner accepts. The company invited employees to take part. The project is a personal portfolio project, built with personal accounts and public tools only (`docs/13`). |
+| "Everything you build is open source" (Overview); shared tools count toward Potential Impact | In progress | Apache-2.0 `LICENSE` and `NOTICE` added; the history was scanned (no keys or private data); the work is merged to `main`. The owner makes the repository public on GitHub. |
 
 ## Spec items worth strengthening (Technological Implementation)
 
@@ -54,7 +54,7 @@ One warning from `check_partner.mjs`: Cloudflare redirects `bridge/action-bridge
 
 ## Follow-ups
 
-Done on 2026-12-06: F1, F4, F5 (ADR-021) and F3 (ADR-022, Otari approved with conditions). Open: F2 (owner decision at submission), F6.
+Done on 2026-12-06: F1, F4, F5 (ADR-021) and F3 (ADR-022, Otari approved with conditions). Open: F2 (the owner switches the repository to public), F6.
 
 - **F1** Remove the `.html` → extensionless redirect for `bridge/action-bridge.html` (Cloudflare assets `html_handling`), then re-run `check_partner.mjs` on the hosted sites until it shows no warning.
 - **F2** Before submission, with the owner's approval:

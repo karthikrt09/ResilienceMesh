@@ -56,6 +56,7 @@ For each task:
 5. Run lint, type-check, tests, production build, conformance checks, and relevant browser tests.
 6. Update `docs/10_DECISIONS.md` for material decisions.
 7. Update `docs/11_PROGRESS.md` with status and next action.
+   After each phase, also update the public `README.md` (features, status table, how to try it).
 8. Pause only for legal/IP risk, paid commitment, missing credentials, irreversible design choice, or conflict with the official specification.
 
 ## Definition of done

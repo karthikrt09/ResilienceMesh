@@ -1,0 +1,20 @@
+ResilienceMesh and FireScan
+Copyright 2026 karthikrt09 and the ResilienceMesh contributors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This repository also contains third-party material under its own licence, kept
+next to it and listed in THIRD_PARTY.md:
+
+- tools/agentify-website/ and each site's runtime/: the official Open Agentic Web
+  agentify-website skill and browser runtime by Cognizant AI Lab (Apache License 2.0;
+  tools/agentify-website/LICENSE and runtime/LICENSE.txt), copied unchanged.
+- shared/vendor/leaflet/ and each site's vendor/leaflet/: Leaflet 1.9.4
+  (BSD 2-Clause; vendor/leaflet/LICENSE).
+- shared/fonts/ and each site's fonts/: Montserrat by The Montserrat Project Authors
+  (SIL Open Font License 1.1; fonts/OFL.txt).
+- shared/js/ca-places.js: California place names, points and counties from the
+  California Department of Technology's public-domain Census layers.
+
+Live data shown by the sites (CAL FIRE, Cal OES, NIFC, USGS) is read from public
+government services at the time of use and is not part of this repository.

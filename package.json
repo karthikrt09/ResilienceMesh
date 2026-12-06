@@ -1,9 +1,12 @@
 {
   "name": "resiliencemesh-monorepo",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "description": "ResilienceMesh and FireScan open agentic websites (Phase 1). Static sites; no runtime dependencies.",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "sync": "node tools/sync.mjs",
     "build": "node tools/build.mjs",

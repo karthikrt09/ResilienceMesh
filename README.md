@@ -1,45 +1,60 @@
-# ResilienceMesh: From Wildfire Risk to Coordinated Action
+# ResilienceMesh: wildfire help, coordinated by agent websites
 
-## Elevator pitch
-ResilienceMesh is an Open Agentic Web solution for California wildfire response. A person asks one question, and ResilienceMesh coordinates independent agent-enabled websites to assess wildfire and evacuation risk, locate relevant shelters, and return one consolidated response. The specialist websites remain useful to people directly while also exposing reusable capabilities that compatible agents can discover and use.
+**Live demo:** [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) · [FireScan](https://firescan-demo.karthikrt-rt.workers.dev/)
 
-## Target architecture
+ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/). It shows how independent websites can work together through AI agents that run in the visitor's browser. A person asks one question about a California place. ResilienceMesh asks a specialist site, FireScan, through the official open agentic web mechanism, and only after the person approves. It then shows FireScan's evidence-backed answer, with sources, update times and a map.
 
-1. **ResilienceMesh**: user entry point, coordinator, consolidated response, action review.
-2. **FireScan**: standalone human- and agent-facing wildfire/evacuation intelligence website.
-3. **ShelterFind**: standalone human- and agent-facing shelter discovery website.
-4. **MobilityHub**: stretch goal after the three-site MVP is stable.
+> **Demonstration only.** This is not an official emergency or warning service. Follow official emergency alerts and local authorities, and call 911 if you are in immediate danger. AI answers can be wrong; demo places are fictional and their data is synthetic.
 
-## MVP user journey
+## What it does
 
-1. User enters a California location and asks: `Is there a wildfire risk near me?`
-2. ResilienceMesh discovers/calls FireScan through the official Open Agentic Web mechanism.
-3. FireScan returns `Risk signal present`, `No identified risk`, or `Unknown`, with evidence and freshness information.
-4. If a risk signal exists, ResilienceMesh discovers/calls ShelterFind.
-5. ShelterFind returns suitable published shelter information.
-6. ResilienceMesh presents one consolidated response without making the user visit the specialist sites.
-7. The user may request a **simulated** shelter hold.
-8. ResilienceMesh shows an action-review screen and acts only after explicit approval.
+- **Two independent websites, each usable on its own.**
+  - [FireScan](https://firescan-demo.karthikrt-rt.workers.dev/) checks a California place for wildfire evacuation risk signals.
+  - [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) is the coordinating portal.
+  - Each publishes its own agent network (`agent-manifest.json` + `.network.json`), runs it in the browser with the official runtime, and has its own assistant and AI model settings.
+- **Sites calling sites, with consent.**
+  - ResilienceMesh's coordinator calls FireScan's network by URL.
+  - A consent card names FireScan's address and the exact request, and nothing is sent until the visitor presses **Allow**.
+  - FireScan's network then runs in the visitor's browser, on the visitor's model and key.
+  - FireScan shares read-only checks with other sites through its action bridge. A separate test site uses them too.
+- **Three honest answers.**
+  - `RISK_SIGNAL_PRESENT`, `NO_IDENTIFIED_RISK` or `UNKNOWN`.
+  - `UNKNOWN` never means safe, and distance to a fire is never treated as an evacuation status.
+  - Every answer lists its sources, their update and retrieval times, live or demo mode, and freshness.
+- **Real official data, or repeatable demo data.**
+  - Type **demo** for four fictional places with deterministic synthetic results, which is the judging path.
+  - Or type any of the 1,600+ California cities and communities to check them live.
+  - Live checks read the official CAL FIRE and Cal OES evacuation zones, the Cal OES county inventory and NIFC wildfire incidents. Each place is matched against its official Census boundary, not just its centre point.
+- **A map after a live check.**
+  - The place boundary, the evacuation zones coloured by official status (stale records dashed) and nearby fires.
+  - Drawn on USGS The National Map (public domain, no key).
+- **Privacy and safety by design.**
+  - No login, no tracking, no GPS, no address search, and no real personal data.
+  - The default AI is a free, keyless demo mock. A visitor's own key stays in their browser and goes only to the provider they choose, never to another site (tested).
+  - Each page sends a restrictive Content-Security-Policy.
 
-## Source of truth
+## How it maps to the Open Agentic Web specification
 
-Before implementing manifests, browser runtime, discovery, or inter-site interaction, read the exact challenge specification:
+| Requirement | Where |
+|---|---|
+| Public JSON describing the agent network | `apps/<site>/agent-manifest.json`, `apps/<site>/<site>.network.json` (CORS `*`) |
+| Browser runtime | `apps/<site>/runtime/`: the official runtime, copied unchanged (checked by `node tools/sync.mjs --check`) |
+| Interface for users and agents | Each site's page and chat; FireScan's shared reads in `apps/firescan/bridge/` |
+| AI model and key settings | The runtime's ⚙ AI model settings panel |
+| Calls between sites | `resiliencemesh.hocon` lists FireScan's network URL; `allowed_peers` names its origin |
 
-https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md
+Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/worldwide_agentic_web_mvp_spec.md). Decisions and the requirement-by-requirement mapping: `docs/10_DECISIONS.md`, `docs/12_SPEC_REQUIREMENTS_EXTRACT.md`, `docs/16_RULES_COMPLIANCE_CHECK.md`.
 
-If this package conflicts with the challenge-frozen specification, challenge rules, or official examples, the official material wins.
+## Try it
 
-## Judge-safe principle
+1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/). Demo Cedar Hollow is already selected.
+2. Press **Check with FireScan**, then press **Allow** on the highlighted card in the Coordinator assistant panel.
+3. Type a real place, such as `Porterville` or `Paradise`, to check live official data and see the map.
+4. Optional: under ⚙ AI model settings, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-32b`) for written answers from a real model.
 
-The full core demonstration must run from deterministic local fixtures without requiring a live API, database, external LLM, login, or paid service. Live public data is optional enrichment.
+## Run locally
 
-## First instruction to Claude Code
-
-Read `CLAUDE.md`, `README.md`, and every file in `docs/`. Then execute `prompts/00_BOOTSTRAP_SPEC_AND_DATA.md`. Do not begin feature development until Phase 0 is complete.
-
-## Run Phase 1 locally (ResilienceMesh -> FireScan)
-
-Needs Node 22 or later. Playwright (Chromium) is needed only for the e2e tests. There are no runtime dependencies: both sites are static.
+Needs Node.js 22 or later. The sites are static files with no runtime dependencies. Playwright with Chromium is needed only for the browser tests.
 
 ```bash
 node tools/agentify-website/scripts/serve_site.mjs apps/firescan --port 8081 --open-as localhost
@@ -49,22 +64,52 @@ node tools/agentify-website/scripts/serve_site.mjs apps/firescan --port 8081 --o
 node tools/agentify-website/scripts/serve_site.mjs apps/resiliencemesh --port 8080 --open-as 127.0.0.1
 ```
 
-Then open:
-- http://localhost:8081/ for FireScan;
-- http://127.0.0.1:8080/ for ResilienceMesh.
+Then open http://localhost:8081/ (FireScan) and http://127.0.0.1:8080/ (ResilienceMesh). The sites must run on different origins. A local ResilienceMesh calls FireScan's hosted address, set in `apps/resiliencemesh/js/config.js`; the browser tests point a temporary copy at the local FireScan.
 
-The two sites must run on different origins, as above. ResilienceMesh calls FireScan's **hosted** address (`https://firescan-demo.karthikrt-rt.workers.dev/firescan`, set in `apps/resiliencemesh/js/config.js`), so a local ResilienceMesh works even without the local FireScan running. The e2e tests point a temporary copy at the local FireScan instead.
-
-Hosted (Cloudflare Workers, deployed from this repository on every push):
-- FireScan: https://firescan-demo.karthikrt-rt.workers.dev/
-- ResilienceMesh: https://resiliencemesh.karthikrt-rt.workers.dev/ Both use the keyless `browser://mock` router by default; add a key under "AI model settings" to use a real model.
-
-Tests:
+## Tests
 
 ```bash
 npm test
 ```
 
-This runs lint, sync and the official build check, the unit and conformance tests, and the Chromium e2e suite. The e2e suite starts its own servers on ports 8080–8082, so stop any servers you started first.
+This runs lint, the sync and official build checks, the unit and conformance tests, and the Chromium browser suite. The browser suite starts its own servers on ports 8080–8082, so stop any you started. Tests never reach the internet: live sources are answered from saved real responses in `tests/fixtures/live/`, and map tiles and AI providers are stubbed.
 
-Layout: `apps/` (one static site per folder), `contracts/` (result schemas), `tools/` (the vendored official skill, plus the sync, build and lint tools), `tests/`, `e2e/`. See `docs/10_DECISIONS.md` (ADR-011) and `docs/11_PROGRESS.md`.
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `apps/firescan/`, `apps/resiliencemesh/` | One static site each (deployed to Cloudflare Workers from this repository) |
+| `shared/` | Code, styles, fonts and libraries copied into each site by `tools/sync.mjs` |
+| `contracts/` | The result JSON Schema both sites share |
+| `tools/` | The vendored official skill (`tools/agentify-website/`), plus the sync, build, lint and place-list tools |
+| `tests/`, `e2e/` | Unit/conformance tests and browser tests |
+| `docs/` | Product brief, architecture, decisions (ADRs), progress and compliance notes |
+
+## Status
+
+| Phase | Status |
+|---|---|
+| 0. Pin the spec, run the official examples | Done |
+| 1. ResilienceMesh and FireScan, consent and demo data | Done |
+| 2. Live official data, every California place, map, place search | Done |
+| Rules and spec check, CSP, key-safety tests, Otari review | Done |
+| 3. ShelterFind (shelter information site) | Next |
+| 4. Action review and a simulated, approved action | Planned |
+| 5. MobilityHub (stretch) | Planned |
+| 6. Release and submission | Planned |
+
+Latest details: `docs/11_PROGRESS.md`.
+
+## Data sources and credits
+
+- **CAL FIRE** "California Evacuation Status Zones".
+- **Cal OES** "California Evacuation Aggregation Layer" and "County Evacuation Inventory".
+- **NIFC** WFIGS "Current Wildland Fire Incident Locations".
+- **California Department of Technology** Census place and county boundaries (public domain).
+- **USGS** The National Map basemaps (public domain).
+
+All are read live from public services and attributed in every result. No agency logos are used, and the project is not affiliated with any agency. Otari and Mozilla are trademarks of Mozilla; the project is independent and not affiliated with or endorsed by Mozilla or Mozilla.ai. Full register: `THIRD_PARTY.md`.
+
+## Licence
+
+Apache License 2.0 (`LICENSE`). Third-party parts keep their own licences: the official runtime (Apache-2.0), Leaflet (BSD-2-Clause) and Montserrat (SIL OFL 1.1). See `NOTICE`.

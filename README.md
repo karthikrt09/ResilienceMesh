@@ -65,7 +65,7 @@ Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/ma
    FireScan's answer appears as soon as it arrives, while ShelterFind is asked. Try demo Laurel Flats too: no risk signal, so ShelterFind is not contacted.
 3. Under the Cedar Hollow shelters, press **Review a simulated hold**, check the Action Review, then **Approve and open ShelterFind** and **Place simulated hold** in ShelterFind's window (allow pop-ups if asked). The receipt appears on ResilienceMesh, and ShelterFind's page lists the hold under Simulated holds.
 4. Type a real place, such as `Porterville` or `Paradise`, to check live official data and see the map.
-5. Optional: under ⚙ AI model settings, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-32b`) for written answers from a real model.
+5. Optional: under ⚙ AI model settings, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-235b-a22b-instruct-2507`) for written answers from a real model. A model that does not "think" before answering is much faster here: the Cedar Hollow demo finished in 29 s with that model and in 141 s with `alibaba/qwen3-32b`.
 
 ## Run locally
 

@@ -190,6 +190,13 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 
 - Speed, second pass (ADR-025 amendment): partner bridges now fetch their modules in parallel (about 25–30% faster first loads in a 150 ms-latency test), and FireScan and ShelterFind give other agent websites a 3-sentence answer, which shortens real-model replies. With the keyless mock the hosted gaps were already about 2 s; a real model adds its own reply time to every step.
 
+- Real-model timing (2026-12-06, owner's Otari key, hosted sites, Cedar Hollow, Allows clicked at once; seconds from Ask to FireScan's card / FireScan's result / ShelterFind's card / final answer):
+  - `alibaba/qwen3-32b`: 7.9 / 19.3 / 49.3 / 140.8. Every call "thinks" first (hidden reasoning tokens), and Otari served it at about 12 tokens a second, so single replies took up to 45 s.
+  - `alibaba/qwen3-235b-a22b-instruct-2507`: 2.4 / 5.6 / 9.8 / 28.7. Both partners asked, correct statuses.
+  - `alibaba/qwen3-30b-a3b-instruct-2507`: 2.4 / 5.2 / 11.3 / 39.9. Correct.
+  - `google/gemini-3.1-flash-lite`: 3.4 / 8.4 / 12.6 / 22.5. Correct.
+  - Tried and rejected: adding Qwen3's `/no_think` switch to the three sites' instructions. It removed the thinking, but in 2 of 2 local runs ResilienceMesh then answered without asking ShelterFind, so it was reverted. Nothing in the sites changed; the README now suggests a non-thinking model.
+
 ## Next action
 
 Phase 4 is done: Action Review and the simulated hold are verified on the hosted sites, and the accessibility, phone-width and 90-second checks pass. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).

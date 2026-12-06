@@ -360,3 +360,9 @@ select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
 .judge-note strong { color: var(--white); }
 .judge-note kbd { font: inherit; font-weight: 800; color: #b39dff; border: 1px solid rgba(154, 123, 255, 0.6); border-radius: 6px; padding: 0 6px; background: rgba(154, 123, 255, 0.12); }
 @media (max-width: 560px) { .pc-option { grid-template-columns: minmax(0, 1fr) auto; } .pc-badge { display: none; } .pc-keys { display: none; } }
+.planned-name { display: flex; gap: 10px; align-items: flex-start; }
+.planned-dot { flex: none; width: 9px; height: 9px; margin-top: 6px; border-radius: 50%; border: 1.5px dashed var(--dot); background: color-mix(in srgb, var(--dot) 25%, transparent); }
+.planned-site { align-items: center; padding: 7px 12px; }
+.planned-site .hint { font-size: 0.8rem; }
+.planned-site .tag { font-size: 0.62rem; }
+#network .link-list li + li { margin-top: 6px; }

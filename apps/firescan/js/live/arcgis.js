@@ -76,7 +76,7 @@ function featuresOf(body) {
  * :param fetchImpl: A fetch function.
  * :param layerUrl: The layer URL (…/FeatureServer/0).
  * :param area: {point: {lat, lon}} or {polygon: {rings}} in WGS84.
- * :param options: {outFields, where, distanceKm, returnGeometry, timeoutMs, signal}.
+ * :param options: {outFields, where, distanceKm, returnGeometry, simplifyDegrees, timeoutMs, signal}.
  * :return: The features' list of {attributes, geometry}.
  * :raises LiveSourceError: As getJson, plus an ArcGIS error body or a missing feature list.
  */
@@ -98,6 +98,10 @@ export async function queryLayer(fetchImpl, layerUrl, area, options = {}) {
   if (options.distanceKm) {
     params.set("distance", String(options.distanceKm));
     params.set("units", "esriSRUnit_Kilometer");
+  }
+  if (options.returnGeometry && options.simplifyDegrees) {
+    params.set("maxAllowableOffset", String(options.simplifyDegrees));
+    params.set("geometryPrecision", "5");
   }
   const body = area.polygon
     ? await getJson(fetchImpl, `${layerUrl}/query`, { ...options, form: params.toString() })

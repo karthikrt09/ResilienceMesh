@@ -73,6 +73,7 @@
           <section class="card result-card" aria-label="Result">
             <p id="result-empty" class="hint">Choose a place and press <strong>Check wildfire risk</strong>. The result shows its sources, their update times, the mode and freshness.</p>
             <div id="result" class="result" tabindex="-1" aria-live="polite" hidden></div>
+            <section id="result-map" class="risk-map" aria-label="Map of the place checked" hidden></section>
           </section>
         </div>
 
@@ -98,6 +99,7 @@
           <p><strong>Real places (live, beta):</strong> every California city and census-designated community, or any California coordinates, read at the moment you check from public official services:</p>
           <ul class="data-sources">
             <li>California Department of Technology, <em>California 2025 Census Designated Places</em>: the place's official boundary, so an order anywhere in the place is found, not only at its centre. The list of names ships with the page; no geocoding service is used.</li>
+            <li>USGS The National Map: the satellite (USDA NAIP) and topographic basemap under a live result's map, public domain, drawn with Leaflet. The map is for orientation only; the written result is the answer.</li>
             <li>CAL FIRE, <em>California Evacuation Status Zones</em>, and Cal OES, <em>California Evacuation Aggregation Layer</em>: active evacuation zones. An Evacuation Order, Warning, Shelter in Place or Advisory that touches the place (or contains the coordinates) is a risk signal, quoted in the source's own words. A signal may cover only part of a place: check your own zone on your county's page.</li>
             <li>Cal OES, <em>County Evacuation Inventory</em>: whether each county the place touches publishes evacuation data at all. If it does not, the answer is UNKNOWN, never safe.</li>
             <li>National Interagency Fire Center, <em>WFIGS current wildfire incidents</em>: nearby fires, as context only.</li>
@@ -118,7 +120,7 @@
   <footer class="site-footer">
     <div class="wrap">
       <p><a class="logo" href="#top" aria-label="FireScan home"><svg aria-hidden="true"><use href="#fs-mark"/></svg><span>Fire<span class="logo-accent">Scan</span></span></a></p>
-      <p>FireScan is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). It is an independent site in the ResilienceMesh demonstration network. Not affiliated with CAL FIRE, Cal OES or any agency. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>).</p>
+      <p>FireScan is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). It is an independent site in the ResilienceMesh demonstration network. Not affiliated with CAL FIRE, Cal OES or any agency. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>). Leaflet map library: BSD-2-Clause (<a href="vendor/leaflet/LICENSE">license</a>).</p>
     </div>
   </footer>
   <script type="module">

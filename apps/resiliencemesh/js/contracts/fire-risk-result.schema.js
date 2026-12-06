@@ -173,6 +173,16 @@ export const FIRE_RISK_RESULT_SCHEMA = {
                 "type": "number",
                 "minimum": 0
               },
+              "lat": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "lon": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
               "acres": {
                 "type": "number",
                 "minimum": 0

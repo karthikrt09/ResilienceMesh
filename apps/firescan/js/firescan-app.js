@@ -12,6 +12,28 @@ export class FireScanPage {
   constructor() {
     this.lastResult = null;
     this.listeners = new Set();
+    this.mapsEnabled = false;
+    this.lastMapData = null;
+  }
+
+  /**
+   * Ask live checks for map shapes too. Only the visible page calls this; the bridge that
+   * other sites call never does, so their checks stay lean (ADR-020).
+   */
+  enableMaps() {
+    this.mapsEnabled = true;
+  }
+
+  /**
+   * The map shapes read with a result, if any.
+   *
+   * :param result: A FireRiskResult.
+   * :return: {area, point, zones, incidents} or null.
+   */
+  mapDataFor(result) {
+    const data = this.lastMapData;
+    if (!data || !result?.location?.resolved) return null;
+    return data.locationId === result.location.locationId && data.generatedAt === result.generatedAt ? data : null;
   }
 
   /**
@@ -37,7 +59,8 @@ export class FireScanPage {
    *   question's answer stays in view.
    */
   async checkLiveLocationRisk(location, options = {}) {
-    const result = await checkLiveLocationRisk(location, options);
+    const onMapData = this.mapsEnabled ? (data) => { this.lastMapData = data; } : undefined;
+    const result = await checkLiveLocationRisk(location, { ...options, onMapData });
     if (result.location.resolved) {
       this.lastResult = result;
       for (const listener of this.listeners) listener(result);

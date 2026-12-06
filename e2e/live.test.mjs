@@ -34,7 +34,26 @@ async function serveLive(context, scenario, failing = []) {
     if (failing.includes(key)) return route.fulfill({ status: 503, headers, body: "{}" });
     return route.fulfill({ status: 200, headers, body: await readFile(path.join(LIVE_FIXTURES, scenario, `${key}.json`), "utf8") });
   });
+  // USGS basemap tiles: a stub image, so the map works with no network (ADR-020).
+  Object.defineProperty(seen, "tiles", { value: 0, writable: true, enumerable: false });
+  await context.route(/basemap\.nationalmap\.gov\//, (route) => {
+    seen.tiles += 1;
+    return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: TILE });
+  });
   return seen;
+}
+
+// A 1x1 dark PNG.
+const TILE = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+
+/**
+ * Wait for a map to finish drawing in a container.
+ *
+ * :param page: The page.
+ * :param selector: The map container.
+ */
+async function waitForMap(page, selector) {
+  await page.waitForSelector(`${selector} .leaflet-container .leaflet-tile-loaded`, { timeout: 15000 });
 }
 
 /**
@@ -85,6 +104,11 @@ test("FireScan live: one search box; demo is the default, 'demo' lists the demo 
   for (const words of [/LIVE · official public data/, /Advisory — zone MAD-E0431, Madera/, /\(stale\)/, /confirm with the county/, /CAL FIRE: California Evacuation Status Zones/, /Cal OES does not verify or certify/, /LIVE/]) assert.match(text, words);
   assert.ok(await page.locator('#result a[href^="https://www.arcgis.com/home/item.html"]').count() >= 2);
   assert.ok(seen.length >= 7, "Every live source was read.");
+  await waitForMap(page, "#result-map");
+  assert.match(await page.innerText("#result-map .risk-map-legend"), /Place checked/);
+  assert.match(await page.getAttribute("#result-map .risk-map-canvas", "aria-label"), /Map of 37\.2824, -119\.6510/);
+  assert.match(await page.innerText("#result-map .leaflet-control-attribution"), /USGS The National Map/);
+  assert.ok(seen.tiles > 0, "USGS tiles were requested (and stubbed)");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -117,6 +141,7 @@ test("FireScan live: a source that fails makes the result UNKNOWN, and a demo ch
   await waitForStatus(page, "#result");
   assert.equal(await page.getAttribute("#result", "data-status"), "RISK_SIGNAL_PRESENT");
   assert.deepEqual(seen, [], "A demo check must not contact any live service.");
+  assert.equal(await page.isVisible("#result-map"), false, "demo places get no map");
   await choosePlace(page, "Ojai", "live-ojai");
   assert.match(await page.innerText("#check-button"), /live/i);
   await page.click("#check-button");
@@ -148,6 +173,10 @@ test("ResilienceMesh: a demo place is the default; a real place asks FireScan's 
   assert.match(text, /Ojai, Ventura County/);
   assert.match(text, /check_live_location_risk/);
   assert.match(await page.locator("#activity-list").textContent(), /check_live_location_risk returned NO_IDENTIFIED_RISK from live official data/);
+  await waitForMap(page, "#rm-result-map");
+  assert.match(await page.getAttribute("#rm-result-map .risk-map-more", "href"), /\/\?place=live-ojai#check$/);
+  assert.match(await page.innerText("#rm-result-map .risk-map-legend"), /Place checked/);
+  assert.doesNotMatch(await page.innerText("#rm-result-map .risk-map-legend"), /No active evacuation zone/, "RM has no zone shapes to judge by");
   assert.ok(seen.length >= 7);
   assert.deepEqual(errors, []);
   await context.close();
@@ -165,6 +194,10 @@ test("FireScan live: any California city typed in the search is checked against 
   assert.match(text, /Porterville, Tulare County \(real place, official city boundary\)/);
   assert.match(text, /only part of the place/);
   assert.ok(seen.some((url) => url.includes("California_Census_Designated_Places_2025")), "the boundary was read");
+  await waitForMap(page, "#result-map");
+  assert.match(await page.innerText("#result-map .risk-map-legend"), /Official place boundary/);
+  assert.match(await page.innerText("#result-map .risk-map-legend"), /No active evacuation zone/);
+  assert.equal(await page.locator("#result-map path.leaflet-interactive, #result-map svg path").count() > 0, true, "the boundary is drawn");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -192,5 +225,23 @@ test("ResilienceMesh: the place search sends any California city to FireScan's l
   assert.match(await page.locator("#rm-result").innerText(), /Porterville, Tulare County/);
   assert.ok(seen.length >= 8);
   assert.deepEqual(errors, [], errors.join("\n"));
+  await context.close();
+});
+
+test("FireScan: ResilienceMesh's map link (?place=) opens the place's live check and full map; a bad id does nothing", async () => {
+  // Open the plain page first so the saved answers are in place before the link checks.
+  const { page, context, errors } = await openPage(env.browser, URLS.firescan);
+  const seen = await serveLive(context, "covered-no-zone");
+  await page.goto(`${URLS.firescan}?place=live-ojai#check`);
+  await waitForStatus(page, "#result");
+  assert.match(await page.inputValue("#place-input"), /^Ojai, Ventura County/);
+  assert.equal(await page.getAttribute("#result", "data-status"), "NO_IDENTIFIED_RISK");
+  await waitForMap(page, "#result-map");
+  assert.match(await page.innerText("#result-map .risk-map-legend"), /Official place boundary/);
+  assert.ok(seen.length >= 8);
+  await page.goto(`${URLS.firescan}?place=demo-cedar-hollow`);
+  await page.waitForSelector("#place-input");
+  assert.equal(await page.isVisible("#result"), false, "only real place ids start a check");
+  assert.deepEqual(errors, []);
   await context.close();
 });

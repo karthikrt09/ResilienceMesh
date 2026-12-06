@@ -90,6 +90,12 @@ export const LIVE_SOURCES = {
 export const BOUNDARY_SIMPLIFY_DEGREES = 0.002;
 
 /**
+ * How much zone shapes are simplified when the page asks for them to draw a map (about
+ * 50 m). Map shapes are for display only; the result never carries them (ADR-020).
+ */
+export const MAP_SIMPLIFY_DEGREES = 0.0005;
+
+/**
  * Featured real places, shown first in the place list: wildfire-prone communities, plus
  * San Francisco, whose county publishes no evacuation data, so it shows an honest UNKNOWN.
  * Every id is a California Census place from ../ca-places.js (checked by tests), except the

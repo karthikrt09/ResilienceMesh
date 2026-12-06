@@ -16,7 +16,8 @@
 | American Red Cross | Shelter map | – | Not used (no scraping) | – | – | – | Rejected |
 | The Montserrat Project Authors | Montserrat 400/600/700/800 latin woff2, from npm `@fontsource/montserrat` 5.3.0 | All | Brand typeface (ADR-016) | SIL Open Font License 1.1 (`shared/fonts/OFL.txt`) | Ship `fonts/OFL.txt` with each site; credited in the footers | Self-hosted; no CDN | 2026-12-05: Approved |
 | Icons/images | Own inline SVGs (logos, network graphic, icons) | All | UI | – | – | – | N/A |
-| Map provider | Optional maps | FireScan/ShelterFind | Visualization | Add verified URL | Required as applicable | Verify | Deferred |
+| USGS The National Map | Cached basemap tiles `USGSImageryOnly` (USDA NAIP imagery) and `USGSTopo` (`basemap.nationalmap.gov`) | Both sites (map after a live check) | Basemap only | Public-domain US Government data per each service's metadata ("other public-domain data"; NAIP "public domain") | "Imagery: USDA NAIP via USGS The National Map" / "Basemap: USGS The National Map" on the map | No key; CORS `*` | 2026-12-06: Used under ADR-020; owner chose it |
+| Leaflet (Volodymyr Agafonkin and contributors) | Leaflet 1.9.4 `leaflet.js`, `leaflet.css`, layer-control images | Both sites | Map rendering | BSD-2-Clause (`shared/vendor/leaflet/LICENSE`) | Ship `vendor/leaflet/LICENSE`; "Leaflet" link on the map | Self-hosted; no CDN | 2026-12-06: Approved (ADR-020) |
 | Transit agencies | GTFS/GTFS-RT, stretch | MobilityHub | Route/service discovery | Add per-feed URLs | Verify | Verify | Deferred |
 
 No live integration is approved merely because it is listed here. Official example sites' content (Marrow Point names, SVG art, Fredoka/Nunito fonts) must not be copied into our sites.

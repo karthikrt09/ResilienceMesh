@@ -3,6 +3,7 @@
 import { App } from "./firescan-app.js";
 import { renderRiskResult } from "./result-view.js";
 import { PlaceCombobox, parseQuery } from "./place-combobox.js";
+import { showRiskMap } from "./risk-map.js";
 
 const placeMode = document.querySelector("#place-mode");
 const form = document.querySelector("#check-form");
@@ -10,6 +11,10 @@ const button = document.querySelector("#check-button");
 const output = document.querySelector("#result");
 const liveNote = document.querySelector("#live-note");
 const input = document.querySelector("#place-input");
+const mapBox = document.querySelector("#result-map");
+
+// Live results get a map of the place, its zones and nearby fires (ADR-020).
+App.page.enableMaps();
 
 // One search box for every place (ADR-018): "demo" lists the fictional demo places, any
 // other text the real California places. Demo Cedar Hollow is filled in at first, so the
@@ -54,6 +59,13 @@ function showMode() {
 }
 combobox.select("demo-cedar-hollow");
 
+// ResilienceMesh links here with ?place=<id> to open the full map: fill the box and check.
+const linked = new URLSearchParams(location.search).get("place");
+if (linked && /^live-[a-z0-9-]+$/.test(linked) && App.page.resolveLivePlace(linked)) {
+  combobox.select(linked);
+  queueMicrotask(() => form.requestSubmit());
+}
+
 /**
  * Show a result in the result card.
  *
@@ -63,6 +75,7 @@ function show(result) {
   output.hidden = false;
   document.querySelector("#result-empty")?.setAttribute("hidden", "");
   renderRiskResult(output, result);
+  showRiskMap(mapBox, { result, mapData: App.page.mapDataFor(result) }).catch((error) => console.error("Map failed", error));
 }
 
 App.page.onResult((result) => {
@@ -83,6 +96,7 @@ form.addEventListener("submit", async (event) => {
   output.hidden = false;
   document.querySelector("#result-empty")?.setAttribute("hidden", "");
   output.dataset.status = "PENDING";
+  showRiskMap(mapBox, { result: null });
   output.replaceChildren(Object.assign(document.createElement("p"), { className: "pending", textContent: "Reading the official CAL FIRE, Cal OES and NIFC services…" }));
   button.disabled = true;
   try {

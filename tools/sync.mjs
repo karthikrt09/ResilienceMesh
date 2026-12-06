@@ -24,6 +24,12 @@ const SHARED = [
   { source: "shared/js/ca-places.js", target: "js/ca-places.js" },
   { source: "shared/js/place-search.js", target: "js/place-search.js" },
   { source: "shared/js/place-combobox.js", target: "js/place-combobox.js" },
+  { source: "shared/js/risk-map.js", target: "js/risk-map.js" },
+  // Leaflet 1.9.4 (BSD-2-Clause), self-hosted and loaded only when a map is shown (ADR-020).
+  ...["leaflet.js", "leaflet.css", "LICENSE", "UPSTREAM.md", "images/layers.png", "images/layers-2x.png"].map((file) => ({
+    source: `shared/vendor/leaflet/${file}`,
+    target: `vendor/leaflet/${file}`,
+  })),
   { source: "shared/css/brand.css", target: "css/brand.css" },
   // Montserrat (SIL Open Font License 1.1), self-hosted so no page contacts a font CDN.
   { source: "shared/fonts/OFL.txt", target: "fonts/OFL.txt" },

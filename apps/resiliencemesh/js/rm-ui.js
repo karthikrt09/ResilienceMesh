@@ -8,6 +8,7 @@ import { DEMO_PLACES, FIRESCAN, LIVE_PLACES } from "./config.js";
 import { RiskObserver, RM_UNKNOWN_REASONS } from "./risk-observer.js";
 import { needsApproval, progressSteps } from "./progress.js";
 import { renderPending, renderRiskResult, renderUnknown } from "./result-view.js";
+import { showRiskMap } from "./risk-map.js";
 import { renderActivity } from "./activity-log.js";
 import { watchMockReplies } from "./chat-tidy.js";
 import { PlaceCombobox, parseQuery } from "./place-combobox.js";
@@ -21,6 +22,7 @@ const actionNeeded = document.querySelector("#action-needed");
 const showRequest = document.querySelector("#show-request");
 const resultCard = document.querySelector("#result-card");
 const output = document.querySelector("#rm-result");
+const mapBox = document.querySelector("#rm-result-map");
 const activity = document.querySelector("#activity-list");
 const activityEmpty = document.querySelector("#activity-empty");
 const activityCount = document.querySelector("#activity-count");
@@ -196,6 +198,12 @@ function refresh(finished) {
   } else {
     renderUnknown(output, outcome.reason, RM_UNKNOWN_REASONS[outcome.reason], outcome.detail);
   }
+  // A compact map from the result's own coordinates (ADR-020); the zone shapes stay on
+  // FireScan, so link to its full map. Demo places and UNKNOWN reasons get no map.
+  const mapped = outcome.kind === "result" ? outcome.result : null;
+  const placeId = mapped?.location?.locationId || "";
+  const moreLink = /^live-[a-z0-9-]+$/.test(placeId) ? { href: `${FIRESCAN.origin}/?place=${encodeURIComponent(placeId)}#check`, text: "Open FireScan's full map with zones →" } : null;
+  showRiskMap(mapBox, { result: mapped, compact: true, moreLink }).catch((error) => console.error("Map failed", error));
   // Bring the answer into view where the visitor started, not in the chat.
   if (observer.source === "form") {
     output.focus({ preventScroll: true });

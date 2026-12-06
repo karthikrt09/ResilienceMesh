@@ -22,6 +22,7 @@ import { censusPlaces, PlaceIndex } from "../place-search.js";
 import {
   CALIFORNIA_BOX,
   INCIDENTS_STALE_AFTER_HOURS,
+  MAP_SIMPLIFY_DEGREES,
   LIVE_DISCLAIMER,
   LIVE_INCIDENT_CONTEXT_KM,
   BOUNDARY_SIMPLIFY_DEGREES,
@@ -205,7 +206,9 @@ async function settle(promise) {
  * Check one real California place or point against the live official sources.
  *
  * :param query: A live place id or name, a sentence naming one, or "lat, lon".
- * :param options: {fetch, now (ms or ISO), timeoutMs, signal}.
+ * :param options: {fetch, now (ms or ISO), timeoutMs, signal, onMapData}. With onMapData,
+ *   zone shapes are also read (simplified) and passed to it as {area, point, zones,
+ *   incidents} for the page's map; the result itself never carries shapes (ADR-020).
  * :return: A FireRiskResult with mode "live". Never throws.
  */
 export async function checkLiveLocationRisk(query, options = {}) {
@@ -265,10 +268,11 @@ export async function checkLiveLocationRisk(query, options = {}) {
     }
     area = { polygon: boundaryRead.value };
   }
+  const shapes = typeof options.onMapData === "function" ? { returnGeometry: true, simplifyDegrees: MAP_SIMPLIFY_DEGREES } : {};
   const [coverageRead, calfireRead, caloesRead, calfireMeta, caloesMeta, incidentRead, incidentMeta] = await Promise.all([
     settle(queryLayer(fetchImpl, coverage.layerUrl, area, { ...request, outFields: Object.values(coverage.fields) })),
-    settle(queryLayer(fetchImpl, calfireZones.layerUrl, area, { ...request, outFields: ["OBJECTID", ...Object.values(calfireZones.fields)] })),
-    settle(queryLayer(fetchImpl, caloesZones.layerUrl, area, { ...request, outFields: ["OBJECTID", ...Object.values(caloesZones.fields)] })),
+    settle(queryLayer(fetchImpl, calfireZones.layerUrl, area, { ...request, ...shapes, outFields: ["OBJECTID", ...Object.values(calfireZones.fields)] })),
+    settle(queryLayer(fetchImpl, caloesZones.layerUrl, area, { ...request, ...shapes, outFields: ["OBJECTID", ...Object.values(caloesZones.fields)] })),
     settle(layerLastEdit(fetchImpl, calfireZones.layerUrl, request)),
     settle(layerLastEdit(fetchImpl, caloesZones.layerUrl, request)),
     settle(queryLayer(fetchImpl, incidents.layerUrl, { point }, { ...request, where: "IncidentTypeCategory = 'WF'", distanceKm: LIVE_INCIDENT_CONTEXT_KM, returnGeometry: true, outFields: Object.values(incidents.fields) })),
@@ -302,6 +306,8 @@ export async function checkLiveLocationRisk(query, options = {}) {
   // Zones, from both sources. Each source's records are listed under its own name, so a
   // zone both sources publish appears twice: two sources agreeing is evidence too.
   const seen = new Set();
+  const mapZones = [];
+  const drawn = new Set();
   for (const [source, read] of [[calfireZones, calfireRead], [caloesZones, caloesRead]]) {
     if (!read.ok) {
       reasons.add(read.error.reason);
@@ -311,6 +317,12 @@ export async function checkLiveLocationRisk(query, options = {}) {
       const outcome = zoneSignal(source, feature.attributes, nowMs);
       if (outcome.reason) reasons.add(outcome.reason);
       if (!outcome.signal) continue;
+      // One shape per zone on the map: Cal OES ids carry a "US-CA-XXX-" prefix.
+      const shapeKey = `${outcome.signal.zoneId.replace(/^US-CA-[A-Z]+-/, "")}|${outcome.signal.type}`;
+      if (Array.isArray(feature.geometry?.rings) && !drawn.has(shapeKey)) {
+        drawn.add(shapeKey);
+        mapZones.push({ zoneId: outcome.signal.zoneId, zoneName: outcome.signal.zoneName || "", type: outcome.signal.type, officialLabel: outcome.signal.officialLabel, freshness: outcome.signal.freshness, sourceName: source.name, rings: feature.geometry.rings });
+      }
       const key = `${source.id}|${outcome.signal.zoneId}|${outcome.signal.type}`;
       if (seen.has(key) || result.signals.length >= 20) continue;
       seen.add(key);
@@ -329,6 +341,8 @@ export async function checkLiveLocationRisk(query, options = {}) {
           incidentId: clip(a[incidentFields.id] || `record ${a.OBJECTID ?? ""}`, 80),
           name: clip(a[incidentFields.name] || "Unnamed incident", 200),
           distanceKm: distanceKm(point, { lat: feature.geometry.y, lon: feature.geometry.x }),
+          lat: Number(feature.geometry.y.toFixed(5)),
+          lon: Number(feature.geometry.x.toFixed(5)),
           sourceName: incidents.name,
         };
         if (typeof a[incidentFields.acres] === "number" && a[incidentFields.acres] >= 0) entry.acres = a[incidentFields.acres];
@@ -353,6 +367,17 @@ export async function checkLiveLocationRisk(query, options = {}) {
   const incidentAgeHours = incidentsUpdated ? (nowMs - Date.parse(incidentsUpdated)) / 3600000 : NaN;
   const incidentFreshness = Number.isFinite(incidentAgeHours) ? (incidentAgeHours > INCIDENTS_STALE_AFTER_HOURS ? "stale" : "fresh") : "unknown";
   result.sources.push(sourceRef(incidents, { ...incidentRead, updatedAt: incidentsUpdated }, retrievedAt, incidentFreshness, `Wildfires within ${LIVE_INCIDENT_CONTEXT_KM} km, context only. Prescribed burns are left out.`));
+
+  if (shapes.returnGeometry) {
+    options.onMapData({
+      locationId: location.locationId,
+      generatedAt: retrievedAt,
+      area: area.polygon ? { rings: area.polygon.rings } : null,
+      point,
+      zones: mapZones,
+      incidents: result.context.nearbyIncidents.map(({ name, lat, lon, acres, containmentPct, distanceKm: km }) => ({ name, lat, lon, acres, containmentPct, distanceKm: km })),
+    });
+  }
 
   if (result.signals.length) return finish("RISK_SIGNAL_PRESENT");
   const zonesAnswered = calfireRead.ok && caloesRead.ok;

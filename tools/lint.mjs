@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { listFiles } from "./sync.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const SKIP = [/^node_modules\//, /^\.git\//, /^tools\/agentify-website\//, /^apps\/[^/]+\/runtime\//, /^test-results\//];
+const SKIP = [/^node_modules\//, /^\.git\//, /^tools\/agentify-website\//, /^apps\/[^/]+\/runtime\//, /^(shared|apps\/[^/]+)\/vendor\//, /^test-results\//];
 const SECRET = [/sk-[A-Za-z0-9_-]{20,}/, /AKIA[0-9A-Z]{16}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /ghp_[A-Za-z0-9]{30,}/, /xox[bp]-[A-Za-z0-9-]{10,}/];
 
 /**

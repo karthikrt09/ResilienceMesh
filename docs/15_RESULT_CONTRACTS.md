@@ -40,7 +40,7 @@ Phase 0 concepts. In Phase 1 these become JSON Schemas under `contracts/`. Each 
   ],
   "context": {
     "nearbyIncidents": [
-      { "name": "…", "distanceKm": 12.4, "acres": 1200, "containmentPct": 30, "source": { "…": "SourceRef" } }
+      { "name": "…", "distanceKm": 12.4, "acres": 1200, "containmentPct": 30, "lat": 36.06, "lon": -118.98, "source": { "…": "SourceRef" } }
     ],
     "note": "Incident proximity is context, not an evacuation determination."
   },
@@ -55,7 +55,7 @@ Rules:
 - `RISK_SIGNAL_PRESENT` requires at least one entry in `signals`, taken from an authoritative zone source or from a fixture that represents one.
 - `NO_IDENTIFIED_RISK` requires that every required source responded, is fresh, and covers the location, and that `signals` is empty. Consumers must render it as "no identified risk from these sources at <time>", never as "safe".
 - `UNKNOWN` requires a non-empty `unknownReasons`. Consumers must never render `UNKNOWN` as safe.
-- `context.nearbyIncidents` never changes `status`.
+- `context.nearbyIncidents` never changes `status`. Live incidents carry optional `lat`/`lon` (ADR-020) for maps; zone shapes are never in the result.
 - The machine-readable contract is `contracts/fire-risk-result.schema.json`; the sketch above is illustrative.
 
 ### Live mode (`check_live_location_risk`, ADR-017)

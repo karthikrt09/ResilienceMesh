@@ -366,3 +366,36 @@ select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
 .planned-site .hint { font-size: 0.8rem; }
 .planned-site .tag { font-size: 0.62rem; }
 #network .link-list li + li { margin-top: 6px; }
+
+/* Wildfire map under a live result (shared/js/risk-map.js, ADR-020). */
+.risk-map { margin-top: 18px; }
+.risk-map[hidden] { display: none; }
+.risk-map-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.risk-map-title { margin: 0; font-size: 1.05rem; }
+.risk-map-more { font-weight: 700; color: var(--accent); }
+.risk-map-canvas { height: 380px; border-radius: var(--radius); border: 1px solid var(--line-strong); overflow: hidden; background: #0b1b30; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.35); }
+.risk-map-canvas.risk-map-compact { height: 280px; }
+.risk-map .risk-map-canvas .risk-map-satellite { filter: brightness(0.78) saturate(0.9); }
+.risk-map .risk-map-canvas .risk-map-topographic { filter: brightness(0.92); }
+.risk-map .risk-map-canvas .leaflet-control-layers, .risk-map .risk-map-canvas .leaflet-bar a, .risk-map .risk-map-canvas .leaflet-control-attribution, .risk-map .risk-map-canvas .leaflet-control-scale-line {
+  background: rgba(10, 26, 48, 0.88); color: var(--white); border-color: var(--line-strong); }
+.risk-map .risk-map-canvas .leaflet-control-layers { border-radius: 10px; padding: 2px 4px; font: 600 0.8rem/1.4 Montserrat, sans-serif; }
+.risk-map .risk-map-canvas .leaflet-control-layers label { color: var(--white); }
+.risk-map .risk-map-canvas .leaflet-bar a:hover { background: var(--panel-2); }
+.risk-map .risk-map-canvas .leaflet-control-attribution { font-size: 0.68rem; }
+.risk-map .risk-map-canvas .leaflet-control-attribution a { color: var(--accent); }
+.risk-map .risk-map-canvas .leaflet-popup-content-wrapper, .risk-map .risk-map-canvas .leaflet-popup-tip, .risk-map .risk-map-canvas .leaflet-tooltip { background: #0f2440; color: var(--white); border: 1px solid var(--line-strong); }
+.risk-map .risk-map-canvas .leaflet-popup-content { font: 0.85rem/1.45 Montserrat, sans-serif; }
+.risk-map-popup-note { color: var(--muted); font-size: 0.75rem; }
+.risk-map-canvas a:focus-visible, .risk-map .risk-map-canvas .leaflet-marker-icon:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.risk-map-fire span { display: block; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 50% 60%, #ffe08a 0 20%, #ff7a45 45%, rgba(255, 77, 77, 0.0) 72%); box-shadow: 0 0 14px 4px rgba(255, 122, 69, 0.55); animation: risk-map-pulse 1.8s ease-in-out infinite; }
+@keyframes risk-map-pulse { 50% { box-shadow: 0 0 22px 8px rgba(255, 122, 69, 0.35); } }
+@media (prefers-reduced-motion: reduce) { .risk-map-fire span { animation: none; } }
+.risk-map-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 10px 0 0; padding: 0; font-size: 0.82rem; color: var(--muted); }
+.risk-map-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.risk-map-swatch { width: 16px; height: 11px; border-radius: 3px; background: color-mix(in srgb, var(--swatch) 40%, transparent); border: 2px solid var(--swatch); }
+.risk-map-key-boundary .risk-map-swatch, .risk-map-key-stale .risk-map-swatch { border-style: dashed; background: transparent; }
+.risk-map-key-point .risk-map-swatch, .risk-map-key-fire .risk-map-swatch { width: 11px; border-radius: 50%; background: var(--swatch); }
+.risk-map-key-none .risk-map-swatch { border-radius: 50%; width: 11px; }
+.risk-map-note { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); }
+.risk-map-error { padding: 16px; color: var(--muted); }

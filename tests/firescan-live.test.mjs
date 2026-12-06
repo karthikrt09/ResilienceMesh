@@ -332,3 +332,70 @@ test("live: coordinates and places without a Census boundary are checked at thei
   assert.match(bigSur.result.location.label, /town centre/);
   assert.ok(!bigSur.calls.some((url) => url.startsWith(config.LIVE_SOURCES.placeBoundaries.layerUrl)));
 });
+
+/**
+ * A fetch double for the advisory scenario that adds shapes to zone answers when asked for
+ * geometry, and one nearby wildfire incident, like the real services do.
+ *
+ * :return: {fetch, requests}.
+ */
+async function shapedFetch() {
+  const saved = await recordingFetch("advisory-zone");
+  const square = [[[-119.66, 37.27], [-119.64, 37.27], [-119.64, 37.29], [-119.66, 37.29], [-119.66, 37.27]]];
+  const fetch = async (url, init) => {
+    const response = await saved.fetch(url, init);
+    const body = await response.json();
+    const text = `${url}&${init?.body || ""}`;
+    const zoneLayer = [config.LIVE_SOURCES.calfireZones, config.LIVE_SOURCES.caloesZones].some((source) => String(url).startsWith(`${source.layerUrl}/query`));
+    if (zoneLayer && /returnGeometry=true/.test(text)) {
+      for (const feature of body.features || []) feature.geometry = { rings: square };
+    }
+    if (String(url).startsWith(config.LIVE_SOURCES.incidents.layerUrl) && /\/query\?/.test(String(url))) {
+      const f = config.LIVE_SOURCES.incidents.fields;
+      body.features = [{ attributes: { [f.id]: "2026-CAMAD-000123", [f.name]: "TEST RIDGE", [f.acres]: 120.5, [f.contained]: 40, [f.county]: "Madera", [f.category]: "WF" }, geometry: { x: -119.6012345, y: 37.3123456 } }];
+    }
+    return { ok: true, status: 200, json: async () => body };
+  };
+  return { fetch, requests: saved.requests };
+}
+
+test("live map: shapes are read only when the page asks, handed to the page, and never put in the result", async () => {
+  const info = await scenarioInfo("advisory-zone");
+  const now = Date.parse(info.recordedAt);
+  const plain = await shapedFetch();
+  const without = await live.checkLiveLocationRisk(info.query, { fetch: plain.fetch, now });
+  const zoneUrls = [config.LIVE_SOURCES.calfireZones.layerUrl, config.LIVE_SOURCES.caloesZones.layerUrl].map((url) => `${url}/query`);
+  const zoneRequests = (requests) => requests.filter((request) => zoneUrls.some((url) => request.url.startsWith(url)));
+  assert.ok(zoneRequests(plain.requests).length >= 2);
+  for (const request of zoneRequests(plain.requests)) assert.doesNotMatch(`${request.url}&${request.init?.body || ""}`, /maxAllowableOffset/);
+
+  const shaped = await shapedFetch();
+  const maps = [];
+  const result = await live.checkLiveLocationRisk(info.query, { fetch: shaped.fetch, now, onMapData: (data) => maps.push(data) });
+  validateData(FIRE_RISK_RESULT_SCHEMA, result, "result");
+  assert.equal(result.status, without.status);
+  assert.doesNotMatch(JSON.stringify(result), /rings/, "the result carries no shapes");
+  for (const request of zoneRequests(shaped.requests)) {
+    const params = new URLSearchParams(request.init?.body || new URL(request.url).search);
+    assert.equal(params.get("returnGeometry"), "true");
+    assert.equal(params.get("maxAllowableOffset"), String(config.MAP_SIMPLIFY_DEGREES));
+  }
+  assert.equal(maps.length, 1);
+  const [map] = maps;
+  assert.equal(map.locationId, result.location.locationId);
+  assert.equal(map.generatedAt, result.generatedAt);
+  assert.equal(map.area, null, "a coordinate check has no boundary");
+  assert.equal(map.zones.length, 1, "the same zone from two sources is drawn once");
+  assert.equal(map.zones[0].type, "OTHER_OFFICIAL");
+  assert.equal(map.zones[0].freshness, "stale");
+  assert.equal(map.zones[0].rings[0].length, 5);
+  assert.deepEqual(map.incidents.map(({ name, lat, lon }) => ({ name, lat, lon })), [{ name: "TEST RIDGE", lat: 37.31235, lon: -119.60123 }]);
+  assert.equal(result.context.nearbyIncidents[0].lat, 37.31235, "incident coordinates are in the result for other sites' maps");
+});
+
+test("live map: no map data for a check that fails before the zones are read", async () => {
+  const maps = [];
+  const result = await live.checkLiveLocationRisk("Atlantis", { fetch: async () => { throw new Error("no network expected"); }, onMapData: (data) => maps.push(data) });
+  assert.equal(result.status, "UNKNOWN");
+  assert.deepEqual(maps, []);
+});

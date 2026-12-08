@@ -7,54 +7,24 @@
   --accent-ink: #1263c9;    /* white text on it: 5.6:1 */
 }
 
-/* Command center: the task on the left, the assistant beside it. */
-.command-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); gap: 16px; align-items: start; }
-.task { display: grid; gap: 16px; min-width: 0; }
-.lower-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; align-items: start; }
-@media (max-width: 1060px) { .lower-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .lower-grid > :first-child { grid-column: 1 / -1; } }
-@media (max-width: 900px) { .command-grid, .lower-grid { grid-template-columns: minmax(0, 1fr); } }
-
-.ask-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; }
-.ask-form .place-field { grid-column: 1 / -1; }
-.ask-form button { justify-self: start; }
-@media (max-width: 640px) { .ask-form { grid-template-columns: minmax(0, 1fr); } }
-.quick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
 .result { overflow-wrap: anywhere; }
 .table-scroll .sources { overflow-wrap: normal; }
-.result-card:focus-within { box-shadow: 0 0 0 2px var(--accent), 0 10px 30px rgba(0, 0, 0, 0.25); }
-.guidance-card p { margin: 0 0 10px; }
-@media (max-width: 640px) {
-  .stepper { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .stepper::before { display: none; }
-  .step { grid-template-columns: auto 1fr; justify-items: start; text-align: left; column-gap: 12px; }
-  .step-mark { grid-row: span 2; }
-}
-
-/* Where to approve (owner feedback): the Allow button is on the consent card in the
-   assistant panel, beside the form on wide screens and below it on narrow ones. */
-.consent-tip { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 0; padding: 10px 14px; border-radius: 12px; background: rgba(53, 207, 255, 0.08); border: 1px dashed var(--line-strong); font-size: 0.9rem; color: var(--muted); }
-.consent-tip strong { color: var(--white); }
-.consent-tip-icon { font-size: 1.1rem; line-height: 1.3; }
-.where-narrow { display: none; }
-@media (max-width: 900px) { .where-wide { display: none; } .where-narrow { display: inline; } }
-#assistant.assistant-waiting { border-color: var(--amber); box-shadow: 0 0 0 2px rgba(255, 181, 71, 0.35), 0 0 34px rgba(255, 181, 71, 0.18); }
-#assistant .ns-consent.consent-waiting { position: relative; margin-top: 30px; outline: 2px solid var(--amber); outline-offset: 3px; animation: consent-glow 1.6s ease-in-out infinite; }
-#assistant .ns-consent.consent-waiting::before { content: "▼ Press Allow to continue"; white-space: nowrap; position: absolute; top: -27px; left: 0; padding: 3px 10px; border-radius: 999px; background: var(--amber); color: #1a1200; font: 800 0.75rem/1.4 Montserrat, sans-serif; letter-spacing: 0.02em; }
+/* The consent card waiting for the visitor (ADR-021): an outline and a short label. */
+.ask-box .ns-consent.consent-waiting { position: relative; margin-top: 30px; outline: 2px solid var(--amber); outline-offset: 3px; animation: consent-glow 1.6s ease-in-out infinite; }
+.ask-box .ns-consent.consent-waiting::before { content: "▼ Press Allow to continue"; white-space: nowrap; position: absolute; top: -27px; left: 0; padding: 3px 10px; border-radius: 999px; background: var(--amber); color: #1a1200; font: 800 0.75rem/1.4 Montserrat, sans-serif; letter-spacing: 0.02em; }
 @keyframes consent-glow { 50% { box-shadow: 0 0 22px 4px rgba(255, 181, 71, 0.35); } }
-@media (prefers-reduced-motion: reduce) { #assistant .ns-consent.consent-waiting { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ask-box .ns-consent.consent-waiting { animation: none; } }
 /* ShelterFind's part of the answer (ADR-023), under FireScan's. */
-.shelter-section { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line-strong); }
-.shelter-section > h3 { margin: 0 0 10px; font-size: 1.05rem; }
 .shelter-section .shelter { border-color: rgba(78, 227, 154, 0.35); }
 .hold-section { margin-top: 14px; padding: 14px; border: 1px dashed rgba(167, 139, 250, 0.55); border-radius: 12px; }
-.hold-section h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.hold-section h4 .sim-badge { margin: 0; }
+.hold-section h3 { margin: 0 0 8px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hold-section h3 .sim-badge { margin: 0; }
 .action-review { margin-top: 12px; padding: 14px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
 .action-review .field { margin: 0 0 8px; display: flex; gap: 10px; align-items: center; }
 .hold-status:empty { display: none; }
 .hold-status { margin-top: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line-strong); }
 .hold-status[data-state="HELD"], .hold-status[data-state="ALREADY_HELD"] { border-color: rgba(167, 139, 250, 0.7); background: rgba(167, 139, 250, 0.08); }
 .hold-status[data-state="UNKNOWN"], .hold-status[data-state="MALFORMED"] { border-color: rgba(255, 181, 71, 0.6); background: rgba(255, 181, 71, 0.08); }
-.hold-status h5 { margin: 0 0 6px; font-size: 1rem; }
+.hold-status h4 { margin: 0 0 6px; font-size: 1rem; }
 .hold-status p { margin: 0 0 6px; }
 .shelter-progress { margin: 0; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; }

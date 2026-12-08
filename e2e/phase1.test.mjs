@@ -6,18 +6,19 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { ROOT, URLS, askResilienceMesh, openPage, startAll, choosePlace } from "./harness.mjs";
+import { ROOT, URLS, askResilienceMesh, askSite, choosePlace, openPage, waitIdle, startAll } from "./harness.mjs";
 
 let env;
 before(async () => { env = await startAll(); });
 after(async () => { await env?.close(); });
 
 
-test("FireScan standalone: the human page gives all three results, with its own chat and AI settings", async () => {
+test("FireScan standalone: the ask box gives all three results as verified cards in the chat", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
   assert.match(await page.textContent("#assistant-status"), /connected/i);
   assert.match((await page.locator(".ns-llmbadge").allInnerTexts()).join(" "), /MOCK LLM/);
   assert.ok(await page.getByText("AI model settings").count() > 0, "FireScan has no AI settings panel.");
+  assert.equal(await page.getAttribute("#agent-app", "data-started"), "false");
   const expected = {
     "demo-cedar-hollow": ["RISK_SIGNAL_PRESENT", null],
     "demo-laurel-flats": ["NO_IDENTIFIED_RISK", null],
@@ -25,28 +26,27 @@ test("FireScan standalone: the human page gives all three results, with its own 
     "demo-dry-creek-bend": ["UNKNOWN", "SOURCE_STALE"],
   };
   for (const [id, [status, reason]] of Object.entries(expected)) {
-    await choosePlace(page, "demo", id);
-    await page.click("#check-button");
+    const text = await askSite(page, "demo", id, { log: "#checks-list" });
     assert.equal(await page.getAttribute("#result", "data-status"), status, id);
-    const text = await page.locator("#result").innerText();
     assert.match(text, /Sources and freshness/);
     assert.match(text, /FIXTURE/);
     if (reason) assert.match(text, new RegExp(reason));
   }
-  await page.fill("#place-input", "Springfield");
-  await page.keyboard.press("Escape");
-  await page.click("#check-button");
-  assert.match(await page.locator("#result").innerText(), /LOCATION_UNRESOLVED/);
+  assert.equal(await page.getAttribute("#agent-app", "data-started"), "true");
+  // Each earlier answer stays in the conversation as a frozen copy, without ids or controls.
+  assert.equal(await page.locator("#ns-msgs .verified-earlier").count(), 3);
+  assert.equal(await page.locator("#ns-msgs .verified-earlier [id], #ns-msgs .verified-earlier button").count(), 0);
+  assert.equal(await page.locator("#checks-list li").count(), 4, "Each question is logged once in Checks this visit.");
+  assert.equal(await page.innerText("#kpi-checks"), "4");
   assert.deepEqual(errors, []);
   await context.close();
 });
 
-test("FireScan standalone: its own assistant answers through its local read action", async () => {
+test("FireScan standalone: its own assistant answers a typed question through its local read action", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
   await page.fill("#ns-input", "Is there a wildfire risk near Cedar Hollow?");
   await page.click("#ns-send");
-  await page.waitForFunction(() => document.querySelector("#result")?.dataset.status === "RISK_SIGNAL_PRESENT", null, { timeout: 20000 });
-  assert.equal(await page.inputValue("#place-input"), "Demo · Cedar Hollow (fictional), Ventura County");
+  await page.waitForFunction(() => document.querySelector("#ns-msgs #result")?.dataset.status === "RISK_SIGNAL_PRESENT", null, { timeout: 20000 });
   await page.waitForSelector("#ns-msgs .mock-tidied", { timeout: 20000 });
   assert.match(await page.locator(".mock-tidied .mock-summary").last().innerText(), /FireScan checked Cedar Hollow .*: RISK_SIGNAL_PRESENT/);
   assert.match(await page.locator(".mock-tidied .mock-raw pre").last().textContent(), /^\(mock summary\)/, "The raw mock output must stay available.");
@@ -61,12 +61,15 @@ test("ResilienceMesh standalone: loads with its own chat and settings, and conta
   assert.match(await page.textContent("#assistant-status"), /connected/i);
   assert.match((await page.locator(".ns-llmbadge").allInnerTexts()).join(" "), /MOCK LLM/);
   assert.ok(await page.getByText("AI model settings").count() > 0);
-  assert.equal(await page.inputValue("#place-input"), "Demo · Cedar Hollow (fictional), Ventura County", "The demo place is the default.");
-  await page.fill("#place-input", "demo");
-  assert.equal(await page.locator("#place-options [role=option]").count(), 4, "Four fictional demo places.");
-  await page.fill("#place-input", "Para");
-  assert.ok(await page.locator('#place-options [data-place-id="live-paradise"]').count() === 1, "Real places for live checks.");
+  assert.equal(await page.getAttribute("#ns-input", "aria-label"), "Ask the assistant about a California place");
+  assert.equal(await page.isVisible("#ns-msgs"), false, "Before the first question the page shows only the ask box.");
+  await page.fill("#ns-input", "demo");
+  assert.equal(await page.getAttribute("#ns-input", "aria-expanded"), "true");
+  assert.equal(await page.locator("#ask-suggest [role=option]").count(), 4, "Four fictional demo places.");
+  await page.fill("#ns-input", "Is there a fire risk near Para");
+  assert.ok(await page.locator('#ask-suggest [data-place-id="live-paradise"]').count() === 1, "Real places for live checks.");
   await page.keyboard.press("Escape");
+  assert.equal(await page.isVisible("#ask-suggest"), false);
   await page.waitForTimeout(500);
   assert.deepEqual(await env.servers.firescan.requests(), [], "ResilienceMesh contacted FireScan before any consent.");
   assert.deepEqual(errors, []);
@@ -81,8 +84,9 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
     assert.match(words, /FireScan/);
     assert.match(words, /localhost:8081/);
     assert.match(words, /demo-cedar-hollow/);
-    // The page says, next to the button, that approval is needed.
-    assert.equal(await page.isVisible("#action-needed"), true);
+    // The page says, in Behind the scenes, that approval is needed.
+    assert.equal(await page.innerText("#agent-state-firescan"), "Needs your OK");
+    assert.equal(await page.getAttribute("#behind-state", "data-state"), "waiting");
     assert.equal(await page.getAttribute('#progress [data-step="approval"]', "data-state"), "active");
     // Keyboard users land on the card.
     assert.equal(await page.evaluate(() => document.activeElement?.classList.contains("ns-consent-title")), true);
@@ -96,7 +100,9 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
   assert.match(result.text, /fresh/);
   assert.match(result.text, /Answered by FireScan \(localhost:8081\)/);
   assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done", "done"]);
-  assert.equal(await page.isVisible("#action-needed"), false);
+  assert.equal(await page.innerText("#agent-state-firescan"), "Answered");
+  // The verified result is a card in the conversation.
+  assert.equal(await page.locator("#ns-msgs #result-card").isVisible(), true);
   // The chat shows one plain sentence, not the mock's raw JSON.
   await page.waitForSelector("#ns-msgs .mock-tidied");
   assert.match(await page.locator(".mock-tidied .mock-summary").last().innerText(), /FireScan answered RISK_SIGNAL_PRESENT/);
@@ -120,8 +126,9 @@ test("ResilienceMesh -> FireScan: NO_IDENTIFIED_RISK and FireScan's own UNKNOWN 
   // "Always allow" remembers FireScan for this visit: no new card.
   for (const [place, name, reason] of [["demo-granite-gap", "Granite Gap", "OUT_OF_COVERAGE"], ["demo-dry-creek-bend", "Dry Creek Bend", "SOURCE_STALE"]]) {
     const before = await page.locator(".ns-consent").count();
+    await waitIdle(page);
     await choosePlace(page, "demo", place);
-    await page.click("#ask-button");
+    await page.click("#ns-send");
     await page.waitForFunction((label) => document.querySelector("#rm-result")?.dataset.status === "UNKNOWN" && document.querySelector("#rm-result").innerText.includes(label), name, { timeout: 30000 });
     assert.equal(await page.locator(".ns-consent").count(), before);
     const text = await page.locator("#rm-result").innerText();
@@ -167,12 +174,18 @@ test("ResilienceMesh on a phone: no sideways scrolling, and the result comes int
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.goto(URLS.resiliencemesh);
   await page.waitForSelector(".ns-input", { timeout: 15000 });
+  // Behind the scenes is folded under the chat on a phone; ⚙ AI model opens it at the settings.
+  assert.equal(await page.evaluate(() => document.querySelector("#behind").open), false);
+  await page.click("#open-ai-settings");
+  assert.equal(await page.evaluate(() => document.querySelector("#behind").open && document.querySelector("#ai-settings").open), true);
+  await page.evaluate(() => { document.querySelector("#behind").open = false; document.querySelector("#ai-settings").open = false; window.scrollTo(0, 0); });
   const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow");
   assert.equal(result.status, "RISK_SIGNAL_PRESENT");
   await page.waitForTimeout(800);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "The page scrolls sideways on a phone.");
   const box = await page.locator("#result-card").boundingBox();
   assert.ok(box && box.y < 844 && box.y + box.height > 0, "The result is not in view after the answer.");
+  assert.ok(box.y >= 0 && box.y < 300, "The answer opens at the start of the verified result.");
   assert.deepEqual(errors, []);
   await context.close();
 });

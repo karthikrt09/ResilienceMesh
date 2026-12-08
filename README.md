@@ -8,6 +8,7 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
 
 ## What it does
 
+- **One ask box.** Each site has a single place to ask: the assistant's chat box, with California place suggestions inside it. Verified results appear as cards in the conversation, and a small **Behind the scenes** panel shows which agent websites were asked, the steps, the activity log and the AI model settings. On phones the panel folds under the chat.
 - **Three independent websites, each usable on its own.**
   - [FireScan](https://firescan-demo.karthikrt-rt.workers.dev/) checks a California place for wildfire evacuation risk signals.
   - [ShelterFind](https://shelterfind-demo.karthikrt-rt.workers.dev/) lists open emergency shelters near a demo place, with capacity, pets and accessibility marked known, unknown or stale. It reserves nothing.
@@ -24,7 +25,7 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
   - `UNKNOWN` never means safe, and distance to a fire is never treated as an evacuation status.
   - Every answer lists its sources, their update and retrieval times, live or demo mode, and freshness.
 - **Real official data, or repeatable demo data.**
-  - Type **demo** for four fictional places with deterministic synthetic results, which is the judging path.
+  - Type **demo** in the ask box for four fictional places with deterministic synthetic results, which is the judging path.
   - Or type any of the 1,600+ California cities and communities to check them live.
   - Live checks read the official CAL FIRE and Cal OES evacuation zones, the Cal OES county inventory and NIFC wildfire incidents. Each place is matched against its official Census boundary, not just its centre point.
 - **Shelter answers that never overstate.**
@@ -60,12 +61,12 @@ Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/ma
 
 ## Try it
 
-1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/). Demo Cedar Hollow is already selected.
-2. Press **Check with FireScan**, then press **Allow** on the highlighted card in the Coordinator assistant panel. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result.
+1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) and press the **Cedar Hollow · demo** chip under the ask box (or type `demo`, pick Cedar Hollow from the suggestions and press **Send**).
+2. Press **Allow** on the highlighted card in the conversation. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result. Behind the scenes, on the right, shows each agent website's state.
    FireScan's answer appears as soon as it arrives, while ShelterFind is asked. Try demo Laurel Flats too: no risk signal, so ShelterFind is not contacted.
 3. Under the Cedar Hollow shelters, press **Review a simulated hold**, check the Action Review, then **Approve and open ShelterFind** and **Place simulated hold** in ShelterFind's window (allow pop-ups if asked). The receipt appears on ResilienceMesh, and ShelterFind's page lists the hold under Simulated holds.
-4. Type a real place, such as `Porterville` or `Paradise`, to check live official data and see the map.
-5. Optional: under ⚙ AI model settings, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-235b-a22b-instruct-2507`) for written answers from a real model. A model that does not "think" before answering is much faster here: the Cedar Hollow demo finished in 29 s with that model and in 141 s with `alibaba/qwen3-32b`.
+4. Type a real place, such as `Is there a wildfire risk near Paradise`, pick it from the suggestions (marked LIVE) and send, to check live official data and see the map.
+5. Optional: under **⚙ AI model** in the top bar, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-235b-a22b-instruct-2507`) for written answers from a real model. A model that does not "think" before answering is much faster here: the Cedar Hollow demo finished in 29 s with that model and in 141 s with `alibaba/qwen3-32b`.
 
 ## Run locally
 
@@ -114,6 +115,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | Rules and spec check, CSP, key-safety tests, Otari review | Done |
 | 3. ShelterFind (shelter information site), asked only on a risk signal | Done (synthetic shelter data; a live shelter source awaits validation) |
 | 4. Action review and a simulated, approved action | Done (verified on the hosted sites; accessibility scan clean; demo under 90 seconds) |
+| Chat-first redesign: one ask box, results in the chat, Behind the scenes panel | Done (tests and accessibility scan pass; hosted check after deploy) |
 | 5. MobilityHub (stretch) | Planned |
 | 6. Release and submission | Planned |
 

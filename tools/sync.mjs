@@ -28,6 +28,9 @@ const SHARED = [
   { source: "shared/js/ca-places.js", target: "js/ca-places.js" },
   { source: "shared/js/place-search.js", target: "js/place-search.js" },
   { source: "shared/js/place-combobox.js", target: "js/place-combobox.js" },
+  // The chat-first layout and the chat box's place suggestions (ADR-026).
+  { source: "shared/js/ask-suggest.js", target: "js/ask-suggest.js" },
+  { source: "shared/js/chat-layout.js", target: "js/chat-layout.js" },
   { source: "shared/js/risk-map.js", target: "js/risk-map.js", apps: ["firescan", "resiliencemesh"] },
   // ShelterFind's result view, also used by ResilienceMesh for the consolidated answer.
   { source: "shared/js/shelter-view.js", target: "js/shelter-view.js", apps: ["shelterfind", "resiliencemesh"] },

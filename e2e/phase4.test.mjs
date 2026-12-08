@@ -67,7 +67,7 @@ test("Action Review: Reject sends nothing, then Approve and confirm places one s
   const requestId = await reviewHold(page);
   // Accessibility polish: each source table is a focusable, distinctly named scroll region,
   // the safety banner is a landmark, and the nav links to both partners.
-  const regions = await page.locator("#result-card .table-scroll").evaluateAll((all) => all.map((e) => [e.tabIndex, e.getAttribute("role"), e.getAttribute("aria-label")]));
+  const regions = await page.locator("#result-card .table-scroll, #rm-shelters .table-scroll").evaluateAll((all) => all.map((e) => [e.tabIndex, e.getAttribute("role"), e.getAttribute("aria-label")]));
   assert.equal(regions.length, 2);
   assert.ok(regions.every(([tab, role]) => tab === 0 && role === "region"));
   assert.notEqual(regions[0][2], regions[1][2]);

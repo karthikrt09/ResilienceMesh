@@ -15,13 +15,6 @@ body {
     var(--navy);
   background-attachment: fixed;
 }
-.hero-compact { grid-template-columns: minmax(0, 1fr); padding-bottom: 8px; }
-.hero-compact h1 { font-size: clamp(1.8rem, 3.6vw, 2.7rem); max-width: 22em; }
-.hero-compact .lead { max-width: 58em; }
-.command-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); gap: 16px; align-items: start; }
-.task { display: grid; gap: 16px; min-width: 0; }
-.info-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
-@media (max-width: 900px) { .command-grid, .info-grid { grid-template-columns: minmax(0, 1fr); } }
 .card > h2 { font-size: 1.1rem; margin: 0 0 12px; }
 .card p { margin: 0 0 10px; }
 .check-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
@@ -33,3 +26,9 @@ body {
 .result { overflow-wrap: anywhere; }
 .result:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
 .table-scroll .sources { overflow-wrap: normal; }
+/* Search options under the ask box (ADR-026). */
+.needs-inline { margin-top: 14px; align-items: center; }
+.needs-inline legend { float: left; margin: 0 6px 0 0; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.needs-inline select { width: auto; padding: 4px 8px; }
+#agent-app[data-started="true"] .needs-inline { margin-top: 10px; }
+.behind .hold-log { font-size: 0.8rem; }

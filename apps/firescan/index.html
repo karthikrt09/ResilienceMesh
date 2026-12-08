@@ -31,14 +31,13 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-nav">
     <nav class="wrap nav-row" aria-label="Main">
-      <a class="logo" href="#top" aria-label="FireScan home"><svg aria-hidden="true"><use href="#fs-mark"/></svg><span>Fire<span class="logo-accent">Scan</span></span></a>
+      <a class="logo" href="#main" aria-label="FireScan home"><svg aria-hidden="true"><use href="#fs-mark"/></svg><span>Fire<span class="logo-accent">Scan</span></span></a>
       <ul class="nav-links">
-        <li><a href="#check">Check a location</a></li>
-        <li><a href="#assistant">Ask FireScan</a></li>
         <li><a href="#data">About the data</a></li>
         <li><a href="#agents">For agents</a></li>
       </ul>
       <span class="status-pill" title="Demo places use synthetic data; live mode (beta) reads official public data. Not an official warning service.">Demo · live data in beta</span>
+      <button type="button" id="open-ai-settings" class="btn btn-ghost btn-sm">⚙ AI model</button>
     </nav>
   </header>
   <aside class="safety-banner" aria-label="Safety notice">
@@ -47,59 +46,82 @@
   </aside>
 
   <main id="main">
-    <section id="top" class="wrap hero hero-compact" aria-labelledby="hero-heading">
-      <div>
-        <h1 id="hero-heading">Wildfire evacuation risk signals, <span class="gradient-text">for people and for agents.</span></h1>
-        <p class="lead">FireScan reports exactly one of three results: <code>RISK_SIGNAL_PRESENT</code>, <code>NO_IDENTIFIED_RISK</code> or <code>UNKNOWN</code>.
-          Only an evacuation zone with an official status sets a risk signal; distance to a fire never does, and <code>UNKNOWN</code> never means safe.</p>
-      </div>
-    </section>
-
-    <section class="wrap section">
-      <div class="command-grid">
-        <div class="task">
-          <section id="check" class="card" aria-labelledby="check-heading">
-            <h2 id="check-heading">Check a location</h2>
-            <p class="hint small">Type a <strong>real California place</strong> to check live official data, or type <strong>demo</strong> for a fictional demo place (synthetic data) that shows each kind of result.</p>
-            <p id="live-note" class="hint small" hidden>Live checks read public CAL FIRE, Cal OES and NIFC services from your browser at the moment you check. FireScan stores nothing. The agencies do not certify the data, and this is not an official warning service.</p>
-            <form id="check-form" class="check-form">
-              <div class="field place-field">
-                <label for="place-input" id="place-input-label">Place <span id="place-mode" class="place-mode place-mode-fixture">Demo · synthetic</span></label>
-                <div class="place-input-wrap">
-                  <input id="place-input" name="place" class="input" type="text" maxlength="200" aria-describedby="place-help judge-note" placeholder="Type a California city, e.g. Porterville">
-                  <ul id="place-options" class="place-options" aria-label="Matching places" hidden></ul>
-                </div>
-                <p id="place-help" class="hint field-help">Search <span id="place-count">1,600+</span> California cities and communities: every official Census place, or coordinates as lat, lon.</p>
-                <p id="judge-note" class="judge-note"><span><strong>Judges:</strong> type <kbd>demo</kbd> to pick a fictional demo place with repeatable synthetic data. Anything else is a real place, checked live against official sources.</span></p>
-              </div>
-              <button type="submit" id="check-button" class="btn btn-primary">Check wildfire risk</button>
-            </form>
-          </section>
-          <section class="card result-card" aria-label="Result">
-            <p id="result-empty" class="hint">Choose a place and press <strong>Check wildfire risk</strong>. The result shows its sources, their update times, the mode and freshness.</p>
-            <div id="result" class="result" tabindex="-1" aria-live="polite" hidden></div>
+    <div id="agent-app" class="wrap chat-layout" data-started="false">
+      <section id="check" class="chat-main" aria-labelledby="ask-heading">
+        <div class="ask-hero">
+          <h1 id="ask-heading">Is there a <span class="gradient-text">wildfire evacuation risk</span> signal here?</h1>
+          <p class="lead">Ask about any California place. FireScan answers with exactly one of three results: <code>RISK_SIGNAL_PRESENT</code>, <code>NO_IDENTIFIED_RISK</code> or <code>UNKNOWN</code>. Only an official evacuation zone sets a risk signal; distance to a fire never does.</p>
+        </div>
+        <div id="assistant" class="ask-box">
+          <div data-ns-slot="chat"></div>
+          <ul id="ask-suggest" class="ask-suggest" hidden></ul>
+        </div>
+        <div class="ask-extras">
+          <div class="quick-actions"><span class="hint">Try</span><div id="quick-actions" class="chips"></div></div>
+          <p id="judge-note" class="fine-print"><strong>Judges:</strong> type <kbd>demo</kbd> to list the fictional demo places, with repeatable synthetic data. Any other place is real and checked live against official sources. Search <span id="place-count">1,600+</span> California cities and communities.</p>
+          <p class="fine-print ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the verified result and the official sources it links, follow official emergency alerts, and call 911 if you are in danger. The default assistant is a built-in demo mock: nothing is sent to an AI provider. If you connect an AI provider such as Otari under ⚙ AI model, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key. FireScan has no actions that change anything.</p>
+          <ul class="trust-row" aria-label="How FireScan answers">
+            <li><span aria-hidden="true">✓</span> Answers verified from source data</li>
+            <li><span aria-hidden="true">⏱</span> Every source with its update time</li>
+            <li><span aria-hidden="true">?</span> Unknown never means safe</li>
+          </ul>
+        </div>
+        <div id="verified-holder" hidden>
+          <article id="result-card" class="verified-card result-card" aria-labelledby="result-heading" hidden>
+            <h2 id="result-heading" class="verified-head"><span class="verified-tag">Verified result</span> <span class="hint">from FireScan's own check, not AI text</span></h2>
+            <div id="result" class="result" tabindex="-1" aria-live="polite"></div>
             <section id="result-map" class="risk-map" aria-label="Map of the place checked" hidden></section>
+            <p id="live-note" class="fine-print" hidden>Live checks read public CAL FIRE, Cal OES and NIFC services from your browser at the moment you ask. FireScan stores nothing. The agencies do not certify the data, and this is not an official warning service.</p>
+          </article>
+        </div>
+      </section>
+
+      <details id="behind" class="behind" open>
+        <summary class="behind-summary"><span class="behind-title">Behind the scenes</span> <span id="behind-state" class="behind-state">ready</span></summary>
+        <div class="behind-body">
+          <section class="behind-block" aria-labelledby="checks-heading">
+            <h2 id="checks-heading">Checks this visit <span id="checks-count" class="hint"></span></h2>
+            <p id="checks-empty" class="hint">Each check appears here: the place, the status, demo or live data, and when.</p>
+            <ol id="checks-list" class="feed"></ol>
+          </section>
+
+          <section class="behind-block" aria-labelledby="visit-heading">
+            <h2 id="visit-heading">This visit</h2>
+            <ul class="visit-counts">
+              <li><b id="kpi-checks">0</b><span>checks</span></li>
+              <li><b id="kpi-status" class="kpi-value">—</b><span>latest status</span></li>
+            </ul>
+          </section>
+
+          <section class="behind-block" id="ai-model" aria-labelledby="ai-heading">
+            <h2 id="ai-heading">AI model</h2>
+            <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the official guidance.</p>
+            <div data-ns-slot="header"></div>
+            <details id="ai-settings" class="ai-settings"><summary>⚙ AI model settings</summary><div data-ns-slot="settings"></div></details>
+            <details class="runtime-details"><summary>Runtime details</summary><div id="runtime-details-body"><div data-ns-slot="agents"></div></div></details>
+          </section>
+
+          <section id="agents" class="behind-block" aria-labelledby="agents-heading">
+            <h2 id="agents-heading">For agents</h2>
+            <p>Other agent websites can ask FireScan at <code id="network-url">firescan</code>, after their visitor approves. It shares four read-only actions: <code>check_location_risk</code>, <code>list_demo_locations</code>, <code>check_live_location_risk</code> and <code>list_live_places</code>.</p>
+            <p><a href="agent-manifest.json">agent-manifest.json</a> · <a href="firescan.network.json">firescan.network.json</a> · <a href="links.json">links.json</a></p>
+          </section>
+
+          <section class="behind-block guidance-card" aria-labelledby="guidance-heading">
+            <h2 id="guidance-heading">Official guidance</h2>
+            <p><strong>In immediate danger, call 911</strong> and follow local authorities.</p>
+            <ul class="link-list">
+              <li><a href="https://www.caloes.ca.gov/" rel="noopener">Cal OES <span aria-hidden="true">↗</span></a></li>
+              <li><a href="https://www.fire.ca.gov/" rel="noopener">CAL FIRE <span aria-hidden="true">↗</span></a></li>
+              <li><a href="https://www.ready.gov/wildfires" rel="noopener">Ready.gov — Wildfires <span aria-hidden="true">↗</span></a></li>
+            </ul>
           </section>
         </div>
+      </details>
+    </div>
 
-        <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
-          <h2 id="assistant-heading">Ask FireScan</h2>
-          <p class="assistant-note">Ask about a demo place or a real California city's wildfire evacuation risk signal; the assistant uses the same checks as the form. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). With your own key, your messages and this page's data go to the LLM provider you choose in the settings below. FireScan has no actions that change anything.</p>
-          <p class="assistant-note ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the result card and the official sources it links, follow official emergency alerts, and call 911 if you are in danger. If you connect an AI provider such as Otari, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key.</p>
-          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-          <div id="agent-app">
-            <div data-ns-slot="header"></div>
-            <div class="assistant-panels">
-              <div data-ns-slot="chat"></div>
-              <div data-ns-slot="agents"></div>
-            </div>
-            <div data-ns-slot="settings"></div>
-          </div>
-        </section>
-      </div>
-
-      <div class="info-grid">
-        <section id="data" class="card" aria-labelledby="data-heading">
+    <div class="wrap section">
+      <section id="data" class="card" aria-labelledby="data-heading">
           <h2 id="data-heading">About the data</h2>
       <p><strong>Demo places (default):</strong> four fictional places with synthetic evacuation-zone and incident feeds. Freshness is judged against a fixed scenario time, so results are reproducible.</p>
           <p><strong>Real places (live, beta):</strong> every California city and census-designated community, or any California coordinates, read at the moment you check from public official services:</p>
@@ -112,20 +134,11 @@
           </ul>
           <p>Every result names each source, its own update time, when FireScan read it, the mode and its freshness. A zone record older than 7 days is still reported, marked stale. The agencies do not verify or certify this data.</p>
         </section>
-
-        <section id="agents" class="card" aria-labelledby="agents-heading">
-          <h2 id="agents-heading">For agents</h2>
-          <p>FireScan publishes a portable agent network. Any compatible agent website can call it at the network URL
-            <code id="network-url">firescan</code> (this site's folder followed by <code>firescan</code>), after its visitor approves.
-            FireScan shares four read-only capabilities with every site: <code>check_location_risk</code> and <code>list_demo_locations</code> for the demo places, and <code>check_live_location_risk</code> and <code>list_live_places</code> for real places read live from official sources. Every answer has the same structure: one of three statuses, the official wording, sources, update times, mode and freshness.</p>
-          <p>Public files: <a href="agent-manifest.json">agent-manifest.json</a>, <a href="firescan.network.json">firescan.network.json</a>, <a href="links.json">links.json</a>.</p>
-        </section>
-      </div>
-    </section>
+    </div>
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <p><a class="logo" href="#top" aria-label="FireScan home"><svg aria-hidden="true"><use href="#fs-mark"/></svg><span>Fire<span class="logo-accent">Scan</span></span></a></p>
+      <p><a class="logo" href="#main" aria-label="FireScan home"><svg aria-hidden="true"><use href="#fs-mark"/></svg><span>Fire<span class="logo-accent">Scan</span></span></a></p>
       <p>FireScan is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). It is an independent site in the ResilienceMesh demonstration network. Not affiliated with CAL FIRE, Cal OES or any agency. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>). Leaflet map library: BSD-2-Clause (<a href="vendor/leaflet/LICENSE">license</a>). Otari and Mozilla are trademarks of Mozilla; they are named only as one AI provider visitors may choose. This is an independent project, not affiliated with or endorsed by Mozilla or Mozilla.ai.</p>
     </div>
   </footer>

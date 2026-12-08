@@ -197,6 +197,16 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
   - `google/gemini-3.1-flash-lite`: 3.4 / 8.4 / 12.6 / 22.5. Correct.
   - Tried and rejected: adding Qwen3's `/no_think` switch to the three sites' instructions. It removed the thinking, but in 2 of 2 local runs ResilienceMesh then answered without asking ShelterFind, so it was reverted. Nothing in the sites changed; the README now suggests a non-thinking model.
 
+- Chat-first redesign (ADR-026, 2026-12-08; owner-approved mockup v3):
+  - All three sites now have one ask box: the assistant's own chat input, with place suggestions inside it. Verified result cards appear in the conversation, and a "Behind the scenes" panel sits on the right (folded under the chat on phones). The forms are gone.
+  - Fixed while testing:
+    - After an answer, the conversation scrolled to its end, so FireScan's long verified card was out of view on phones. It now opens at the start of the card.
+    - ShelterFind's search options could be overridden by the mock's own search without options. The page's search with the options is now the answer shown, and the options are written into the question.
+    - FireScan's live-data note was hidden once the chat started; it now sits in the result card.
+  - Tests: 140 unit (new `tests/chat-first.test.mjs` for the suggestion logic) and 31 browser tests, rewritten for the ask box. Lint and build checks pass.
+  - axe-core (WCAG 2.0/2.1 A and AA plus best practice): 0 violations on all three sites, in every key state, at 1280, 390 and 320 px; no page scrolls sideways.
+  - Not done yet: the hosted check after the Workers rebuild from this branch.
+
 ## Next action
 
-Phase 4 is done: Action Review and the simulated hold are verified on the hosted sites, and the accessibility, phone-width and 90-second checks pass. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).
+Phase 4 and the chat-first redesign are done (the redesign's hosted check follows the Workers rebuild). Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).

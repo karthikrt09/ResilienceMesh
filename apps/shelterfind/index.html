@@ -31,14 +31,14 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-nav">
     <nav class="wrap nav-row" aria-label="Main">
-      <a class="logo" href="#top" aria-label="ShelterFind home"><svg aria-hidden="true"><use href="#sf-mark"/></svg><span>Shelter<span class="logo-accent">Find</span></span></a>
+      <a class="logo" href="#main" aria-label="ShelterFind home"><svg aria-hidden="true"><use href="#sf-mark"/></svg><span>Shelter<span class="logo-accent">Find</span></span></a>
       <ul class="nav-links">
-        <li><a href="#search">Find shelters</a></li>
-        <li><a href="#assistant">Ask ShelterFind</a></li>
+        <li><a href="#holds">Simulated holds</a></li>
         <li><a href="#data">About the data</a></li>
         <li><a href="#agents">For agents</a></li>
       </ul>
       <span class="status-pill" title="Synthetic fixture data. Reserves nothing. Not an official shelter service.">Demo · synthetic data</span>
+      <button type="button" id="open-ai-settings" class="btn btn-ghost btn-sm">⚙ AI model</button>
     </nav>
   </header>
   <aside class="safety-banner" aria-label="Safety notice">
@@ -47,103 +47,105 @@
   </aside>
 
   <main id="main">
-    <section id="top" class="wrap hero hero-compact" aria-labelledby="hero-heading">
-      <div>
-        <h1 id="hero-heading">Open emergency shelters, <span class="gradient-text">for people and for agents.</span></h1>
-        <p class="lead">ShelterFind reports exactly one of three outcomes: <code>RESULTS</code>, <code>NO_PUBLISHED_MATCH</code> or <code>UNKNOWN</code>.
-          Capacity, pets and accessibility are shown as published; anything missing is <strong>unknown</strong>, never zero, never full. Nothing is reserved.</p>
-      </div>
-    </section>
+    <div id="agent-app" class="wrap chat-layout" data-started="false">
+      <section id="search" class="chat-main" aria-labelledby="ask-heading">
+        <div class="ask-hero">
+          <h1 id="ask-heading">Find an open <span class="gradient-text">emergency shelter</span> nearby</h1>
+          <p class="lead">Ask about a place. ShelterFind answers with <code>RESULTS</code>, <code>NO_PUBLISHED_MATCH</code> or <code>UNKNOWN</code>, and shows capacity, pets and accessibility as published: anything missing is unknown, never zero, never full. Nothing is reserved.</p>
+        </div>
+        <div id="assistant" class="ask-box">
+          <div data-ns-slot="chat"></div>
+          <ul id="ask-suggest" class="ask-suggest" hidden></ul>
+        </div>
+        <div class="ask-extras">
+          <div class="quick-actions"><span class="hint">Try</span><div id="quick-actions" class="chips"></div></div>
+          <fieldset class="needs needs-inline">
+            <legend>Search options</legend>
+            <label><input type="checkbox" id="need-pets"> Pets welcome</label>
+            <label><input type="checkbox" id="need-accessible"> Accessible</label>
+            <label>Within <select id="max-distance" class="input">
+              <option value="10">10 km</option>
+              <option value="25">25 km</option>
+              <option value="40" selected>40 km</option>
+              <option value="60">60 km</option>
+              <option value="100">100 km</option>
+            </select></label>
+          </fieldset>
+          <p class="fine-print">A need leaves out only shelters that publish that they cannot meet it; shelters whose answer is unknown stay in the list, marked unknown. Type <kbd>demo</kbd> to list the fictional demo places. Real California places are recognized, but ShelterFind has no live shelter source yet, so it says so and points you to the official list.</p>
+          <p class="fine-print ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the verified result and the official sources it links, follow official emergency alerts, and call 911 if you are in danger. The default assistant is a built-in demo mock: nothing is sent to an AI provider. If you connect an AI provider such as Otari under ⚙ AI model, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key. Confirm with your county's official shelter list.</p>
+          <ul class="trust-row" aria-label="How ShelterFind answers">
+            <li><span aria-hidden="true">✓</span> Answers verified from the published list</li>
+            <li><span aria-hidden="true">?</span> Unknown is never zero or full</li>
+            <li><span aria-hidden="true">✕</span> Nothing is reserved</li>
+          </ul>
+        </div>
+        <div id="verified-holder" hidden>
+          <article id="result-card" class="verified-card result-card" aria-labelledby="result-heading" hidden>
+            <h2 id="result-heading" class="verified-head"><span class="verified-tag">Verified result</span> <span class="hint">from ShelterFind's own search, not AI text</span></h2>
+            <div id="result" class="result" tabindex="-1" aria-live="polite"></div>
+          </article>
+        </div>
+      </section>
 
-    <section class="wrap section">
-      <div class="command-grid">
-        <div class="task">
-          <section id="search" class="card" aria-labelledby="search-heading">
-            <h2 id="search-heading">Find shelters</h2>
-            <p class="hint small">Choose a <strong>demo place</strong> (fictional, synthetic shelter lists). Real California places are recognized, but ShelterFind has no live shelter source yet, so it will say so and point you to the official list.</p>
-            <form id="search-form" class="check-form">
-              <div class="field place-field">
-                <label for="place-input" id="place-input-label">Place</label>
-                <div class="place-input-wrap">
-                  <input id="place-input" name="place" class="input" type="text" maxlength="200" aria-describedby="place-help" placeholder="Type demo, or a California city">
-                  <ul id="place-options" class="place-options" aria-label="Matching places" hidden></ul>
-                </div>
-                <p id="place-help" class="hint field-help">Type <kbd>demo</kbd> to list the fictional demo places.</p>
-              </div>
-              <fieldset class="needs">
-                <legend>Needs</legend>
-                <label><input type="checkbox" id="need-pets"> Pets welcome</label>
-                <label><input type="checkbox" id="need-accessible"> Accessible</label>
-                <label>Within <select id="max-distance" class="input">
-                  <option value="10">10 km</option>
-                  <option value="25">25 km</option>
-                  <option value="40" selected>40 km</option>
-                  <option value="60">60 km</option>
-                  <option value="100">100 km</option>
-                </select></label>
-              </fieldset>
-              <p class="hint small">A need leaves out only shelters that publish that they cannot meet it; shelters whose answer is unknown stay in the list, marked unknown.</p>
-              <button type="submit" id="search-button" class="btn btn-primary">Find open shelters</button>
-            </form>
+      <details id="behind" class="behind" open>
+        <summary class="behind-summary"><span class="behind-title">Behind the scenes</span> <span id="behind-state" class="behind-state">ready</span></summary>
+        <div class="behind-body">
+          <section class="behind-block" aria-labelledby="searches-heading">
+            <h2 id="searches-heading">Searches this visit <span id="searches-count" class="hint"></span></h2>
+            <p id="searches-empty" class="hint">Each search appears here: the place, the outcome, how many shelters and when.</p>
+            <ol id="searches-list" class="feed"></ol>
           </section>
-          <section class="card result-card" aria-label="Result">
-            <p id="result-empty" class="hint">Choose a place and press <strong>Find open shelters</strong>. The result shows each shelter's published status, capacity and the sources with their update times, mode and freshness.</p>
-            <div id="result" class="result" tabindex="-1" aria-live="polite" hidden></div>
-          </section>
-          <section id="holds" class="card" aria-labelledby="holds-heading">
+
+          <section id="holds" class="behind-block" aria-labelledby="holds-heading">
             <h2 id="holds-heading">Simulated holds</h2>
-            <p class="sim-badge">SIMULATED · this browser only · nothing real is reserved</p>
-            <p class="hint small">A hold starts on ResilienceMesh: you approve its Action Review, then confirm in ShelterFind's own window. ShelterFind keeps it only in this browser. No shelter is told, no real space is reserved and no personal details are asked for.</p>
+            <p class="sim-badge">SIMULATED · this browser only</p>
+            <p class="hint small">A hold starts on ResilienceMesh: you approve its Action Review, then confirm in ShelterFind's own window. No shelter is told and no real space is reserved.</p>
             <p id="holds-empty" class="hint">No simulated holds in this browser.</p>
             <ul id="holds-list" class="hold-log" aria-label="Active simulated holds"></ul>
             <h3 class="small-heading">Audit log</h3>
             <p id="audit-empty" class="hint small">Nothing recorded yet.</p>
             <ol id="hold-audit" class="hold-log" aria-label="Simulated hold audit log"></ol>
             <div class="hold-actions">
-              <button type="button" id="holds-reset" class="btn btn-ghost">Release all simulated holds</button>
+              <button type="button" id="holds-reset" class="btn btn-ghost btn-sm">Release all simulated holds</button>
             </div>
           </section>
-        </div>
 
-        <section id="assistant" class="assistant card" aria-labelledby="assistant-heading">
-          <h2 id="assistant-heading">Ask ShelterFind</h2>
-          <p class="assistant-note">Ask about open shelters near a demo place; the assistant uses the same search as the form. By default this site uses the runtime's built-in deterministic mock (no real model, no key, nothing sent to a provider). With your own key, your messages and this page's data go to the LLM provider you choose in the settings below. The assistant has no actions that change anything; the only change, a simulated hold, needs your confirmation in ShelterFind's own window.</p>
-          <p class="assistant-note ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the result card, confirm with your county's official shelter list, and call 911 if you are in danger. If you connect an AI provider such as Otari, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key.</p>
-          <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-          <div id="agent-app">
+          <section class="behind-block" id="ai-model" aria-labelledby="ai-heading">
+            <h2 id="ai-heading">AI model</h2>
+            <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the official guidance.</p>
             <div data-ns-slot="header"></div>
-            <div class="assistant-panels">
-              <div data-ns-slot="chat"></div>
-              <div data-ns-slot="agents"></div>
-            </div>
-            <div data-ns-slot="settings"></div>
-          </div>
-        </section>
-      </div>
+            <details id="ai-settings" class="ai-settings"><summary>⚙ AI model settings</summary><div data-ns-slot="settings"></div></details>
+            <details class="runtime-details"><summary>Runtime details</summary><div id="runtime-details-body"><div data-ns-slot="agents"></div></div></details>
+          </section>
 
-      <div class="info-grid">
-        <section id="data" class="card" aria-labelledby="data-heading">
+          <section id="agents" class="behind-block" aria-labelledby="agents-heading">
+            <h2 id="agents-heading">For agents</h2>
+            <p>Other agent websites can ask ShelterFind at <code id="network-url">shelterfind</code>, after their visitor approves. It shares four read-only actions: <code>find_open_shelters</code>, <code>get_shelter_details</code>, <code>check_published_capacity</code> and <code>list_demo_locations</code>. None reserves anything.</p>
+            <p>One write, <code>hold_demo_space</code>, places a <strong>simulated</strong> hold. It is shared only with ResilienceMesh's exact origin, opens in ShelterFind's own window where you confirm or cancel, and is idempotent per request ID. No AI model is offered it as a tool.</p>
+            <p><a href="agent-manifest.json">agent-manifest.json</a> · <a href="shelterfind.network.json">shelterfind.network.json</a> · <a href="links.json">links.json</a></p>
+          </section>
+
+          <section class="behind-block guidance-card" aria-labelledby="guidance-heading">
+            <h2 id="guidance-heading">Official guidance</h2>
+            <p>Check your county's official shelter list or call <strong>211</strong>. <strong>In immediate danger, call 911.</strong></p>
+          </section>
+        </div>
+      </details>
+    </div>
+
+    <div class="wrap section">
+      <section id="data" class="card" aria-labelledby="data-heading">
           <h2 id="data-heading">About the data</h2>
           <p><strong>Demo places:</strong> the same four fictional places FireScan uses, with synthetic county shelter lists. Freshness is judged against a fixed scenario time, so results are reproducible. One list is deliberately stale and one area has no open shelter, to show how ShelterFind says so.</p>
           <p><strong>Capacity:</strong> a figure is <em>known</em> when the list publishes it and it is under six hours old, <em>stale</em> when older, and <em>unknown</em> when not published. A list older than two hours is not shown as current.</p>
           <p><strong>Real places:</strong> recognized from the official California Census place list that ships with the page, but no live shelter source is enabled yet, so the answer is <code>UNKNOWN</code> with a pointer to the official list.</p>
           <p>Every result names each source, its update time, when ShelterFind read it, the mode and its freshness.</p>
         </section>
-
-        <section id="agents" class="card" aria-labelledby="agents-heading">
-          <h2 id="agents-heading">For agents</h2>
-          <p>ShelterFind publishes a portable agent network. Any compatible agent website can call it at the network URL
-            <code id="network-url">shelterfind</code> (this site's folder followed by <code>shelterfind</code>), after its visitor approves.
-            ShelterFind shares four read-only capabilities with every site: <code>find_open_shelters</code>, <code>get_shelter_details</code>, <code>check_published_capacity</code> and <code>list_demo_locations</code>. None reserves anything.</p>
-          <p>One write, <code>hold_demo_space</code>, places a <strong>simulated</strong> hold. It is shared only with ResilienceMesh's exact origin, opens in ShelterFind's own window where you confirm or cancel, is idempotent per request ID, and returns a <code>DemoHoldReceipt</code>. No AI model is offered it as a tool.</p>
-          <p>Public files: <a href="agent-manifest.json">agent-manifest.json</a>, <a href="shelterfind.network.json">shelterfind.network.json</a>, <a href="links.json">links.json</a>.</p>
-        </section>
-      </div>
-    </section>
+    </div>
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <p><a class="logo" href="#top" aria-label="ShelterFind home"><svg aria-hidden="true"><use href="#sf-mark"/></svg><span>Shelter<span class="logo-accent">Find</span></span></a></p>
+      <p><a class="logo" href="#main" aria-label="ShelterFind home"><svg aria-hidden="true"><use href="#sf-mark"/></svg><span>Shelter<span class="logo-accent">Find</span></span></a></p>
       <p>ShelterFind is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). It is an independent site in the ResilienceMesh demonstration network. Not affiliated with FEMA, the American Red Cross, Cal OES or any agency or shelter operator. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>). Otari and Mozilla are trademarks of Mozilla; they are named only as one AI provider visitors may choose. This is an independent project, not affiliated with or endorsed by Mozilla or Mozilla.ai.</p>
     </div>
   </footer>

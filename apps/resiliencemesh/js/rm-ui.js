@@ -1,45 +1,44 @@
-// ResilienceMesh's page script. The form asks the page's own assistant, which asks
+// ResilienceMesh's page script (ADR-026: chat first). The visitor asks in the assistant's
+// own chat box; place suggestions there compose an exact question. The assistant asks
 // FireScan through the runtime's peer loading after the visitor approves, and then, only
-// when FireScan reports a risk signal, ShelterFind (ADR-023). A progress strip under the
-// form says what is happening and when the visitor must approve. The result panel shows
-// FireScan's structured result and ShelterFind's shelters from their shared read actions,
-// with sources and freshness, or ResilienceMesh's own UNKNOWN when there is none.
+// when FireScan reports a risk signal, ShelterFind (ADR-023). FireScan's structured result
+// and ShelterFind's shelters, from their shared read actions, appear as verified cards in
+// the conversation, with sources and freshness, or ResilienceMesh's own UNKNOWN when there
+// is none. The "Behind the scenes" panel shows each agent website's state, the steps of the
+// question, the activity feed and the AI model settings.
 import { App } from "./rm-app.js";
 import { DEMO_PLACES, FIRESCAN, LIVE_PLACES, SHELTERFIND } from "./config.js";
 import { RiskObserver, RM_UNKNOWN_REASONS } from "./risk-observer.js";
 import { SHELTER_SKIP_REASONS, ShelterObserver } from "./shelter-observer.js";
 import { formatShelterTime, renderShelterResult } from "./shelter-view.js";
 import { needsApproval, progressSteps } from "./progress.js";
-import { renderPending, renderRiskResult, renderUnknown } from "./result-view.js";
+import { renderRiskResult, renderUnknown } from "./result-view.js";
 import { placeMapInResult, showRiskMap } from "./risk-map.js";
 import { renderActivity } from "./activity-log.js";
 import { watchMockReplies } from "./chat-tidy.js";
-import { PlaceCombobox, parseQuery } from "./place-combobox.js";
-import { normalizeText } from "./place-search.js";
+import { AskSuggest } from "./ask-suggest.js";
+import { ChatLayout } from "./chat-layout.js";
 import { HOLD_STATE_TEXT, newRequestId, proposal, recommendHold, runHold } from "./hold-review.js";
 import { ActionBridgeClient, setActionWindowPrompt } from "../runtime/action-transport.js";
 
-const question = document.querySelector("#question");
-const form = document.querySelector("#ask-form");
 const progressCard = document.querySelector("#progress-card");
 const progressList = document.querySelector("#progress");
-const actionNeeded = document.querySelector("#action-needed");
-const showRequest = document.querySelector("#show-request");
 const resultCard = document.querySelector("#result-card");
 const output = document.querySelector("#rm-result");
 const mapBox = document.querySelector("#rm-result-map");
 const shelterBox = document.querySelector("#rm-shelters");
 const shelterOutput = document.querySelector("#rm-shelter-result");
-const actionText = document.querySelector("#action-text");
 const activity = document.querySelector("#activity-list");
 const activityEmpty = document.querySelector("#activity-empty");
 const activityCount = document.querySelector("#activity-count");
 const kpiConsents = document.querySelector("#kpi-consents");
 const kpiStatus = document.querySelector("#kpi-status");
 const quickActions = document.querySelector("#quick-actions");
+const kpiMode = document.querySelector("#kpi-mode");
+const kpiModeLabel = document.querySelector("#kpi-mode-label");
 let consentDecisions = 0;
 
-// Links to FireScan come from config, so they follow the address ResilienceMesh calls.
+// Links to the partners come from config, so they follow the addresses ResilienceMesh calls.
 for (const link of document.querySelectorAll("#firescan-link, #network-firescan")) {
   link.href = `${FIRESCAN.origin}/`;
 }
@@ -47,64 +46,28 @@ for (const link of document.querySelectorAll("#shelterfind-link, #network-shelte
   link.href = `${SHELTERFIND.origin}/`;
 }
 
-const placeMode = document.querySelector("#place-mode");
-const liveNote = document.querySelector("#rm-live-note");
-const kpiMode = document.querySelector("#kpi-mode");
-const kpiModeLabel = document.querySelector("#kpi-mode-label");
-const askButton = document.querySelector("#ask-button");
-const input = document.querySelector("#place-input");
-const help = document.querySelector("#place-help");
-
-// One search box for every place (ADR-018): "demo" lists the fictional demo places, any
-// other text the real California places. Demo Cedar Hollow is filled in at first, so the
-// default check stays the deterministic judging path.
+// Every place the suggestions offer (ADR-018): the fictional demo places and every real
+// California Census place.
 const realPlaces = App.page.listAllRealPlaces();
-document.querySelector("#place-count").textContent = realPlaces.length.toLocaleString("en-US");
-const helpText = help.innerHTML;
-const combobox = new PlaceCombobox({
-  input,
-  list: document.querySelector("#place-options"),
-  places: [
-    ...DEMO_PLACES.map((place) => ({ id: place.locationId, name: place.name, county: place.county, kind: "demo" })),
-    ...realPlaces.map((place) => ({ id: place.locationId, name: place.name, county: place.county, kind: place.kind })),
-  ],
-  featuredIds: LIVE_PLACES.map((place) => place.locationId),
-  onChange: () => showMode(),
-});
+const PLACES = [
+  ...DEMO_PLACES.map((place) => ({ id: place.locationId, name: place.name, county: place.county, kind: "demo" })),
+  ...realPlaces.map((place) => ({ id: place.locationId, name: place.name, county: place.county, kind: place.kind })),
+];
+const placeKind = new Map(PLACES.map((place) => [place.id, place.kind]));
 
 /**
- * The place the form will ask about: the chosen suggestion, else the place the text names.
+ * The exact question for a place, with its id, as the old form composed it.
  *
- * :return: {locationId, live} or {error} when the text names no single place.
+ * :param place: {id, name}.
+ * :return: The question.
  */
-function chosenPlace() {
-  if (combobox.selected) return { locationId: combobox.selected.id, live: combobox.selected.kind !== "demo" };
-  const text = input.value.trim();
-  if (!text) return { error: "Type a place, or type demo for a fictional demo place." };
-  const { demo, rest } = parseQuery(text);
-  if (demo) {
-    const wanted = normalizeText(rest);
-    const place = wanted && DEMO_PLACES.find((candidate) => normalizeText(candidate.name).startsWith(wanted));
-    return place ? { locationId: place.locationId, live: false } : { error: "Pick one of the demo places from the suggestions." };
-  }
-  const found = App.page.findRealPlace(text);
-  if (found.ok) return { locationId: found.locationId, live: true };
-  return { error: found.reason === "LOCATION_AMBIGUOUS" ? "Several places match. Pick one from the suggestions, with its county." : "No California city or community matches. Pick one from the suggestions." };
+function composeFor(place) {
+  App.page.selectPlace(place.id);
+  return App.page.composeRequest(`Is there a wildfire risk near ${place.name}?`);
 }
 
 /**
- * The data the chosen place uses: "live" for a real place, else "fixture" (ADR-017).
- *
- * :return: The mode.
- */
-function currentMode() {
-  const chosen = chosenPlace();
-  if (chosen.error) return parseQuery(input.value).demo ? "fixture" : "live";
-  return chosen.live ? "live" : "fixture";
-}
-
-/**
- * Show the data mode in the KPI tile.
+ * Show the data mode in "This visit".
  *
  * :param mode: "fixture" or "live".
  */
@@ -113,39 +76,25 @@ function showKpiMode(mode) {
   kpiModeLabel.textContent = mode === "live" ? "Data mode · official, live" : "Data mode · synthetic";
 }
 
-/**
- * Show which data the selected place uses.
- */
-function showMode() {
-  const live = currentMode() === "live";
-  const unmatched = Boolean(chosenPlace().error);
-  placeMode.textContent = unmatched ? (input.value.trim() ? "Pick a place from the list" : "Type a place") : live ? "Live · official data" : "Demo · synthetic";
-  placeMode.className = `place-mode place-mode-${unmatched ? "none" : live ? "live" : "fixture"}`;
-  help.innerHTML = helpText;
-  help.classList.remove("field-error");
-  askButton.textContent = live ? "Check live with FireScan" : "Check with FireScan";
-  liveNote.hidden = !live;
-  showKpiMode(live ? "live" : "fixture");
-}
-
-combobox.select("demo-cedar-hollow");
-App.page.selectPlace("demo-cedar-hollow");
-
-// Quick actions: one click picks a place and asks, like choosing it and pressing the button.
+// Quick actions: one click asks about a place, as picking its suggestion and pressing Send.
 const QUICK = [
   [DEMO_PLACES[0], "demo"],
   [DEMO_PLACES[1], "demo"],
   [LIVE_PLACES.find((place) => place.locationId === "live-paradise"), "live"],
   [LIVE_PLACES.find((place) => place.locationId === "live-malibu"), "live"],
 ];
+let suggest = null;
+let layout = null;
 for (const [place, kind] of QUICK) {
   const chip = document.createElement("button");
   chip.type = "button";
   chip.className = `chip chip-${kind}`;
+  chip.dataset.placeId = place.locationId;
   chip.textContent = `${place.name} · ${kind}`;
   chip.addEventListener("click", () => {
-    combobox.select(place.locationId);
-    form.requestSubmit();
+    if (!suggest || !layout) return;
+    suggest.choose(place.locationId);
+    layout.send();
   });
   quickActions.append(chip);
 }
@@ -192,12 +141,49 @@ function drawProgress(finished) {
     item.append(number, label, detail);
     progressList.append(item);
   });
-  const waiting = needsApproval(observer, shelters);
-  actionText.textContent = shelters.consentPending
-    ? "FireScan reported a risk signal, so the assistant wants to ask ShelterFind for open shelters near this place."
-    : "The assistant wants to send your question to FireScan.";
-  actionNeeded.hidden = !waiting;
-  markWaitingCard(waiting);
+  markWaitingCard(needsApproval(observer, shelters));
+  drawAgents(finished);
+}
+
+/**
+ * Show each partner's state in "Behind the scenes": idle, waiting for the visitor,
+ * asked, answered, declined or no answer.
+ *
+ * :param finished: True when the turn has ended.
+ */
+function drawAgents(finished) {
+  const states = {
+    firescan: agentState(observer, Boolean(observer.receipt || Object.keys(observer.receipts).length), finished),
+    shelterfind: agentState(shelters, Boolean(shelters.receipt), finished),
+  };
+  const text = { idle: "Idle", waiting: "Needs your OK", asking: "Asking…", answered: "Answered", declined: "Declined", failed: "No answer" };
+  for (const [name, state] of Object.entries(states)) {
+    const pill = document.querySelector(`#agent-state-${name}`);
+    pill.dataset.state = state;
+    pill.textContent = text[state];
+  }
+  const used = Object.values(states).filter((state) => state !== "idle").length;
+  const waiting = Object.values(states).includes("waiting");
+  const behindState = document.querySelector("#behind-state");
+  behindState.dataset.state = waiting ? "waiting" : finished ? "done" : "running";
+  behindState.textContent = waiting ? "needs your OK" : `${used} agent${used === 1 ? "" : "s"} used${finished ? "" : " · working"}`;
+}
+
+/**
+ * One partner's state from its observer.
+ *
+ * :param watch: The RiskObserver or ShelterObserver.
+ * :param answered: True when a receipt arrived.
+ * :param finished: True when the turn has ended.
+ * :return: idle, waiting, asking, answered, declined or failed.
+ */
+function agentState(watch, answered, finished) {
+  if (watch.consentPending) return "waiting";
+  if (watch.declined) return "declined";
+  if (watch.failure || watch.runError) return "failed";
+  if (answered) return "answered";
+  if (watch.allowed || watch.peerStarted) return finished ? "failed" : "asking";
+  return "idle";
 }
 
 /**
@@ -235,21 +221,19 @@ function refresh(finished) {
     // coordinator goes on to ShelterFind (ADR-025). UNKNOWN reasons wait for the end of
     // the turn, because a later answer may still come.
     if (outcome.kind !== "result") return;
-    resultCard.hidden = false;
+    layout?.place(resultCard);
     output.dataset.phase = "partial";
     showRisk(outcome);
     showShelterProgress(outcome.result.status);
     return;
   }
+  layout?.place(resultCard);
   resultCard.hidden = false;
   showRisk(outcome);
   output.dataset.phase = "final";
   showShelters(outcome.kind === "result" ? outcome.result.status : "");
-  // Bring the answer into view where the visitor started, not in the chat.
-  if (observer.source === "form") {
-    output.focus({ preventScroll: true });
-    resultCard.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
+  // The complete answer: keep FireScan's verified result in view, start first.
+  layout?.reveal(resultCard);
 }
 
 /**
@@ -297,9 +281,10 @@ function showShelterProgress(status) {
     showShelters(status);
     return;
   }
+  layout?.place(shelterBox);
   shelterBox.hidden = false;
   const text = shelters.consentPending
-    ? "FireScan reported a risk signal. Waiting for your approval to ask ShelterFind for open shelters: see the card in the Coordinator assistant panel."
+    ? "FireScan reported a risk signal. Waiting for your approval to ask ShelterFind for open shelters: see the card below."
     : shelters.declined || shelters.failure
       ? "ShelterFind gave no answer. The details follow when the assistant finishes."
       : shelters.allowed || shelters.peerStarted
@@ -321,6 +306,7 @@ function showShelterProgress(status) {
  */
 function showShelters(status) {
   const outcome = shelters.outcome(status);
+  layout?.place(shelterBox);
   shelterBox.hidden = false;
   shelterOutput.removeAttribute("aria-busy");
   const doc = shelterOutput.ownerDocument;
@@ -519,7 +505,7 @@ function showHoldState(state, receipt, error = "") {
     return;
   }
   const placed = state === "HELD" || state === "ALREADY_HELD";
-  add("h5", placed ? `Simulated hold ${receipt.holdId}` : { DECLINED: "Not held: cancelled", REFUSED: "Not held: refused", REJECTED: "Rejected: nothing sent", NOT_STARTED: "Not started", UNKNOWN: "Outcome unknown", MALFORMED: "Outcome unknown" }[state]);
+  add("h4", placed ? `Simulated hold ${receipt.holdId}` : { DECLINED: "Not held: cancelled", REFUSED: "Not held: refused", REJECTED: "Rejected: nothing sent", NOT_STARTED: "Not started", UNKNOWN: "Outcome unknown", MALFORMED: "Outcome unknown" }[state]);
   add("p", HOLD_STATE_TEXT[state]);
   if (placed) {
     hold.placed = true;
@@ -570,26 +556,10 @@ function chatSummary() {
     const shelterText = found.kind === "result"
       ? ` ShelterFind answered ${found.result.outcome} (${found.result.shelters.length} open shelter${found.result.shelters.length === 1 ? "" : "s"}; nothing reserved).`
       : outcome.result.status === "RISK_SIGNAL_PRESENT" ? ` ShelterFind gave no result (${found.reason}).` : "";
-    return `FireScan answered ${outcome.result.status} for ${where}${mode}.${shelterText} The full result, with sources and freshness, is under Result on this page.`;
+    return `FireScan answered ${outcome.result.status} for ${where}${mode}.${shelterText} The full result, with sources and freshness, is in the verified result above.`;
   }
-  return `The status is UNKNOWN (${outcome.reason}): ${RM_UNKNOWN_REASONS[outcome.reason]} The details are under Result on this page.`;
+  return `The status is UNKNOWN (${outcome.reason}): ${RM_UNKNOWN_REASONS[outcome.reason]} The details are in the verified result above.`;
 }
-
-/**
- * Focus the waiting consent card, so the visitor can answer it.
- */
-function focusConsentCard() {
-  const cards = document.querySelectorAll("#ns-msgs .ns-consent");
-  const card = cards[cards.length - 1];
-  if (!card) return;
-  card.scrollIntoView({ behavior: "smooth", block: "center" });
-  const title = card.querySelector(".ns-consent-title");
-  if (title) {
-    title.tabIndex = -1;
-    title.focus({ preventScroll: true });
-  }
-}
-showRequest.addEventListener("click", focusConsentCard);
 
 /**
  * Attach the observer to the booted runtime, from page code. The runtime is not changed:
@@ -656,41 +626,53 @@ try {
 }
 if (engine) observe(engine);
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const chosen = chosenPlace();
-  if (chosen.error) {
-    help.textContent = chosen.error;
-    help.classList.add("field-error");
-    input.focus();
-    return;
-  }
-  App.page.selectPlace(chosen.locationId);
-  const text = App.page.composeRequest(question.value);
-  const chatInput = document.querySelector("#ns-input");
-  const send = document.querySelector("#ns-send");
-  if (!engine || !chatInput || !send) {
-    resultCard.hidden = false;
-    renderUnknown(output, "ASSISTANT_ERROR", "The assistant could not load, so FireScan cannot be asked.", "");
-    output.focus();
-    return;
-  }
-  if (send.classList.contains("ns-send-steering") || send.disabled) {
-    resultCard.hidden = false;
-    renderPending(output, "The assistant is still working on the previous request. Try again when it finishes.");
-    return;
-  }
+/**
+ * Get ready for a new question, just before the runtime sends it: freeze the previous
+ * verified cards in the conversation and, when the text is a suggestion's exact question,
+ * tell the observer which FireScan action answers it.
+ *
+ * :param text: The question being sent.
+ */
+function newQuestion(text) {
+  layout.freeze([resultCard, shelterBox]);
   resultCard.hidden = true;
+  shelterBox.hidden = true;
   // Forget the previous answer, so nothing reads it as this turn's.
   output.dataset.status = "PENDING";
   output.dataset.phase = "pending";
   shownRiskKey = "";
   shelterOutput.dataset.outcome = "PENDING";
-  shelterBox.hidden = true;
   offerHold(null);
-  observer.expectFormTurn(text, currentMode() === "live" ? FIRESCAN.liveActionName : FIRESCAN.actionName);
-  chatInput.value = text;
-  // Focus the chat first, so the consent card can take focus when it appears.
-  chatInput.focus({ preventScroll: true });
-  send.click();
-});
+  const place = suggest.placeFor(text);
+  if (place) {
+    App.page.selectPlace(place.id);
+    const live = placeKind.get(place.id) !== "demo";
+    observer.expectFormTurn(text, live ? FIRESCAN.liveActionName : FIRESCAN.actionName);
+  }
+}
+
+const root = document.querySelector("#agent-app");
+if (engine && root.querySelector("#ns-input")) {
+  layout = new ChatLayout({
+    root,
+    behind: document.querySelector("#behind"),
+    aiButton: document.querySelector("#open-ai-settings"),
+    aiSettings: document.querySelector("#ai-settings"),
+    suggestList: document.querySelector("#ask-suggest"),
+    runtimeDetails: document.querySelector("#runtime-details-body"),
+    placeholder: "Ask about a place, e.g. “Is there a fire risk near Paradise?”",
+    onSend: newQuestion,
+  });
+  suggest = new AskSuggest({
+    input: root.querySelector("#ns-input"),
+    list: document.querySelector("#ask-suggest"),
+    places: PLACES,
+    featuredIds: LIVE_PLACES.map((place) => place.locationId),
+    compose: composeFor,
+  });
+} else {
+  // The page still offers the official guidance and the partner sites' own links.
+  const status = document.querySelector("#assistant-status");
+  if (status) status.textContent = "The assistant could not load, so FireScan cannot be asked here. Open FireScan directly, or use the official guidance links.";
+  for (const chip of quickActions.querySelectorAll("button")) chip.disabled = true;
+}

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { URLS, choosePlace, openPage, startAll } from "./harness.mjs";
+import { URLS, askAbout, askSite, choosePlace, openPage, startAll, waitIdle } from "./harness.mjs";
 import { LIVE_FIXTURES, fixtureKey, scenarioInfo } from "../tests/support/live-fixtures.mjs";
 
 let env;
@@ -67,44 +67,36 @@ async function waitForStatus(page, selector) {
   await page.waitForFunction(([sel, statuses]) => statuses.includes(document.querySelector(sel)?.dataset.status) && document.querySelector(sel)?.dataset.phase !== "partial", [selector, STATUSES], { timeout: 30000 });
 }
 
-test("FireScan live: one search box; demo is the default, 'demo' lists the demo places, coordinates go live and show the official Advisory, stale", async () => {
+test("FireScan live: one ask box; 'demo' suggests the demo places, real names suggest live places, coordinates go live and show the official Advisory, stale", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
   const seen = await serveLive(context, "advisory-zone");
-  assert.equal(await page.inputValue("#place-input"), "Demo · Cedar Hollow (fictional), Ventura County");
-  assert.equal(await page.locator("#location-select, #location-text, #all-places").count(), 0, "no dropdown or native suggestion list");
-  assert.match(await page.innerText("#place-mode"), /Demo/i);
-  assert.match(await page.innerText("#judge-note"), /type demo/i);
+  assert.equal(await page.locator("#place-input, #location-select, #location-text, #all-places").count(), 0, "no form: the ask box is the one way in");
+  assert.match(await page.innerText("#judge-note"), /demo/i);
   assert.match(await page.innerText("#place-count"), /^1,6\d\d$/);
   assert.equal(await page.isVisible("#live-note"), false);
-  // Focus shows featured real places; "demo" shows exactly the four demo places.
-  await page.click("#place-input");
-  assert.equal(await page.getAttribute("#place-input", "aria-expanded"), "true");
-  assert.match(await page.innerText("#place-options"), /Featured real places/i);
-  await page.fill("#place-input", "demo");
-  assert.equal(await page.locator("#place-options [role=option]").count(), 4);
-  assert.ok((await page.locator("#place-options [role=option]").allInnerTexts()).every((text) => /demo/i.test(text) && /synthetic/i.test(text)));
-  // Real names are ranked, highlighted and labelled live.
-  await page.fill("#place-input", "Cam");
-  assert.match(await page.locator("#place-options [role=option] mark").first().innerText(), /^Cam$/i);
-  assert.match(await page.innerText("#place-options"), /Live data/);
-  assert.match(await page.innerText("#place-options"), /more · keep typing/);
-  await page.fill("#place-input", "Atlantis");
-  assert.match(await page.innerText("#place-mode"), /Pick a place from the list/i);
-  assert.match(await page.innerText("#place-options"), /No California city or community matches/);
-  // Coordinates: offered as their own option, checked live.
-  await page.fill("#place-input", (await scenarioInfo("advisory-zone")).query);
-  assert.match(await page.innerText("#place-options"), /Check 37.2824, -119.6510/);
+  // "demo" suggests exactly the four demo places, each marked fictional.
+  await page.fill("#ns-input", "demo");
+  assert.equal(await page.getAttribute("#ns-input", "aria-expanded"), "true");
+  assert.equal(await page.locator("#ask-suggest [role=option]").count(), 4);
+  assert.ok((await page.locator("#ask-suggest [role=option]").allInnerTexts()).every((text) => /DEMO/.test(text) && /fictional/i.test(text)));
+  // Real names, at the end of a question, suggest live places.
+  await page.fill("#ns-input", "Is there an evacuation risk near Cam");
+  assert.match(await page.locator("#ask-suggest [role=option] .suggest-name").first().innerText(), /^Cam/i);
+  assert.match(await page.innerText("#ask-suggest"), /LIVE/);
+  await page.fill("#ns-input", "Atlantis");
+  assert.equal(await page.isVisible("#ask-suggest"), false, "no place matches, no suggestions");
+  // Coordinates go to the assistant, which checks them live.
+  const before = await page.locator("#checks-list li").count();
+  await page.fill("#ns-input", `Is there an evacuation risk at ${(await scenarioInfo("advisory-zone")).query}?`);
   await page.keyboard.press("Enter");
-  assert.equal(await page.getAttribute("#place-input", "aria-expanded"), "false");
-  assert.match(await page.innerText("#place-mode"), /Live/i);
-  assert.equal(await page.isVisible("#live-note"), true);
-  await page.click("#check-button");
+  await page.waitForFunction((n) => document.querySelectorAll("#checks-list li").length > n && /LIVE · official/.test(document.querySelector("#ns-msgs #result")?.innerText || ""), before, { timeout: 30000 });
   await waitForStatus(page, "#result");
   const text = await page.locator("#result").innerText();
   assert.equal(await page.getAttribute("#result", "data-status"), "RISK_SIGNAL_PRESENT");
   for (const words of [/LIVE · official public data/, /Advisory — zone MAD-E0431, Madera/, /\(stale\)/, /confirm with the county/, /CAL FIRE: California Evacuation Status Zones/, /Cal OES does not verify or certify/, /LIVE/]) assert.match(text, words);
   assert.ok(await page.locator('#result a[href^="https://www.arcgis.com/home/item.html"]').count() >= 2);
   assert.ok(seen.length >= 7, "Every live source was read.");
+  assert.equal(await page.isVisible("#live-note"), true);
   await waitForMap(page, "#result-map");
   assert.match(await page.innerText("#result-map .risk-map-legend"), /Place checked/);
   assert.match(await page.getAttribute("#result-map .risk-map-canvas", "aria-label"), /Map of 37\.2824, -119\.6510/);
@@ -114,22 +106,27 @@ test("FireScan live: one search box; demo is the default, 'demo' lists the demo 
   await context.close();
 });
 
-test("FireScan: the place box works from the keyboard", async () => {
+test("FireScan: the ask box's suggestions work from the keyboard", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
-  await page.focus("#place-input");
-  await page.keyboard.type("demo");
+  await page.focus("#ns-input");
+  await page.keyboard.type("demo laurel");
   await page.keyboard.press("ArrowDown");
-  const active = await page.getAttribute("#place-input", "aria-activedescendant");
+  const active = await page.getAttribute("#ns-input", "aria-activedescendant");
   assert.match(await page.locator(`#${active}`).innerText(), /Laurel Flats/);
+  // Enter picks the suggestion; it does not send.
   await page.keyboard.press("Enter");
-  assert.equal(await page.inputValue("#place-input"), "Demo · Laurel Flats (fictional), Ventura County");
+  assert.equal(await page.inputValue("#ns-input"), "Is there a wildfire evacuation risk near Laurel Flats? Demo place: demo-laurel-flats.");
+  assert.equal(await page.locator("#ns-msgs .ns-msg.user").count(), 0);
+  // The second Enter sends.
   await page.keyboard.press("Enter");
-  await waitForStatus(page, "#result");
-  assert.equal(await page.getAttribute("#result", "data-status"), "NO_IDENTIFIED_RISK");
-  await page.focus("#place-input");
+  await page.waitForFunction(() => document.querySelector("#ns-msgs #result")?.dataset.status === "NO_IDENTIFIED_RISK", null, { timeout: 30000 });
+  await waitIdle(page);
+  await page.focus("#ns-input");
   await page.keyboard.type("Ojai");
+  assert.equal(await page.getAttribute("#ns-input", "aria-expanded"), "true");
   await page.keyboard.press("Escape");
-  assert.equal(await page.getAttribute("#place-input", "aria-expanded"), "false");
+  assert.equal(await page.getAttribute("#ns-input", "aria-expanded"), "false");
+  assert.equal(await page.inputValue("#ns-input"), "Ojai", "Escape closes the list and keeps the text");
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -137,48 +134,46 @@ test("FireScan: the place box works from the keyboard", async () => {
 test("FireScan live: a source that fails makes the result UNKNOWN, and a demo check makes no live request", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
   const seen = await serveLive(context, "covered-no-zone", ["calfire-zones-query"]);
-  await choosePlace(page, "demo", "demo-cedar-hollow");
-  await page.click("#check-button");
-  await waitForStatus(page, "#result");
+  await askSite(page, "demo", "demo-cedar-hollow", { log: "#checks-list" });
   assert.equal(await page.getAttribute("#result", "data-status"), "RISK_SIGNAL_PRESENT");
+  await waitIdle(page);
   assert.deepEqual(seen, [], "A demo check must not contact any live service.");
   assert.equal(await page.isVisible("#result-map"), false, "demo places get no map");
   await choosePlace(page, "Ojai", "live-ojai");
-  assert.match(await page.innerText("#check-button"), /live/i);
-  await page.click("#check-button");
-  await page.waitForFunction(() => document.querySelector("#result")?.dataset.status === "UNKNOWN", null, { timeout: 30000 });
+  assert.match(await page.inputValue("#ns-input"), /Live check, real place: live-ojai/);
+  await page.click("#ns-send");
+  await page.waitForFunction(() => document.querySelector("#ns-msgs #result")?.dataset.status === "UNKNOWN", null, { timeout: 30000 });
   assert.match(await page.locator("#result").innerText(), /SOURCE_UNAVAILABLE/);
-  assert.equal(await page.isEnabled("#check-button"), true);
+  await waitIdle(page);
+  assert.equal(await page.isEnabled("#ns-send"), true);
   assert.ok(errors.every((error) => /503/.test(error)), errors.join("\n"));
   await context.close();
 });
 
-test("ResilienceMesh: a demo place is the default; a real place asks FireScan's live check after consent and shows the live answer", async () => {
+test("ResilienceMesh: a real place asks FireScan's live check after consent and shows the live answer", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
   const seen = await serveLive(context, "covered-no-zone");
-  assert.equal(await page.inputValue("#place-input"), "Demo · Cedar Hollow (fictional), Ventura County");
   assert.equal(await page.innerText("#kpi-mode"), "FIXTURE");
   await choosePlace(page, "Ojai", "live-ojai");
-  assert.equal(await page.innerText("#kpi-mode"), "LIVE");
-  assert.match(await page.innerText("#place-mode"), /Live/i);
-  await page.click("#ask-button");
+  assert.match(await page.inputValue("#ns-input"), /^Is there a wildfire risk near Ojai\? Live check, real place: Ojai \(live-ojai\)\.$/);
+  await page.click("#ns-send");
   const card = page.locator(".ns-consent").last();
   await card.waitFor({ timeout: 10000 });
   assert.match(await card.innerText(), /live-ojai/);
   assert.deepEqual(seen, [], "No live service was contacted before consent.");
-  assert.match(await page.innerText("#consent-tip"), /press Allow there/i);
-  await page.waitForSelector("#assistant.assistant-waiting .ns-consent.consent-waiting", { timeout: 5000 });
-  assert.match(await page.innerText("#action-needed"), /Press Allow on the highlighted card/i);
+  await page.waitForSelector("#ns-msgs .ns-consent.consent-waiting", { timeout: 5000 });
+  assert.equal(await page.innerText("#agent-state-firescan"), "Needs your OK");
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   await waitForStatus(page, "#rm-result");
   assert.equal(await page.getAttribute("#rm-result", "data-status"), "NO_IDENTIFIED_RISK");
+  assert.equal(await page.innerText("#kpi-mode"), "LIVE");
   const text = await page.locator("#rm-result").innerText();
   assert.match(text, /LIVE · official public data/);
   assert.match(text, /Ojai, Ventura County/);
   assert.match(text, /check_live_location_risk/);
   assert.match(await page.locator("#activity-list").textContent(), /check_live_location_risk returned NO_IDENTIFIED_RISK from live official data/);
   await waitForMap(page, "#rm-result-map");
-  assert.equal(await page.locator(".consent-waiting, #assistant.assistant-waiting").count(), 0, "the highlight clears once answered");
+  assert.equal(await page.locator(".consent-waiting").count(), 0, "the highlight clears once answered");
   assert.equal(await page.evaluate(() => document.querySelector("#rm-result-map").nextElementSibling?.className), "incidents-heading", "the map sits above the incident context");
   assert.match(await page.getAttribute("#rm-result-map .risk-map-more", "href"), /\/\?place=live-ojai#check$/);
   assert.match(await page.innerText("#rm-result-map .risk-map-legend"), /Place checked/);
@@ -188,13 +183,13 @@ test("ResilienceMesh: a demo place is the default; a real place asks FireScan's 
   await context.close();
 });
 
-test("FireScan live: any California city typed in the search is checked against its official boundary", async () => {
+test("FireScan live: any California city typed in the ask box is checked against its official boundary", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
   const seen = await serveLive(context, "covered-no-zone");
-  await page.fill("#place-input", "Porterville, Tulare County");
-  assert.match(await page.innerText("#place-mode"), /Live/i);
+  await page.fill("#ns-input", "Is there an evacuation risk in Porterville, Tulare County?");
   await page.keyboard.press("Escape");
-  await page.click("#check-button");
+  await page.click("#ns-send");
+  await page.waitForFunction(() => /Porterville/.test(document.querySelector("#ns-msgs #result")?.innerText || ""), null, { timeout: 30000 });
   await waitForStatus(page, "#result");
   const text = await page.locator("#result").innerText();
   assert.match(text, /Porterville, Tulare County \(real place, official city boundary\)/);
@@ -210,46 +205,43 @@ test("FireScan live: any California city typed in the search is checked against 
   await context.close();
 });
 
-test("ResilienceMesh: the place search sends any California city to FireScan's live check; an unknown name is stopped first", async () => {
+test("ResilienceMesh: any California city picked in the ask box goes to FireScan's live check", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
   const seen = await serveLive(context, "covered-no-zone");
-  assert.match(await page.innerText("#place-count"), /^1,6\d\d$/);
-  assert.match(await page.innerText("#judge-note"), /type demo/i);
-  await page.fill("#place-input", "Atlantis");
-  await page.keyboard.press("Escape");
-  await page.click("#ask-button");
-  assert.match(await page.innerText("#place-help"), /No California city or community matches/);
-  assert.equal(await page.locator(".ns-consent").count(), 0, "nothing was sent");
-  await page.fill("#place-input", "porterville");
-  assert.match(await page.innerText("#place-count"), /^1,6\d\d$/, "the count survives the help text reset");
-  await page.keyboard.press("Escape");
-  assert.equal(await page.innerText("#kpi-mode"), "LIVE");
-  await page.click("#ask-button");
+  assert.match(await page.innerText("#judge-note"), /demo/i);
+  await page.fill("#ns-input", "Is there a wildfire risk near Atlantis");
+  assert.equal(await page.isVisible("#ask-suggest"), false, "no place matches, no suggestions");
+  await choosePlace(page, "Is there a wildfire risk near porterville", "live-porterville");
+  await page.click("#ns-send");
   const card = page.locator(".ns-consent").last();
   await card.waitFor({ timeout: 10000 });
   assert.match(await card.innerText(), /Porterville \(live-porterville\)/);
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   await waitForStatus(page, "#rm-result");
   assert.match(await page.locator("#rm-result").innerText(), /Porterville, Tulare County/);
+  assert.equal(await page.innerText("#kpi-mode"), "LIVE");
   assert.ok(seen.length >= 8);
   assert.deepEqual(errors, [], errors.join("\n"));
   await context.close();
 });
 
-test("FireScan: ResilienceMesh's map link (?place=) opens the place's live check and full map; a bad id does nothing", async () => {
+test("FireScan: ResilienceMesh's map link (?place=) asks about the place's live check and full map; a bad id does nothing", async () => {
   // Open the plain page first so the saved answers are in place before the link checks.
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
   const seen = await serveLive(context, "covered-no-zone");
   await page.goto(`${URLS.firescan}?place=live-ojai#check`);
+  await page.waitForFunction(() => /LIVE · official/.test(document.querySelector("#ns-msgs #result")?.innerText || ""), null, { timeout: 30000 });
   await waitForStatus(page, "#result");
-  assert.match(await page.inputValue("#place-input"), /^Ojai, Ventura County/);
+  assert.match(await page.locator("#ns-msgs .ns-msg.user").first().innerText(), /near Ojai\? Live check, real place: live-ojai/);
   assert.equal(await page.getAttribute("#result", "data-status"), "NO_IDENTIFIED_RISK");
   await waitForMap(page, "#result-map");
   assert.match(await page.innerText("#result-map .risk-map-legend"), /Official place boundary/);
   assert.ok(seen.length >= 8);
   await page.goto(`${URLS.firescan}?place=demo-cedar-hollow`);
-  await page.waitForSelector("#place-input");
-  assert.equal(await page.isVisible("#result"), false, "only real place ids start a check");
+  await page.waitForSelector("#ns-input");
+  await page.waitForTimeout(500);
+  assert.equal(await page.locator("#ns-msgs .ns-msg.user").count(), 0, "only real place ids start a check");
+  assert.equal(await page.isVisible("#result"), false);
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -1,86 +1,200 @@
-// ShelterFind's page script: wires the search form to the page object and shows results,
-// including results the page's own assistant fetched.
+// ShelterFind's page script (ADR-026: chat first). The visitor asks in the assistant's own
+// chat box. Picking a place suggestion composes an exact question; when it is sent, the page
+// runs ShelterFind's own search for that place with the search options, as the old form did,
+// so the verified result needs no AI model. Searches the assistant ran with this page's
+// tools show the same way. Each result appears as a verified card in the conversation, and
+// in "Searches this visit".
 import { App } from "./shelterfind-app.js";
 import { formatShelterTime, renderShelterResult } from "./shelter-view.js";
-import { PlaceCombobox } from "./place-combobox.js";
 import { censusPlaces } from "./place-search.js";
 import { HoldStore, STORAGE_KEY } from "./hold-store.js";
+import { AskSuggest } from "./ask-suggest.js";
+import { ChatLayout } from "./chat-layout.js";
 
-const form = document.querySelector("#search-form");
+const card = document.querySelector("#result-card");
 const output = document.querySelector("#result");
-const input = document.querySelector("#place-input");
 const pets = document.querySelector("#need-pets");
 const accessible = document.querySelector("#need-accessible");
 const maxDistance = document.querySelector("#max-distance");
+const searchesList = document.querySelector("#searches-list");
+const searchesEmpty = document.querySelector("#searches-empty");
+const searchesCount = document.querySelector("#searches-count");
+const behindState = document.querySelector("#behind-state");
+const quickActions = document.querySelector("#quick-actions");
 // The network's public URL, shown on the page (no inline script: the CSP allows none).
 document.querySelector("#network-url").textContent = new URL("shelterfind", document.baseURI).href;
 
 const demoPlaces = App.page.listDemoLocations().locations.map((location) => ({ id: location.locationId, name: location.name, county: location.county, kind: "demo" }));
 const realPlaces = censusPlaces().map((place) => ({ id: place.placeId, name: place.name, county: place.county, kind: place.kind }));
-const combobox = new PlaceCombobox({
-  input,
-  list: document.querySelector("#place-options"),
-  places: [...demoPlaces, ...realPlaces],
-  featuredIds: [],
-  allowCoordinates: false,
-});
-combobox.select("demo-cedar-hollow");
-
-// ResilienceMesh and others may link here with ?place=<demo id>: fill the box and search.
-const linked = new URLSearchParams(location.search).get("place");
-if (linked && /^demo-[a-z0-9-]+$/.test(linked) && App.page.resolveDemoLocation(linked) === linked) {
-  combobox.select(linked);
-  queueMicrotask(() => form.requestSubmit());
-}
+const PLACES = [...demoPlaces, ...realPlaces];
 
 /**
- * Show a result in the result card.
+ * The exact question for a place, with its id and the search options, so an AI model can
+ * pass the same options to ShelterFind's tool.
+ *
+ * :param place: {id, name}.
+ * :return: The question.
+ */
+function composeFor(place) {
+  const needs = [pets.checked && "that accept pets", accessible.checked && "that are wheelchair accessible"].filter(Boolean).join(" and ");
+  return `Find open shelters within ${maxDistance.value} km of ${place.name}${needs ? ` ${needs}` : ""}. Place: ${place.id}.`;
+}
+
+let layout = null;
+let suggest = null;
+let searches = 0;
+let question = 0;
+// The page's own search for the current question, when it came from a suggestion: it is
+// the answer shown, with the visitor's search options. {question, locationId}.
+let directSearch = null;
+let searchingDirectly = false;
+let shownResult = null;
+
+/**
+ * Show a result in the verified card, in the conversation.
  *
  * :param result: A ShelterResult.
  */
 function show(result) {
-  output.hidden = false;
-  document.querySelector("#result-empty")?.setAttribute("hidden", "");
+  shownResult = result;
+  layout?.place(card);
+  card.hidden = false;
   renderShelterResult(output, result);
+  logSearch(result);
+  layout?.reveal(card);
+}
+
+/**
+ * Add a search to "Searches this visit".
+ *
+ * :param result: A ShelterResult.
+ */
+function logSearch(result) {
+  // The assistant may run the same search again for one question: count it once.
+  const key = `${question}|${result.location?.locationId || result.query.text}|${result.outcome}`;
+  if (searchesList.querySelector(`[data-key="${CSS.escape(key)}"]`)) return;
+  searches += 1;
+  const item = document.createElement("li");
+  item.dataset.key = key;
+  item.className = `activity-${result.outcome === "RESULTS" ? "ok" : result.outcome === "UNKNOWN" ? "warn" : "info"}`;
+  const mark = document.createElement("span");
+  mark.className = "activity-mark";
+  mark.setAttribute("aria-hidden", "true");
+  const where = result.location?.resolved ? result.location.label : `“${result.query.text}”`;
+  const count = result.shelters.length ? ` · ${result.shelters.length} shelter${result.shelters.length === 1 ? "" : "s"}` : "";
+  const time = document.createElement("span");
+  time.className = "activity-time";
+  time.textContent = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
+  item.append(mark, `${where}: ${result.outcome}${count}`, time);
+  searchesList.prepend(item);
+  searchesEmpty.hidden = true;
+  searchesCount.textContent = `(${searches})`;
+  behindState.textContent = `${searches} search${searches === 1 ? "" : "es"}`;
 }
 
 App.page.onResult((result) => {
-  // Keep the form in step with searches the assistant ran.
-  const id = result.location?.locationId;
-  if (id && combobox.selected?.id !== id) combobox.select(id);
+  // The assistant's own search for the same place in this question (the demo mock passes
+  // no options) does not replace the page's search with the visitor's options.
+  if (!searchingDirectly && directSearch?.question === question && result.location?.locationId === directSearch.locationId) return;
+  // Keep the search options in step with searches the assistant ran.
   pets.checked = result.query.needs.pets === "REQUIRED";
   accessible.checked = result.query.needs.accessible === "REQUIRED";
   show(result);
 });
 
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const query = combobox.selected?.id || input.value.trim();
-  App.page.findOpenShelters(query, {
-    maxDistanceKm: Number(maxDistance.value),
-    pets: pets.checked ? "REQUIRED" : "ANY",
-    accessible: accessible.checked ? "REQUIRED" : "ANY",
-  });
-  output.focus();
-});
+/**
+ * Search near a place with ShelterFind's own engine and the search options.
+ *
+ * :param placeId: A place id.
+ */
+function searchPlace(placeId) {
+  searchingDirectly = true;
+  try {
+    App.page.findOpenShelters(placeId, {
+      maxDistanceKm: Number(maxDistance.value),
+      pets: pets.checked ? "REQUIRED" : "ANY",
+      accessible: accessible.checked ? "REQUIRED" : "ANY",
+    });
+  } finally {
+    searchingDirectly = false;
+  }
+}
 
-// The keyless demo mock answers with raw tool output. Replace it in the chat with one
-// plain sentence; the raw output stays under "Technical details" (js/chat-tidy.js).
+/**
+ * Get ready for a new question, just before the runtime sends it: freeze the previous card
+ * and, for a suggestion's exact question, run ShelterFind's own search once the question is
+ * in the conversation.
+ *
+ * :param text: The question being sent.
+ */
+function newQuestion(text) {
+  question += 1;
+  layout.freeze([card]);
+  card.hidden = true;
+  const place = suggest.placeFor(text);
+  directSearch = place ? { question, locationId: place.id } : null;
+  if (place) setTimeout(() => searchPlace(place.id), 0);
+}
+
+// Changing an option after picking a place updates the question in the box.
+for (const control of [pets, accessible, maxDistance]) {
+  control.addEventListener("change", () => suggest?.recompose());
+}
+
+// Quick actions: one click asks about a demo place, as picking its suggestion and pressing Send.
+for (const place of demoPlaces) {
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "chip chip-demo";
+  chip.dataset.placeId = place.id;
+  chip.textContent = `${place.name} · demo`;
+  chip.addEventListener("click", () => {
+    if (!suggest || !layout) return;
+    suggest.choose(place.id);
+    layout.send();
+  });
+  quickActions.append(chip);
+}
+
 try {
   const [{ AssistantMount }, { watchMockReplies }] = await Promise.all([import("../site.js"), import("./chat-tidy.js")]);
   const engine = AssistantMount.engine;
+  const root = document.querySelector("#agent-app");
+  if (engine && root.querySelector("#ns-input")) {
+    layout = new ChatLayout({
+      root,
+      behind: document.querySelector("#behind"),
+      aiButton: document.querySelector("#open-ai-settings"),
+      aiSettings: document.querySelector("#ai-settings"),
+      suggestList: document.querySelector("#ask-suggest"),
+      runtimeDetails: document.querySelector("#runtime-details-body"),
+      placeholder: "Ask about a place, e.g. “Find open shelters near Cedar Hollow”",
+      onSend: newQuestion,
+    });
+    suggest = new AskSuggest({ input: root.querySelector("#ns-input"), list: document.querySelector("#ask-suggest"), places: PLACES, compose: composeFor });
+    // ResilienceMesh and others may link here with ?place=<demo id>: ask about it.
+    const linked = new URLSearchParams(location.search).get("place");
+    if (linked && /^demo-[a-z0-9-]+$/.test(linked) && App.page.resolveDemoLocation(linked) === linked) {
+      suggest.choose(linked);
+      layout.send();
+    }
+  } else {
+    for (const chip of quickActions.querySelectorAll("button")) chip.disabled = true;
+  }
+  // The keyless demo mock answers with raw tool output. Replace it in the chat with one
+  // plain sentence; the raw output stays under "Technical details" (js/chat-tidy.js).
   const messages = document.querySelector("#ns-msgs");
   if (engine?.mockLLM && messages) {
     watchMockReplies(messages, () => {
-      const result = App.page.lastResult;
-      if (!result) return "I consulted this page's tools. The raw output is under Technical details. Add an AI key in AI model settings for written answers.";
+      const result = shownResult;
+      if (!result) return "I consulted this page's tools. The raw output is under Technical details. Add an AI key under ⚙ AI model for written answers.";
       const where = result.location?.resolved ? result.location.label : `“${result.query.text}”`;
       const count = result.shelters.length ? ` (${result.shelters.length} open shelter${result.shelters.length === 1 ? "" : "s"})` : "";
-      return `ShelterFind searched near ${where} using synthetic demo data: ${result.outcome}${count}. Nothing was reserved. The full result, with sources and freshness, is under Find shelters on this page.`;
+      return `ShelterFind searched near ${where} using synthetic demo data: ${result.outcome}${count}. Nothing was reserved. The full result, with sources and freshness, is in the verified result above.`;
     });
   }
 } catch (error) {
-  console.error("Could not tidy the demo assistant's replies", error);
+  console.error("Could not set up the assistant", error);
 }
 
 // Simulated holds (ADR-024): this browser's holds and audit log, from ShelterFind's own

@@ -210,20 +210,60 @@ export async function openPage(browser, url) {
 }
 
 /**
- * Choose a place in a site's place search box, as a visitor does: type, then click the
- * suggestion.
+ * Wait until the assistant has finished its turn, so the next question starts a new one
+ * (while a turn runs, the runtime's Send adds guidance to it instead).
+ *
+ * :param page: The page.
+ */
+export async function waitIdle(page) {
+  await page.waitForFunction(() => document.querySelector(".ns-inputbar")?.dataset.turnActive !== "true" && !document.querySelector("#ns-send")?.disabled, null, { timeout: 30000 });
+}
+
+/**
+ * Ask a specialist site (FireScan or ShelterFind) about a place and wait for its verified
+ * card to show a new result in the conversation.
+ *
+ * :param page: The page.
+ * :param query: What to type.
+ * :param placeId: The suggestion to click.
+ * :param options: {log}: the "this visit" list that gains an entry for each new result.
+ * :return: The verified result element's text.
+ */
+export async function askSite(page, query, placeId, { log }) {
+  const before = await page.locator(`${log} li`).count();
+  await askAbout(page, query, placeId);
+  await page.waitForFunction(([selector, n]) => document.querySelectorAll(`${selector} li`).length > n && document.querySelector("#ns-msgs #result-card:not([hidden])") && document.querySelector("#result")?.dataset.status !== "PENDING", [log, before], { timeout: 30000 });
+  return page.locator("#result").innerText();
+}
+
+/**
+ * Choose a place in a site's ask box, as a visitor does: type, then click the suggestion
+ * (ADR-026). The box then holds the site's question about that place.
  *
  * :param page: The page.
  * :param query: What to type ("demo" lists the demo places).
  * :param placeId: The suggestion to click.
  */
 export async function choosePlace(page, query, placeId) {
-  await page.fill("#place-input", query);
-  await page.click(`#place-options [data-place-id="${placeId}"]`);
+  await page.fill("#ns-input", query);
+  await page.click(`#ask-suggest [data-place-id="${placeId}"]`);
 }
 
 /**
- * Ask ResilienceMesh about a demo place through its form and answer the consent cards: the
+ * Choose a place in the ask box and send the question.
+ *
+ * :param page: The page.
+ * :param query: What to type.
+ * :param placeId: The suggestion to click.
+ */
+export async function askAbout(page, query, placeId) {
+  await waitIdle(page);
+  await choosePlace(page, query, placeId);
+  await page.click("#ns-send");
+}
+
+/**
+ * Ask ResilienceMesh about a demo place through its ask box and answer the consent cards: the
  * FireScan card, then, when FireScan reports a risk signal, the ShelterFind card.
  *
  * :param page: The ResilienceMesh page.
@@ -235,9 +275,10 @@ export async function choosePlace(page, query, placeId) {
  */
 export async function askResilienceMesh(page, placeId, answer, { onCard, shelterAnswer = "Allow", onShelterCard } = {}) {
   const statuses = ["RISK_SIGNAL_PRESENT", "NO_IDENTIFIED_RISK", "UNKNOWN"];
+  await waitIdle(page);
   await choosePlace(page, "demo", placeId);
   const before = await page.locator(".ns-consent").count();
-  await page.click("#ask-button");
+  await page.click("#ns-send");
   await page.waitForFunction((n) => document.querySelectorAll(".ns-consent").length > n, before, { timeout: 10000 });
   const card = page.locator(".ns-consent").last();
   if (onCard) await onCard(card);

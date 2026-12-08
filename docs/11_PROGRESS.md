@@ -217,6 +217,9 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
   - Specialist sites now place their card after the question appears.
   - Tests: 140 unit, 33 browser (new `e2e/model-skip.test.mjs` with a fake skipping model).
   - The owner's Otari key now returns 401, so the real model was not re-run here.
+  - Hosted check on `c64668f`:
+    - With a fake model that skips ShelterFind (the same fake as the test, answered in the browser), the offer appeared, and the click gave `RESULTS` with 3 shelters from hosted ShelterFind.
+    - The keyless mock flow is unchanged: Cedar Hollow `RISK_SIGNAL_PRESENT` and `RESULTS` in 4.8 s, Laurel Flats without ShelterFind, FireScan and ShelterFind correct, no console errors.
   - Time to the first approval card is the model's first reply. With the mock the card shows in under a second; with real models it was 2–10 s in earlier runs.
 
 ## Next action

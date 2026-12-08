@@ -63,7 +63,7 @@ const placeKind = new Map(PLACES.map((place) => [place.id, place.kind]));
  */
 function composeFor(place) {
   App.page.selectPlace(place.id);
-  return App.page.composeRequest(`Is there a wildfire risk near ${place.name}?`);
+  return App.page.composeRequest(`Is there a wildfire risk near ${place.name}? If there is, find open shelters nearby.`);
 }
 
 /**
@@ -331,12 +331,84 @@ function showShelters(status) {
     unknown.className = "status-detail";
     unknown.textContent = "FireScan's status is not known, which never means safe. If you may need a shelter, check your county's official shelter list or call 211; in immediate danger, call 911.";
     shelterOutput.append(unknown);
+  } else if (outcome.reason === "NOT_CONSULTED" && status === "RISK_SIGNAL_PRESENT") {
+    offerDirectShelters(observer.outcome());
   } else if (outcome.reason !== "NOT_NEEDED") {
     const next = doc.createElement("p");
     next.className = "status-detail";
     next.textContent = `${outcome.detail ? `${outcome.detail} ` : ""}Check your county's official shelter list or call 211; in immediate danger, call 911.`;
     shelterOutput.append(next);
   }
+}
+
+// --- Asking ShelterFind directly (ADR-026 amendment) ----------------------------------
+// A model can end its turn without asking ShelterFind although FireScan reported a risk
+// signal. The page then offers to ask ShelterFind itself, for the place FireScan checked:
+// the visitor's click is the approval, and the call goes through ShelterFind's action
+// bridge (its read is shared with every site), as the simulated hold does. No model is
+// involved, and the answer is validated against the ShelterResult contract as usual.
+let question = 0;
+
+/**
+ * Offer, in the shelter card, to ask ShelterFind directly.
+ *
+ * :param risk: observer.outcome(): FireScan's validated result for this question.
+ */
+function offerDirectShelters(risk) {
+  const locationId = risk.kind === "result" ? risk.result.location?.locationId : "";
+  if (!locationId) return;
+  const doc = shelterOutput.ownerDocument;
+  const name = risk.result.location.label || locationId;
+  const host = new URL(SHELTERFIND.origin).host;
+  const note = doc.createElement("p");
+  note.className = "status-detail";
+  note.textContent = `FireScan reported a risk signal, so you can ask ShelterFind (${host}) for open shelters near ${name} now. It is sent only the place id ${locationId}; it reads its published list and reserves nothing.`;
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.className = "btn btn-primary";
+  button.id = "ask-shelterfind";
+  button.textContent = "Ask ShelterFind for open shelters";
+  const other = doc.createElement("p");
+  other.className = "hint";
+  other.textContent = "Or check your county's official shelter list or call 211; in immediate danger, call 911.";
+  button.addEventListener("click", () => askShelterFindDirectly(locationId, button));
+  shelterOutput.append(note, button, other);
+}
+
+/**
+ * Ask ShelterFind's shared read action directly, after the visitor's click.
+ *
+ * :param locationId: The place FireScan checked.
+ * :param button: The button pressed.
+ */
+async function askShelterFindDirectly(locationId, button) {
+  const asked = question;
+  button.disabled = true;
+  button.textContent = "Asking ShelterFind…";
+  shelterOutput.setAttribute("aria-busy", "true");
+  const host = new URL(SHELTERFIND.origin).host;
+  observer.step("info", `You asked ResilienceMesh to ask ShelterFind (${host}) directly for open shelters near ${locationId}, after the assistant did not.`);
+  shelters.allowed = true;
+  shelters.peerStarted = true;
+  drawProgress(false);
+  const client = new ActionBridgeClient(`${SHELTERFIND.origin}${SHELTERFIND.bridgePath}`, SHELTERFIND.label);
+  let receipt;
+  try {
+    await client.connect();
+    const result = await client.request("execute", { name: SHELTERFIND.actionName, args: { location: locationId }, requestId: `rm-shelters-${globalThis.crypto.randomUUID()}` });
+    receipt = { status: "succeeded", result };
+  } catch (error) {
+    receipt = { status: "failed", error: String(error?.message || error) };
+  } finally {
+    client.dispose();
+  }
+  if (asked !== question) return;
+  shelters.onReceipt({ base: `${SHELTERFIND.origin}${SHELTERFIND.bridgePath}`, name: SHELTERFIND.actionName }, receipt);
+  renderActivity(activity, observer.steps);
+  activityCount.textContent = `(${observer.steps.length} steps)`;
+  drawProgress(true);
+  showShelters("RISK_SIGNAL_PRESENT");
+  layout?.reveal(shelterBox);
 }
 
 // --- Simulated hold with Action Review (ADR-024) -------------------------------------
@@ -634,6 +706,7 @@ if (engine) observe(engine);
  * :param text: The question being sent.
  */
 function newQuestion(text) {
+  question += 1;
   layout.freeze([resultCard, shelterBox]);
   resultCard.hidden = true;
   shelterBox.hidden = true;

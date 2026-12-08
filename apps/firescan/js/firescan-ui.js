@@ -140,7 +140,7 @@ function newQuestion(text) {
   const place = suggest.placeFor(text);
   directQuestion = place ? question : 0;
   shownResult = null;
-  if (place) setTimeout(() => { checkPlace(place.id).catch((error) => console.error("Check failed", error)); }, 0);
+  if (place) { const asked = question; layout.whenAsked(() => { if (asked === question) checkPlace(place.id).catch((error) => console.error("Check failed", error)); }); }
 }
 
 // Quick actions: one click asks about a place, as picking its suggestion and pressing Send.

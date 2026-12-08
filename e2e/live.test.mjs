@@ -155,7 +155,7 @@ test("ResilienceMesh: a real place asks FireScan's live check after consent and 
   const seen = await serveLive(context, "covered-no-zone");
   assert.equal(await page.innerText("#kpi-mode"), "FIXTURE");
   await choosePlace(page, "Ojai", "live-ojai");
-  assert.match(await page.inputValue("#ns-input"), /^Is there a wildfire risk near Ojai\? Live check, real place: Ojai \(live-ojai\)\.$/);
+  assert.match(await page.inputValue("#ns-input"), /^Is there a wildfire risk near Ojai\? If there is, find open shelters nearby\. Live check, real place: Ojai \(live-ojai\)\.$/);
   await page.click("#ns-send");
   const card = page.locator(".ns-consent").last();
   await card.waitFor({ timeout: 10000 });

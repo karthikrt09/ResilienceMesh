@@ -1,0 +1,130 @@
+// A real model can end its turn after FireScan's RISK_SIGNAL_PRESENT without asking
+// ShelterFind. ResilienceMesh then offers to ask ShelterFind directly (ADR-026 amendment):
+// the visitor's click is the approval, the call goes through ShelterFind's action bridge,
+// and the answer is validated as usual. The model here is a fake OpenAI-compatible router
+// answered by Playwright, so no test reaches a real provider. Run: npm run test:e2e
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { URLS, choosePlace, startAll } from "./harness.mjs";
+
+const ROUTER = "http://127.0.0.1:8099/v1";
+const MODEL = "test/skipping-model";
+
+let env;
+before(async () => { env = await startAll(); });
+after(async () => { await env?.close(); });
+
+/**
+ * One streamed chat-completions answer.
+ *
+ * :param delta: The delta (content or tool_calls).
+ * :param finish: The finish reason.
+ * :return: The response body.
+ */
+function sse(delta, finish) {
+  return `data: ${JSON.stringify({ model: MODEL, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`;
+}
+
+/**
+ * A model that asks FireScan, whose own assistant checks the place, and then answers without
+ * ever asking ShelterFind.
+ *
+ * :param context: The browser context.
+ * :return: The tool names of every model call.
+ */
+async function skippingModel(context) {
+  const calls = [];
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, OPTIONS" };
+  await context.route(`${new URL(ROUTER).origin}/**`, async (route) => {
+    const request = route.request();
+    if (!request.url().startsWith(`${ROUTER}/`)) return route.fulfill({ status: 404, headers: cors, body: "" });
+    if (request.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (request.method() !== "POST") return route.fulfill({ status: 200, headers: { ...cors, "content-type": "application/json" }, body: JSON.stringify({ data: [{ id: MODEL }] }) });
+    const body = request.postDataJSON() || {};
+    const tools = (body.tools || []).map((tool) => tool.function?.name);
+    calls.push(tools);
+    const answered = (body.messages || []).some((message) => message.role === "tool");
+    let answer;
+    if (!answered && tools.includes("firescan")) {
+      answer = sse({ role: "assistant", tool_calls: [{ index: 0, id: "call_fs", type: "function", function: { name: "firescan", arguments: JSON.stringify({ request: "Wildfire risk for Cedar Hollow (demo-cedar-hollow)?" }) } }] }, "tool_calls");
+    } else if (!answered && tools.includes("website_check_location_risk")) {
+      answer = sse({ role: "assistant", tool_calls: [{ index: 0, id: "call_check", type: "function", function: { name: "website_check_location_risk", arguments: JSON.stringify({ location: "demo-cedar-hollow" }) } }] }, "tool_calls");
+    } else {
+      answer = sse({ role: "assistant", content: tools.includes("firescan") ? "Cedar Hollow has a risk signal. Done." : "RISK_SIGNAL_PRESENT for Cedar Hollow." }, "stop");
+    }
+    return route.fulfill({ status: 200, headers: { ...cors, "content-type": "text/event-stream" }, body: answer });
+  });
+  return calls;
+}
+
+test("ResilienceMesh: when the model skips ShelterFind after a risk signal, the visitor can ask ShelterFind directly", async () => {
+  const context = await env.browser.newContext({ viewport: { width: 1280, height: 1000 } });
+  await context.addInitScript(([router, model]) => {
+    const profile = { id: "test", name: "Test router", key: "test-key-not-real", model, router, runner: false, updatedAt: new Date().toISOString() };
+    localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "test", updatedAt: profile.updatedAt, profiles: [profile] }));
+  }, [ROUTER, MODEL]);
+  const calls = await skippingModel(context);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("console", (message) => { if (message.type() === "error" && !String(message.location()?.url || "").startsWith(new URL(ROUTER).origin)) errors.push(message.text()); });
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.goto(URLS.resiliencemesh);
+  await page.waitForSelector(".ns-input", { timeout: 15000 });
+  await env.servers.shelterfind.clearLog();
+
+  await choosePlace(page, "demo", "demo-cedar-hollow");
+  assert.match(await page.inputValue("#ns-input"), /If there is, find open shelters nearby\./, "the question asks for shelters on a risk signal");
+  await page.click("#ns-send");
+  const card = page.locator(".ns-consent").last();
+  await card.waitFor({ timeout: 15000 });
+  await card.getByRole("button", { name: "Allow", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("#rm-result")?.dataset.phase === "final", null, { timeout: 30000 });
+  assert.equal(await page.getAttribute("#rm-result", "data-status"), "RISK_SIGNAL_PRESENT");
+  assert.equal(await page.locator(".ns-consent").count(), 1, "the model never asked ShelterFind");
+  assert.ok(!calls.some((tools) => tools.includes("website_find_open_shelters")), "ShelterFind's network never ran");
+  assert.equal((await env.servers.shelterfind.requests()).filter((r) => r.path.startsWith("/bridge/")).length, 0, "nothing was sent to ShelterFind before the click");
+
+  // The shelter card says so and offers to ask ShelterFind directly.
+  assert.match(await page.innerText("#rm-shelter-result"), /The assistant finished without asking ShelterFind/);
+  assert.match(await page.innerText("#rm-shelter-result"), /sent only the place id demo-cedar-hollow/);
+  assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "failed");
+  await page.click("#ask-shelterfind");
+  await page.waitForFunction(() => document.querySelector("#rm-shelter-result")?.dataset.outcome === "RESULTS", null, { timeout: 30000 });
+  const text = await page.innerText("#rm-shelter-result");
+  assert.match(text, /Oak Grove Community Center \(synthetic\)/);
+  assert.match(text, /Nothing was reserved/);
+  assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "done");
+  assert.equal(await page.innerText("#agent-state-shelterfind"), "Answered");
+  assert.match(await page.innerText("#activity-list"), /You asked ResilienceMesh to ask ShelterFind .* directly/);
+  assert.match(await page.innerText("#activity-list"), /find_open_shelters returned RESULTS \(3 open shelters\)/);
+  // The hold offer follows the shelters, as usual.
+  await page.waitForSelector("#rm-hold:not([hidden]) #hold-review-button:not([hidden])");
+  const bridge = (await env.servers.shelterfind.requests()).filter((r) => r.path.startsWith("/bridge/"));
+  assert.ok(bridge.length > 0 && bridge.every((r) => r.method === "GET" && r.authorization === false && r.cookies.length === 0));
+  assert.deepEqual(errors, [], errors.join("\n"));
+  await context.close();
+});
+
+test("ShelterFind with an AI model: the verified card sits under the visitor's question, not above it", async () => {
+  const context = await env.browser.newContext({ viewport: { width: 1280, height: 1000 } });
+  await context.addInitScript(([router, model]) => {
+    const profile = { id: "test", name: "Test router", key: "test-key-not-real", model, router, runner: false, updatedAt: new Date().toISOString() };
+    localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "test", updatedAt: profile.updatedAt, profiles: [profile] }));
+  }, [ROUTER, MODEL]);
+  await skippingModel(context);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.goto(URLS.shelterfind);
+  await page.waitForSelector(".ns-input", { timeout: 15000 });
+  await page.click('#quick-actions [data-place-id="demo-cedar-hollow"]');
+  await page.waitForFunction(() => document.querySelector("#ns-msgs #result")?.dataset.outcome === "RESULTS", null, { timeout: 30000 });
+  const order = await page.evaluate(() => {
+    const question = [...document.querySelectorAll("#ns-msgs .ns-msg.user")].pop();
+    const card = document.querySelector("#result-card");
+    return Boolean(question && question.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  assert.equal(order, true, "the card follows the question");
+  assert.deepEqual(errors, []);
+  await context.close();
+});

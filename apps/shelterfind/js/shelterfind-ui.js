@@ -133,7 +133,7 @@ function newQuestion(text) {
   card.hidden = true;
   const place = suggest.placeFor(text);
   directSearch = place ? { question, locationId: place.id } : null;
-  if (place) setTimeout(() => searchPlace(place.id), 0);
+  if (place) { const asked = question; layout.whenAsked(() => { if (asked === question) searchPlace(place.id); }); }
 }
 
 // Changing an option after picking a place updates the question in the box.

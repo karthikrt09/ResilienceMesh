@@ -131,6 +131,32 @@ export class ChatLayout {
   }
 
   /**
+   * Run a callback once the question being sent shows in the conversation (the runtime may
+   * add it a moment later, for example after checking the AI model settings), so a card
+   * placed then sits under it. Called from onSend.
+   *
+   * :param callback: The function to run.
+   * :param waitMs: The longest wait, after which the callback runs anyway.
+   */
+  whenAsked(callback, waitMs = 3000) {
+    if (!this.msgs) { this.view.setTimeout(callback, 0); return; }
+    const count = () => this.msgs.querySelectorAll(".ns-msg.user").length;
+    const before = count();
+    let done = false;
+    let timer = 0;
+    const watch = new this.view.MutationObserver(() => { if (count() > before) finish(); });
+    const finish = () => {
+      if (done) return;
+      done = true;
+      watch.disconnect();
+      this.view.clearTimeout(timer);
+      callback();
+    };
+    watch.observe(this.msgs, { childList: true });
+    timer = this.view.setTimeout(finish, waitMs);
+  }
+
+  /**
    * Send what the box holds, as the Send button does.
    */
   send() {

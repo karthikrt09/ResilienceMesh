@@ -211,6 +211,14 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
     - FireScan and ShelterFind chips gave `RISK_SIGNAL_PRESENT` and `RESULTS` (3 shelters).
     - No console errors.
 
+- Owner report with a real model (2026-12-08): ResilienceMesh's model skipped ShelterFind after `RISK_SIGNAL_PRESENT`, and ShelterFind's card appeared above the question. Fixed (ADR-026 amendment):
+  - The question now asks for shelters on a risk signal, and the coordinator's instruction is firmer.
+  - If the model still skips it, the shelter card offers **Ask ShelterFind for open shelters**, which asks ShelterFind directly through its action bridge after the visitor's click.
+  - Specialist sites now place their card after the question appears.
+  - Tests: 140 unit, 33 browser (new `e2e/model-skip.test.mjs` with a fake skipping model).
+  - The owner's Otari key now returns 401, so the real model was not re-run here.
+  - Time to the first approval card is the model's first reply. With the mock the card shows in under a second; with real models it was 2–10 s in earlier runs.
+
 ## Next action
 
 Phase 4 and the chat-first redesign are done and verified on the hosted sites. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).

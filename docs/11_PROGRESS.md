@@ -205,8 +205,12 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
     - FireScan's live-data note was hidden once the chat started; it now sits in the result card.
   - Tests: 140 unit (new `tests/chat-first.test.mjs` for the suggestion logic) and 31 browser tests, rewritten for the ask box. Lint and build checks pass.
   - axe-core (WCAG 2.0/2.1 A and AA plus best practice): 0 violations on all three sites, in every key state, at 1280, 390 and 320 px; no page scrolls sideways.
-  - Not done yet: the hosted check after the Workers rebuild from this branch.
+  - Hosted check (all three Workers on `2384e1f`, Chromium, keyless mock):
+    - ResilienceMesh, Cedar Hollow chip and two Allows: `RISK_SIGNAL_PRESENT` and ShelterFind `RESULTS`, both cards in the conversation, both agents "Answered", 8.7 s.
+    - A second question, Laurel Flats: `NO_IDENTIFIED_RISK`, ShelterFind not asked, and the earlier cards kept as frozen copies.
+    - FireScan and ShelterFind chips gave `RISK_SIGNAL_PRESENT` and `RESULTS` (3 shelters).
+    - No console errors.
 
 ## Next action
 
-Phase 4 and the chat-first redesign are done (the redesign's hosted check follows the Workers rebuild). Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).
+Phase 4 and the chat-first redesign are done and verified on the hosted sites. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).

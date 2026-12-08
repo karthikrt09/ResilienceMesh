@@ -115,7 +115,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | Rules and spec check, CSP, key-safety tests, Otari review | Done |
 | 3. ShelterFind (shelter information site), asked only on a risk signal | Done (synthetic shelter data; a live shelter source awaits validation) |
 | 4. Action review and a simulated, approved action | Done (verified on the hosted sites; accessibility scan clean; demo under 90 seconds) |
-| Chat-first redesign: one ask box, results in the chat, Behind the scenes panel | Done (tests and accessibility scan pass; hosted check after deploy) |
+| Chat-first redesign: one ask box, results in the chat, Behind the scenes panel | Done (verified on the hosted sites; accessibility scan clean) |
 | 5. MobilityHub (stretch) | Planned |
 | 6. Release and submission | Planned |
 

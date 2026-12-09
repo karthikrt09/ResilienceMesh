@@ -174,11 +174,14 @@ test("ResilienceMesh on a phone: no sideways scrolling, and the result comes int
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.goto(URLS.resiliencemesh);
   await page.waitForSelector(".ns-input", { timeout: 15000 });
-  // Behind the scenes is folded under the chat on a phone; ⚙ AI model opens it at the settings.
+  // Behind the scenes is folded under the chat on a phone; ⚙ AI model opens the overlay at
+  // the settings, and Escape closes it again (ADR-027).
   assert.equal(await page.evaluate(() => document.querySelector("#behind").open), false);
   await page.click("#open-ai-settings");
-  assert.equal(await page.evaluate(() => document.querySelector("#behind").open && document.querySelector("#ai-settings").open), true);
-  await page.evaluate(() => { document.querySelector("#behind").open = false; document.querySelector("#ai-settings").open = false; window.scrollTo(0, 0); });
+  assert.equal(await page.evaluate(() => document.querySelector("#info").open && !document.querySelector("#ai-model").hidden && document.querySelector("#ai-settings").open), true);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.evaluate(() => document.querySelector("#info").open), false);
+  await page.evaluate(() => window.scrollTo(0, 0));
   const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow");
   assert.equal(result.status, "RISK_SIGNAL_PRESENT");
   await page.waitForTimeout(800);

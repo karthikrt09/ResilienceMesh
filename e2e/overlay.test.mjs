@@ -1,0 +1,86 @@
+// The information overlay and calm start page (ADR-027), on all three sites: everything
+// that is not the ask box opens in one modal overlay with tabs; California is named in the
+// title and a badge; the safety notice stays on the page.
+// Run: npm run test:e2e
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { URLS, askResilienceMesh, openPage, startAll } from "./harness.mjs";
+
+let env;
+before(async () => { env = await startAll(); });
+after(async () => { await env?.close(); });
+
+const SITES = {
+  resiliencemesh: ["about", "how", "ai", "activity"],
+  firescan: ["about", "data", "agents", "ai", "activity"],
+  shelterfind: ["about", "data", "agents", "ai", "activity"],
+};
+
+for (const [site, tabs] of Object.entries(SITES)) {
+  test(`${site}: a calm start page; About opens the overlay, tabs switch by keyboard, Escape closes and focus returns`, async () => {
+    const { page, context, errors } = await openPage(env.browser, URLS[site]);
+    // California in the title and the badge beside the logo.
+    assert.match(await page.title(), /California/);
+    assert.equal(await page.getAttribute(".ca-badge", "aria-label"), "California only");
+    // The safety notice stays on the page itself, not in the overlay.
+    const banner = await page.innerText(".safety-banner");
+    assert.match(banner, /Demonstration only/);
+    assert.match(banner, /Call 911/);
+    // The judge note and the AI notice are not on the start page until asked for.
+    assert.equal(await page.isVisible("#judge-note"), false);
+    assert.equal(await page.isVisible(".ai-note"), false);
+    assert.equal(await page.evaluate(() => document.querySelector("#info").open), false);
+
+    const link = page.locator(".lead-link");
+    await link.click();
+    assert.equal(await page.evaluate(() => document.querySelector("#info").open), true);
+    assert.equal(await page.isVisible("#judge-note"), true);
+    assert.match(await page.innerText(".ai-note"), /Experimental AI demo/);
+    assert.equal(await page.getAttribute("#tab-about", "aria-selected"), "true");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "tab-about");
+    // Only the selected panel shows.
+    const shown = await page.evaluate(() => [...document.querySelectorAll("#info [role=tabpanel]")].filter((panel) => !panel.hidden).map((panel) => panel.dataset.tab));
+    assert.deepEqual(shown, ["about"]);
+    // Arrow keys walk the tabs, End wraps to the last, ArrowRight wraps to the first.
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.getAttribute(`#tab-${tabs[1]}`, "aria-selected"), "true");
+    assert.equal(await page.innerText("#info-title"), await page.getAttribute(`#tab-${tabs[1]}`, "data-title"));
+    await page.keyboard.press("End");
+    assert.equal(await page.getAttribute(`#tab-${tabs.at(-1)}`, "aria-selected"), "true");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.getAttribute("#tab-about", "aria-selected"), "true");
+    // The page behind is inert while the overlay is open.
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.querySelector("#info").open), false);
+    await page.waitForFunction(() => document.activeElement.classList.contains("lead-link"), null, { timeout: 2000 });
+
+    // ⚙ AI model opens the AI tab with the settings open.
+    await page.click("#open-ai-settings");
+    assert.equal(await page.getAttribute("#tab-ai", "aria-selected"), "true");
+    assert.equal(await page.evaluate(() => document.querySelector("#ai-settings").open), true);
+    await page.click("[data-overlay-close]");
+    assert.equal(await page.evaluate(() => document.querySelector("#info").open), false);
+    assert.deepEqual(errors, [], errors.join("\n"));
+    await context.close();
+  });
+}
+
+test("resiliencemesh: a #how link opens the overlay at How it works; the mesh shows each agent website's state", async () => {
+  const { page, context, errors } = await openPage(env.browser, `${URLS.resiliencemesh}#how`);
+  await page.waitForFunction(() => document.querySelector("#info").open);
+  assert.equal(await page.getAttribute("#tab-how", "aria-selected"), "true");
+  assert.equal(await page.isVisible("#how .steps-grid"), true);
+  await page.keyboard.press("Escape");
+  // The dialog's close event is queued, so wait for it to clear the tab's address.
+  await page.waitForFunction(() => location.hash === "", null, { timeout: 2000 });
+  assert.equal(await page.getAttribute("#mesh-firescan", "data-state"), "idle");
+  const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow");
+  assert.equal(result.status, "RISK_SIGNAL_PRESENT");
+  assert.equal(await page.getAttribute("#mesh-firescan", "data-state"), "answered");
+  assert.equal(await page.getAttribute("#mesh-shelterfind", "data-state"), "answered");
+  // The activity log lives in the overlay.
+  await page.click('.behind-foot [data-open-tab="activity"]');
+  assert.equal(await page.isVisible("#activity-list li"), true);
+  assert.deepEqual(errors, [], errors.join("\n"));
+  await context.close();
+});

@@ -18,19 +18,17 @@ const WIDE = "(min-width: 901px)";
 
 export class ChatLayout {
   /**
-   * :param options: {root, behind, aiButton, aiSettings, suggestList, onSend}.
+   * :param options: {root, behind, suggestList, runtimeDetails, placeholder, onSend}.
    *   root: the element the runtime booted in (#agent-app).
    *   behind: the <details> "Behind the scenes" panel.
-   *   aiButton / aiSettings: the top bar's ⚙ AI model button and the settings <details>.
    *   suggestList: the place suggestion list, moved into the chat's input bar.
    *   runtimeDetails: where the runtime's "website actions connected" note moves to.
    *   placeholder: the ask box's hint.
    *   onSend(text): called just before the runtime sends a new question.
    */
-  constructor({ root, behind, aiButton = null, aiSettings = null, suggestList = null, runtimeDetails = null, placeholder = "Ask about a California place", onSend = () => {} }) {
+  constructor({ root, behind, suggestList = null, runtimeDetails = null, placeholder = "Ask about a California place", onSend = () => {} }) {
     this.root = root;
     this.behind = behind;
-    this.aiSettings = aiSettings;
     this.onSend = onSend;
     this.doc = root.ownerDocument;
     this.view = this.doc.defaultView;
@@ -57,7 +55,6 @@ export class ChatLayout {
     this.watchSends();
     this.watchPin();
     this.fitBehind();
-    aiButton?.addEventListener("click", () => this.openSettings());
   }
 
   /**
@@ -178,18 +175,6 @@ export class ChatLayout {
     apply();
     query.addEventListener?.("change", apply);
     this.view.addEventListener("hashchange", () => { if (linked()) this.behind.open = true; });
-  }
-
-  /**
-   * Open the AI model settings, from the top bar's button.
-   */
-  openSettings() {
-    if (this.behind) this.behind.open = true;
-    if (!this.aiSettings) return;
-    this.aiSettings.open = true;
-    const summary = this.aiSettings.querySelector("summary");
-    this.aiSettings.scrollIntoView({ behavior: "smooth", block: "start" });
-    summary?.focus({ preventScroll: true });
   }
 
   /**

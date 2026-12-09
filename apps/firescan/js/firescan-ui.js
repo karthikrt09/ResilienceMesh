@@ -8,6 +8,7 @@ import { renderRiskResult } from "./result-view.js";
 import { placeMapInResult, showRiskMap } from "./risk-map.js";
 import { AskSuggest } from "./ask-suggest.js";
 import { ChatLayout } from "./chat-layout.js";
+import { InfoOverlay } from "./info-overlay.js";
 
 const card = document.querySelector("#result-card");
 const output = document.querySelector("#result");
@@ -20,6 +21,14 @@ const kpiChecks = document.querySelector("#kpi-checks");
 const kpiStatus = document.querySelector("#kpi-status");
 const behindState = document.querySelector("#behind-state");
 const quickActions = document.querySelector("#quick-actions");
+const meshHub = document.querySelector("#mesh-hub");
+// About, the data, agent notes, AI model and the checks log open in one overlay (ADR-027).
+const aiSettings = document.querySelector("#ai-settings");
+new InfoOverlay({
+  dialog: document.querySelector("#info"),
+  openers: [...document.querySelectorAll("[data-open-tab]")],
+  onOpen: (tab) => { if (tab === "ai" && aiSettings) aiSettings.open = true; },
+});
 // The network's public URL, shown on the page (no inline script: the CSP allows none).
 document.querySelector("#network-url").textContent = new URL("firescan", document.baseURI).href;
 
@@ -75,7 +84,7 @@ function show(result) {
 }
 
 /**
- * Add a check to "Checks this visit" and "This visit".
+ * Add a check to the checks log and the "Behind the scenes" summary.
  *
  * :param result: A FireRiskResult.
  */
@@ -102,6 +111,7 @@ function logCheck(result) {
   kpiStatus.textContent = result.status.replaceAll("_", " ");
   kpiStatus.dataset.status = result.status;
   behindState.textContent = `${checks} check${checks === 1 ? "" : "s"}`;
+  if (meshHub) meshHub.dataset.state = "answered";
 }
 
 App.page.onResult((result) => { if (directQuestion !== question) show(result); });
@@ -120,6 +130,7 @@ async function checkPlace(placeId) {
   card.hidden = false;
   output.dataset.status = "PENDING";
   showRiskMap(mapBox, { result: null });
+  if (meshHub) meshHub.dataset.state = "asking";
   output.replaceChildren(Object.assign(document.createElement("p"), { className: "pending", textContent: "Reading the official CAL FIRE, Cal OES and NIFC services…" }));
   const asked = question;
   const result = await App.page.checkLiveLocationRisk(placeId);
@@ -170,8 +181,6 @@ try {
     layout = new ChatLayout({
       root,
       behind: document.querySelector("#behind"),
-      aiButton: document.querySelector("#open-ai-settings"),
-      aiSettings: document.querySelector("#ai-settings"),
       suggestList: document.querySelector("#ask-suggest"),
       runtimeDetails: document.querySelector("#runtime-details-body"),
       placeholder: "Ask about a place, e.g. “Is there an evacuation risk near Paradise?”",

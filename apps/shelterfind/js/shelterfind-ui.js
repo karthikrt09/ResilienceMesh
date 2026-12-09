@@ -10,6 +10,7 @@ import { censusPlaces } from "./place-search.js";
 import { HoldStore, STORAGE_KEY } from "./hold-store.js";
 import { AskSuggest } from "./ask-suggest.js";
 import { ChatLayout } from "./chat-layout.js";
+import { InfoOverlay } from "./info-overlay.js";
 
 const card = document.querySelector("#result-card");
 const output = document.querySelector("#result");
@@ -21,6 +22,16 @@ const searchesEmpty = document.querySelector("#searches-empty");
 const searchesCount = document.querySelector("#searches-count");
 const behindState = document.querySelector("#behind-state");
 const quickActions = document.querySelector("#quick-actions");
+const latestOutcome = document.querySelector("#latest-outcome");
+const searchesTotal = document.querySelector("#searches-total");
+const meshHub = document.querySelector("#mesh-hub");
+// About, the data, agent notes, AI model and the searches log open in one overlay (ADR-027).
+const aiSettings = document.querySelector("#ai-settings");
+new InfoOverlay({
+  dialog: document.querySelector("#info"),
+  openers: [...document.querySelectorAll("[data-open-tab]")],
+  onOpen: (tab) => { if (tab === "ai" && aiSettings) aiSettings.open = true; },
+});
 // The network's public URL, shown on the page (no inline script: the CSP allows none).
 document.querySelector("#network-url").textContent = new URL("shelterfind", document.baseURI).href;
 
@@ -65,7 +76,7 @@ function show(result) {
 }
 
 /**
- * Add a search to "Searches this visit".
+ * Add a search to the searches log and the "Behind the scenes" summary.
  *
  * :param result: A ShelterResult.
  */
@@ -90,6 +101,12 @@ function logSearch(result) {
   searchesEmpty.hidden = true;
   searchesCount.textContent = `(${searches})`;
   behindState.textContent = `${searches} search${searches === 1 ? "" : "es"}`;
+  if (latestOutcome) {
+    latestOutcome.textContent = result.outcome.replaceAll("_", " ");
+    latestOutcome.dataset.status = result.outcome;
+  }
+  if (searchesTotal) searchesTotal.textContent = String(searches);
+  if (meshHub) meshHub.dataset.state = "answered";
 }
 
 App.page.onResult((result) => {
@@ -164,8 +181,6 @@ try {
     layout = new ChatLayout({
       root,
       behind: document.querySelector("#behind"),
-      aiButton: document.querySelector("#open-ai-settings"),
-      aiSettings: document.querySelector("#ai-settings"),
       suggestList: document.querySelector("#ask-suggest"),
       runtimeDetails: document.querySelector("#runtime-details-body"),
       placeholder: "Ask about a place, e.g. “Find open shelters near Cedar Hollow”",

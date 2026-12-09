@@ -222,6 +222,12 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
     - The keyless mock flow is unchanged: Cedar Hollow `RISK_SIGNAL_PRESENT` and `RESULTS` in 4.8 s, Laurel Flats without ShelterFind, FireScan and ShelterFind correct, no console errors.
   - Time to the first approval card is the model's first reply. With the mock the card shows in under a second; with real models it was 2–10 s in earlier runs.
 
+- Calm start page (ADR-027, 2026-12-09; owner-approved mockup v4, then refined):
+  - The judge note, AI notice, AI model settings, How it works and the activity log moved into one overlay (a modal dialog with tabs), opened from the top bar, an "About this demo, AI and data →" link in the lead sentence, and "Behind the scenes". "This visit" counts are gone.
+  - "Behind the scenes" now shows a small mesh diagram whose nodes follow each agent website's state.
+  - A "CA" badge with the state outline sits beside each logo, and every page title names California. Headings are one short line, such as "Check wildfire risk near you". The sample places are quiet text links.
+  - Tests: 140 unit, 37 browser (new `e2e/overlay.test.mjs`). Lint and build checks pass. axe-core: 0 violations on the start pages, flows and every overlay tab at 1280, 390 and 320 px.
+
 ## Next action
 
 Phase 4 and the chat-first redesign are done and verified on the hosted sites. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).

@@ -8,7 +8,7 @@
        refused by the browser; add it here to offer it. -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://basemap.nationalmap.gov; font-src 'self'; connect-src 'self' https://firescan-demo.karthikrt-rt.workers.dev https://shelterfind-demo.karthikrt-rt.workers.dev https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.groq.com http://localhost:* http://127.0.0.1:*; frame-src 'self' https://firescan-demo.karthikrt-rt.workers.dev https://shelterfind-demo.karthikrt-rt.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ResilienceMesh — wildfire help, coordinated by agent websites (demo)</title>
+  <title>ResilienceMesh — California wildfire help, coordinated by agent websites (demo)</title>
   <meta name="description" content="ResilienceMesh coordinates California wildfire help by asking independent agent websites such as FireScan, with your consent. Synthetic fixture data; not an official warning service.">
   <meta name="theme-color" content="#071426">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -31,40 +31,41 @@
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-nav">
     <nav class="wrap nav-row" aria-label="Main">
-      <a class="logo" href="#main" aria-label="ResilienceMesh home"><svg aria-hidden="true"><use href="#rm-mark"/></svg><span>Resilience<span class="logo-accent">Mesh</span></span></a>
+      <a class="logo" href="#main" aria-label="ResilienceMesh home"><svg aria-hidden="true"><use href="#rm-mark"/></svg><span>Resilience<span class="logo-accent">Mesh</span></span></a><span class="ca-badge" role="img" aria-label="California only" title="California only"><svg viewBox="0 0 14 16" aria-hidden="true" focusable="false"><path d="M1 .5h6v5.8l6 6.2v1.6l-1.2 1.6-3.2-.4-.6-1.6-3.2-2.2-1.6-2.8-.8-3.3L.6 3.2z" fill="currentColor"/></svg>CA</span>
       <ul class="nav-links">
-        <li><a href="#how">How it works</a></li>
+        <li><a href="#how" data-open-tab="how">How it works</a></li>
         <li><a id="firescan-link" href="https://firescan-demo.karthikrt-rt.workers.dev/" rel="noopener">FireScan ↗</a></li>
         <li><a id="shelterfind-link" href="https://shelterfind-demo.karthikrt-rt.workers.dev/" rel="noopener">ShelterFind ↗</a></li>
       </ul>
       <span class="status-pill" title="Demo places use synthetic data; live mode (beta) reads official public data. Not an official warning service.">Demo · live data in beta</span>
-      <button type="button" id="open-ai-settings" class="btn btn-ghost btn-sm">⚙ AI model</button>
+      <button type="button" id="open-about" class="btn btn-ghost btn-sm" data-open-tab="about">ⓘ About</button>
+      <button type="button" id="open-ai-settings" class="btn btn-ghost btn-sm" data-open-tab="ai">⚙ AI model</button>
     </nav>
   </header>
   <aside class="safety-banner" aria-label="Safety notice">
-    <div class="wrap"><strong>Demonstration only</strong> — demo places use synthetic data, live checks use uncertified public data; not an official emergency-warning service. In immediate danger, <strong>Call 911</strong> and follow local authorities.</div>
+    <div class="wrap"><strong>Demonstration only</strong>, not an official emergency-warning service. In immediate danger, <strong>Call 911</strong> and follow local authorities.</div>
   </aside>
 
   <main id="main">
     <div id="agent-app" class="wrap chat-layout" data-started="false">
       <section id="command" class="chat-main" aria-labelledby="ask-heading">
         <div class="ask-hero">
-          <h1 id="ask-heading">Is there a <span class="gradient-text">wildfire risk</span> near you?</h1>
-          <p class="lead">Ask about any California place. The assistant checks FireScan for official wildfire risk signals, then coordinates with other agent websites as needed.</p>
+          <h1 id="ask-heading">Check <span class="gradient-text">wildfire risk</span> near you</h1>
+          <p class="lead">Ask about any California place. The assistant checks FireScan for official wildfire risk signals, then coordinates with other agent websites as needed. <button type="button" class="lead-link" data-open-tab="about">About this demo, AI and data&nbsp;→</button></p>
         </div>
         <div id="assistant" class="ask-box">
           <div data-ns-slot="chat"></div>
           <ul id="ask-suggest" class="ask-suggest" hidden></ul>
         </div>
         <div class="ask-extras">
-          <div class="quick-actions"><span class="hint">Try</span><div id="quick-actions" class="chips"></div></div>
-          <p id="judge-note" class="fine-print"><strong>Judges:</strong> type <kbd>demo</kbd> to list the fictional demo places, with repeatable synthetic data. Any other place is real and checked live against official sources.</p>
-          <p class="fine-print ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the verified result and the official sources it links, follow official emergency alerts, and call 911 if you are in danger. The default assistant is a built-in demo mock: nothing is sent to an AI provider. If you connect an AI provider such as Otari under ⚙ AI model, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key.</p>
-          <ul class="trust-row" aria-label="How this assistant works">
-            <li><span aria-hidden="true">✋</span> You approve every request</li>
-            <li><span aria-hidden="true">✓</span> Answers verified from source data</li>
-            <li><span aria-hidden="true">?</span> Unknown never means safe</li>
-          </ul>
+          <div class="quick-actions"><span class="hint">Try:</span><div id="quick-actions" class="chips"></div></div>
+          <div class="ask-foot">
+            <ul class="trust-row" aria-label="How this assistant works">
+              <li><span aria-hidden="true">✋</span> You approve every request</li>
+              <li><span aria-hidden="true">✓</span> Verified from source data</li>
+              <li><span aria-hidden="true">?</span> Unknown never means safe</li>
+            </ul>
+          </div>
         </div>
         <div id="verified-holder" hidden>
           <article class="verified-card result-card" aria-labelledby="result-heading" id="result-card" hidden>
@@ -103,60 +104,70 @@
       <details id="behind" class="behind" open>
         <summary class="behind-summary"><span class="behind-title">Behind the scenes</span> <span id="behind-state" class="behind-state">ready</span></summary>
         <div class="behind-body">
-          <section class="behind-block" id="network" aria-labelledby="network-heading">
-            <h2 id="network-heading">Agent websites</h2>
+          <svg class="mesh" viewBox="0 0 300 200" aria-hidden="true" focusable="false">
+            <defs><radialGradient id="mesh-glow"><stop offset="0" stop-color="#35cfff" stop-opacity="0.45"/><stop offset="1" stop-color="#35cfff" stop-opacity="0"/></radialGradient></defs>
+            <g class="mesh-planned"><path d="M150 100 44 34M150 100 256 34M150 100 44 166M150 100 256 166M150 100 150 18M150 100 150 182"/><circle cx="44" cy="34" r="8"/><circle cx="256" cy="34" r="8"/><circle cx="44" cy="166" r="8"/><circle cx="256" cy="166" r="8"/><circle cx="150" cy="18" r="8"/><circle cx="150" cy="182" r="8"/></g>
+            <g id="mesh-firescan" class="mesh-node mesh-fs" data-state="idle"><path class="mesh-link" d="M150 100H60"/><circle class="mesh-ring" cx="44" cy="100" r="17"/><path class="mesh-icon" d="M43 89c5 6 7 9 7 13a7 7 0 0 1-14 0c0-3 1-5 3-6 0 3 1 4 3 4-1-4 0-8 1-11Z"/><text x="44" y="133">FireScan</text></g>
+            <g id="mesh-shelterfind" class="mesh-node mesh-sf" data-state="idle"><path class="mesh-link" d="M150 100H240"/><circle class="mesh-ring" cx="256" cy="100" r="17"/><path class="mesh-icon" d="M247 100l9-7 9 7M250 99v9h12v-9"/><text x="256" y="133">ShelterFind</text></g>
+            <circle cx="150" cy="100" r="46" fill="url(#mesh-glow)"/>
+            <g class="mesh-hub" color="#35cfff"><use href="#rm-mark" x="128" y="78" width="44" height="44"/></g>
+            <text class="mesh-planned-label" x="256" y="190">+7 planned</text>
+          </svg>
+          <section id="network" aria-label="Agent websites">
             <ul class="agent-list">
-              <li><a id="network-firescan" href="https://firescan-demo.karthikrt-rt.workers.dev/" rel="noopener"><span><strong>FireScan</strong><small id="agent-detail-firescan">Wildfire risk signals</small></span></a><span id="agent-state-firescan" class="agent-state" data-state="idle">Idle</span></li>
-              <li><a id="network-shelterfind" href="https://shelterfind-demo.karthikrt-rt.workers.dev/" rel="noopener"><span><strong>ShelterFind</strong><small id="agent-detail-shelterfind">Open shelters, on a risk signal</small></span></a><span id="agent-state-shelterfind" class="agent-state" data-state="idle">Idle</span></li>
-              <li><span title="FireWeather, AirWatch, RouteWatch, MobilityHub, AnimalSafe, CareConnect and PowerWatch are planned, not built or connected yet."><strong>7 more</strong><small>FireWeather, AirWatch, RouteWatch…</small></span><span class="agent-state" data-state="planned">Planned</span></li>
+              <li><a id="network-firescan" href="https://firescan-demo.karthikrt-rt.workers.dev/" rel="noopener"><span><strong>FireScan</strong><small id="agent-detail-firescan">Official wildfire risk signals</small></span></a><span id="agent-state-firescan" class="agent-state" data-state="idle">Idle</span></li>
+              <li><a id="network-shelterfind" href="https://shelterfind-demo.karthikrt-rt.workers.dev/" rel="noopener"><span><strong>ShelterFind</strong><small id="agent-detail-shelterfind">Open shelters, only on a risk signal</small></span></a><span id="agent-state-shelterfind" class="agent-state" data-state="idle">Idle</span></li>
+              <li class="agent-planned"><span title="FireWeather, AirWatch, RouteWatch, MobilityHub, AnimalSafe, CareConnect and PowerWatch are planned, not built or connected yet."><strong>7 more</strong><small>FireWeather, AirWatch, RouteWatch…</small></span><span class="agent-state" data-state="planned">Planned</span></li>
             </ul>
           </section>
-
-          <section id="progress-card" class="behind-block" aria-labelledby="progress-heading" hidden>
+          <section id="progress-card" class="behind-steps" aria-labelledby="progress-heading" hidden>
             <h2 id="progress-heading">This question</h2>
             <ol id="progress" class="stepper stepper-compact"></ol>
           </section>
+          <div class="behind-foot">
+            <button type="button" class="btn btn-ghost btn-sm" data-open-tab="activity">Activity log <span id="activity-count" class="hint"></span></button>
+            <button type="button" class="btn btn-ghost btn-sm" data-open-tab="how">How it works</button>
+          </div>
+        </div>
+      </details>
 
-          <section class="behind-block" aria-labelledby="activity-heading">
-            <h2 id="activity-heading">Activity <span id="activity-count" class="hint"></span></h2>
-            <p id="activity-empty" class="hint">Each step appears here as it happens: what the assistant asked, what you approved, and what FireScan and ShelterFind returned.</p>
-            <ol id="activity-list" class="feed"></ol>
-          </section>
-
-          <section class="behind-block" aria-labelledby="visit-heading">
-            <h2 id="visit-heading">This visit</h2>
-            <ul class="visit-counts" id="kpis">
-              <li><b id="kpi-sites">2</b><span>agent websites connected</span></li>
-              <li><b id="kpi-consents">0</b><span>your approvals and refusals</span></li>
-              <li><b id="kpi-status" class="kpi-value">—</b><span>latest status</span></li>
-              <li><b id="kpi-mode">FIXTURE</b><span id="kpi-mode-label">Data mode · synthetic</span></li>
-            </ul>
-          </section>
-
-          <section class="behind-block" id="ai-model" aria-labelledby="ai-heading">
-            <h2 id="ai-heading">AI model</h2>
-            <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the official guidance.</p>
-            <div data-ns-slot="header"></div>
-            <details id="ai-settings" class="ai-settings"><summary>⚙ AI model settings</summary><div data-ns-slot="settings"></div></details>
-            <details class="runtime-details"><summary>Runtime details</summary><div id="runtime-details-body"><div data-ns-slot="agents"></div></div></details>
-          </section>
-
-          <section class="behind-block guidance-card" aria-labelledby="guidance-heading">
-            <h2 id="guidance-heading">Official guidance</h2>
-            <p><strong>In immediate danger, call 911</strong> and follow local authorities.</p>
-            <ul class="link-list">
+      <dialog id="info" class="info-overlay" aria-labelledby="info-title">
+        <div class="info-sheet">
+          <div class="info-head">
+            <h2 id="info-title" data-overlay-title>About this demo</h2>
+            <button type="button" class="btn btn-ghost btn-sm" data-overlay-close>✕ Close</button>
+          </div>
+          <div class="info-tabs" role="tablist" aria-label="Information">
+            <button type="button" role="tab" id="tab-about" aria-controls="panel-about" data-tab="about" data-title="About this demo">About</button>
+            <button type="button" role="tab" id="tab-how" aria-controls="how" data-tab="how" data-title="How the agent websites work together">How it works</button>
+            <button type="button" role="tab" id="tab-ai" aria-controls="ai-model" data-tab="ai" data-title="AI model">AI model</button>
+            <button type="button" role="tab" id="tab-activity" aria-controls="activity" data-tab="activity" data-title="Activity log">Activity log</button>
+          </div>
+          <section id="panel-about" class="info-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-about" data-tab="about">
+            <div class="info-box"><p id="judge-note"><strong>For judges:</strong> type <kbd>demo</kbd> in the ask box to list the fictional demo places, with repeatable synthetic data. Any other California place is real and checked live against official sources.</p></div>
+            <div class="info-box info-warn"><p class="ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the verified result and the official sources it links, follow official emergency alerts, and call 911 if you are in danger. The default assistant is a built-in demo mock: nothing is sent to an AI provider. If you connect an AI provider such as Otari under ⚙ AI model, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key.</p></div>
+            <div class="info-box guidance-card">
+              <h3>Official guidance</h3>
+              <p><strong>In immediate danger, call 911</strong> and follow local authorities. This is a demonstration, not an official emergency-warning service.</p>
+              <ul class="link-list">
               <li><a href="https://www.caloes.ca.gov/" rel="noopener">Cal OES <span aria-hidden="true">↗</span></a></li>
               <li><a href="https://www.fire.ca.gov/" rel="noopener">CAL FIRE <span aria-hidden="true">↗</span></a></li>
               <li><a href="https://www.ready.gov/wildfires" rel="noopener">Ready.gov — Wildfires <span aria-hidden="true">↗</span></a></li>
             </ul>
+            </div>
           </section>
-        </div>
-      </details>
-    </div>
-
-    <section id="how" class="wrap section" aria-labelledby="how-heading">
-      <div class="how-head"><div class="section-head"><div><h2 id="how-heading">How the agent websites work together</h2><p>Open standards, explicit consent, evidence you can check.</p></div></div>
-        <svg class="hero-art" viewBox="0 0 560 420" role="img" aria-labelledby="hero-art-title hero-art-desc">
+          <section id="how" class="info-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-how" data-tab="how" hidden>
+            <p>Open standards, explicit consent, evidence you can check.</p>
+            <div class="how-grid">
+              <ol class="steps-grid">
+        <li class="card"><h3>You ask</h3><p>Your request goes to ResilienceMesh's coordinator, which runs in your browser.</p></li>
+        <li class="card"><h3>You approve</h3><p>A consent card names FireScan, its address and your request. Nothing reaches FireScan until you choose Allow.</p></li>
+        <li class="card"><h3>FireScan answers</h3><p>Your browser reads FireScan's public agent files and calls its shared read action <code>check_location_risk</code>.</p></li>
+        <li class="card"><h3>Shelters, only if at risk</h3><p>When FireScan reports <code>RISK_SIGNAL_PRESENT</code>, a second card asks to search ShelterFind's <code>find_open_shelters</code>. Otherwise ShelterFind is not contacted. Nothing is reserved.</p></li>
+        <li class="card"><h3>Optional simulated hold</h3><p>An Action Review shows the destination, action, arguments and request ID. Only your Approve sends it, and ShelterFind's own window asks you again. Reject sends nothing. The hold is simulated: nothing real is reserved.</p></li>
+        <li class="card"><h3>You see the evidence</h3><p>Status, shelters, sources, update times, mode and freshness, shown unchanged. If you decline or FireScan cannot be reached, the result is <code>UNKNOWN</code>.</p></li>
+      </ol>
+              <svg class="hero-art" viewBox="0 0 560 420" role="img" aria-labelledby="hero-art-title hero-art-desc">
         <title id="hero-art-title">The network today: ResilienceMesh connected to FireScan and ShelterFind.</title>
         <desc id="hero-art-desc">Seven more agent websites are planned and not yet built or connected: FireWeather, AirWatch, RouteWatch, MobilityHub, AnimalSafe, CareConnect and PowerWatch.</desc>
         <defs>
@@ -217,16 +228,21 @@
           <text x="280" y="103" fill="#8fa3ba" font-size="10">planned</text>
         </g>
       </svg>
-      </div>
-      <ol class="steps-grid">
-        <li class="card"><h3>You ask</h3><p>Your request goes to ResilienceMesh's coordinator, which runs in your browser.</p></li>
-        <li class="card"><h3>You approve</h3><p>A consent card names FireScan, its address and your request. Nothing reaches FireScan until you choose Allow.</p></li>
-        <li class="card"><h3>FireScan answers</h3><p>Your browser reads FireScan's public agent files and calls its shared read action <code>check_location_risk</code>.</p></li>
-        <li class="card"><h3>Shelters, only if at risk</h3><p>When FireScan reports <code>RISK_SIGNAL_PRESENT</code>, a second card asks to search ShelterFind's <code>find_open_shelters</code>. Otherwise ShelterFind is not contacted. Nothing is reserved.</p></li>
-        <li class="card"><h3>Optional simulated hold</h3><p>An Action Review shows the destination, action, arguments and request ID. Only your Approve sends it, and ShelterFind's own window asks you again. Reject sends nothing. The hold is simulated: nothing real is reserved.</p></li>
-        <li class="card"><h3>You see the evidence</h3><p>Status, shelters, sources, update times, mode and freshness, shown unchanged. If you decline or FireScan cannot be reached, the result is <code>UNKNOWN</code>.</p></li>
-      </ol>
-    </section>
+            </div>
+          </section>
+          <section id="ai-model" class="info-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-ai" data-tab="ai" hidden>
+            <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the official guidance.</p>
+            <div data-ns-slot="header"></div>
+            <details id="ai-settings" class="ai-settings" open><summary>⚙ AI model settings</summary><div data-ns-slot="settings"></div></details>
+            <details class="runtime-details"><summary>Runtime details</summary><div id="runtime-details-body"><div data-ns-slot="agents"></div></div></details>
+          </section>
+          <section id="activity" class="info-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-activity" data-tab="activity" hidden>
+            <p id="activity-empty" class="hint">Each step appears here as it happens: what the assistant asked, what you approved, and what FireScan and ShelterFind returned.</p>
+            <ol id="activity-list" class="feed"></ol>
+          </section>
+        </div>
+      </dialog>
+    </div>
   </main>
 
   <footer id="about" class="site-footer">

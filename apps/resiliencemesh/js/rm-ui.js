@@ -18,6 +18,7 @@ import { renderActivity } from "./activity-log.js";
 import { watchMockReplies } from "./chat-tidy.js";
 import { AskSuggest } from "./ask-suggest.js";
 import { ChatLayout } from "./chat-layout.js";
+import { InfoOverlay } from "./info-overlay.js";
 import { HOLD_STATE_TEXT, newRequestId, proposal, recommendHold, runHold } from "./hold-review.js";
 import { ActionBridgeClient, setActionWindowPrompt } from "../runtime/action-transport.js";
 
@@ -31,12 +32,16 @@ const shelterOutput = document.querySelector("#rm-shelter-result");
 const activity = document.querySelector("#activity-list");
 const activityEmpty = document.querySelector("#activity-empty");
 const activityCount = document.querySelector("#activity-count");
-const kpiConsents = document.querySelector("#kpi-consents");
-const kpiStatus = document.querySelector("#kpi-status");
 const quickActions = document.querySelector("#quick-actions");
-const kpiMode = document.querySelector("#kpi-mode");
-const kpiModeLabel = document.querySelector("#kpi-mode-label");
-let consentDecisions = 0;
+
+// About, How it works, AI model and the activity log open in one overlay (ADR-027), which
+// works even when the assistant could not load.
+const aiSettings = document.querySelector("#ai-settings");
+new InfoOverlay({
+  dialog: document.querySelector("#info"),
+  openers: [...document.querySelectorAll("[data-open-tab]")],
+  onOpen: (tab) => { if (tab === "ai" && aiSettings) aiSettings.open = true; },
+});
 
 // Links to the partners come from config, so they follow the addresses ResilienceMesh calls.
 for (const link of document.querySelectorAll("#firescan-link, #network-firescan")) {
@@ -64,16 +69,6 @@ const placeKind = new Map(PLACES.map((place) => [place.id, place.kind]));
 function composeFor(place) {
   App.page.selectPlace(place.id);
   return App.page.composeRequest(`Is there a wildfire risk near ${place.name}? If there is, find open shelters nearby.`);
-}
-
-/**
- * Show the data mode in "This visit".
- *
- * :param mode: "fixture" or "live".
- */
-function showKpiMode(mode) {
-  kpiMode.textContent = mode === "live" ? "LIVE" : "FIXTURE";
-  kpiModeLabel.textContent = mode === "live" ? "Data mode · official, live" : "Data mode · synthetic";
 }
 
 // Quick actions: one click asks about a place, as picking its suggestion and pressing Send.
@@ -161,6 +156,9 @@ function drawAgents(finished) {
     const pill = document.querySelector(`#agent-state-${name}`);
     pill.dataset.state = state;
     pill.textContent = text[state];
+    // The mesh diagram shows the same state on that agent website's node.
+    const node = document.querySelector(`#mesh-${name}`);
+    if (node) node.dataset.state = state;
   }
   const used = Object.values(states).filter((state) => state !== "idle").length;
   const waiting = Object.values(states).includes("waiting");
@@ -249,12 +247,8 @@ function showRisk(outcome) {
     : `unknown|${outcome.reason}|${outcome.detail || ""}`;
   if (key === shownRiskKey) return;
   shownRiskKey = key;
-  const status = outcome.kind === "result" ? outcome.result.status : "UNKNOWN";
-  kpiStatus.textContent = status.replaceAll("_", " ");
-  kpiStatus.dataset.status = status;
   if (outcome.kind === "result") {
     const action = outcome.result.mode === "live" ? FIRESCAN.liveActionName : FIRESCAN.actionName;
-    showKpiMode(outcome.result.mode === "live" ? "live" : "fixture");
     renderRiskResult(output, outcome.result, `Answered by ${FIRESCAN.label} (${new URL(FIRESCAN.origin).host}) through its shared read action ${action}, after you approved. Shown unchanged.`);
   } else {
     renderUnknown(output, outcome.reason, RM_UNKNOWN_REASONS[outcome.reason], outcome.detail);
@@ -661,8 +655,6 @@ function observe(engine) {
     const decision = await consent(info);
     observer.onConsent(info, decision);
     shelters.onConsent(info, decision);
-    consentDecisions += 1;
-    kpiConsents.textContent = String(consentDecisions);
     refresh(false);
     return decision;
   };
@@ -729,8 +721,6 @@ if (engine && root.querySelector("#ns-input")) {
   layout = new ChatLayout({
     root,
     behind: document.querySelector("#behind"),
-    aiButton: document.querySelector("#open-ai-settings"),
-    aiSettings: document.querySelector("#ai-settings"),
     suggestList: document.querySelector("#ask-suggest"),
     runtimeDetails: document.querySelector("#runtime-details-body"),
     placeholder: "Ask about a place, e.g. “Is there a fire risk near Paradise?”",

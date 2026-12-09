@@ -91,7 +91,7 @@ test("ShelterFind standalone: its own assistant searches through its local read 
 test("ResilienceMesh risk branch: FireScan's RISK_SIGNAL_PRESENT, then a second card, then ShelterFind's shelters", async () => {
   await env.servers.shelterfind.clearLog();
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
-  assert.match(await page.innerText("#kpi-sites"), /^2$/);
+  assert.equal(await page.getAttribute("#mesh-shelterfind", "data-state"), "idle");
   assert.equal(await page.innerText("#agent-state-shelterfind"), "Idle");
   const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow", {
     onCard: async () => {
@@ -127,6 +127,7 @@ test("ResilienceMesh risk branch: FireScan's RISK_SIGNAL_PRESENT, then a second 
   assert.match(result.shelterText, /Fixture: Synthetic Shelter List \(Ventura County demo feed\)/);
   assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done", "done"]);
   assert.equal(await page.innerText("#agent-state-shelterfind"), "Answered");
+  assert.equal(await page.getAttribute("#mesh-shelterfind", "data-state"), "answered", "the mesh shows ShelterFind answered");
   assert.equal(await page.locator(".consent-waiting").count(), 0);
   // Both verified cards are in the conversation, FireScan's first.
   assert.deepEqual(await page.locator("#ns-msgs > .verified-card:not(.verified-earlier)").evaluateAll((cards) => cards.map((card) => card.id)), ["result-card", "rm-shelters"]);
@@ -157,7 +158,8 @@ test("ResilienceMesh no-risk and unknown branches: ShelterFind is never contacte
     assert.match(await page.locator("#activity-list").textContent(), new RegExp(`did not ask ShelterFind: FireScan reported ${status}`));
   }
   assert.deepEqual(await env.servers.shelterfind.requests(), [], "ShelterFind was contacted without a risk signal.");
-  assert.equal(await page.innerText("#kpi-consents"), "3", "only the visitor's own decisions count");
+  assert.equal(await page.getAttribute("#mesh-firescan", "data-state"), "answered");
+  assert.equal(await page.getAttribute("#mesh-shelterfind", "data-state"), "idle", "the mesh never shows ShelterFind as asked");
   assert.deepEqual(errors, []);
   await context.close();
 });

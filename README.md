@@ -8,7 +8,8 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
 
 ## What it does
 
-- **One ask box.** Each site has a single place to ask: the assistant's chat box, with California place suggestions inside it. Verified results appear as cards in the conversation, and a small **Behind the scenes** panel shows which agent websites were asked, the steps, the activity log and the AI model settings. On phones the panel folds under the chat.
+- **One ask box.** Each site has a single place to ask: the assistant's chat box, with California place suggestions inside it. Verified results appear as cards in the conversation, and a small **Behind the scenes** panel shows a mesh of the agent websites, lighting up as each one is asked, and the steps. On phones the panel folds under the chat.
+- **A calm start page, California only.** A **CA** badge sits beside each logo. Everything else (about this demo and its AI, how it works, AI model settings and the activity log) opens in one overlay from **ⓘ About**, **⚙ AI model** or the "About this demo" link.
 - **Three independent websites, each usable on its own.**
   - [FireScan](https://firescan-demo.karthikrt-rt.workers.dev/) checks a California place for wildfire evacuation risk signals.
   - [ShelterFind](https://shelterfind-demo.karthikrt-rt.workers.dev/) lists open emergency shelters near a demo place, with capacity, pets and accessibility marked known, unknown or stale. It reserves nothing.
@@ -53,7 +54,7 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
 | Public JSON describing the agent network | `apps/<site>/agent-manifest.json`, `apps/<site>/<site>.network.json` (CORS `*`) |
 | Browser runtime | `apps/<site>/runtime/`: the official runtime, copied unchanged (checked by `node tools/sync.mjs --check`) |
 | Interface for users and agents | Each site's page and chat; shared reads in `apps/firescan/bridge/` and `apps/shelterfind/bridge/`, and ShelterFind's one approved write (`hold_demo_space`) |
-| AI model and key settings | The runtime's ⚙ AI model settings panel |
+| AI model and key settings | The runtime's settings panel, under ⚙ AI model in the information overlay |
 | Calls between sites | `resiliencemesh.hocon` lists FireScan's and ShelterFind's network URLs; `allowed_peers` names their origins |
 | Approval before an irreversible action | ResilienceMesh's Action Review, then ShelterFind's own window (`apps/shelterfind/bridge/hold-window.js`) |
 
@@ -61,12 +62,12 @@ Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/ma
 
 ## Try it
 
-1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) and press the **Cedar Hollow · demo** chip under the ask box (or type `demo`, pick Cedar Hollow from the suggestions and press **Send**).
-2. Press **Allow** on the highlighted card in the conversation. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result. Behind the scenes, on the right, shows each agent website's state.
+1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) and press **Cedar Hollow · demo** under the ask box (or type `demo`, pick Cedar Hollow from the suggestions and press **Send**).
+2. Press **Allow** on the highlighted card in the conversation. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result. Behind the scenes, on the right, lights up each agent website as it is asked; **Activity log** there opens every step.
    FireScan's answer appears as soon as it arrives, while ShelterFind is asked. Try demo Laurel Flats too: no risk signal, so ShelterFind is not contacted.
 3. Under the Cedar Hollow shelters, press **Review a simulated hold**, check the Action Review, then **Approve and open ShelterFind** and **Place simulated hold** in ShelterFind's window (allow pop-ups if asked). The receipt appears on ResilienceMesh, and ShelterFind's page lists the hold under Simulated holds.
 4. Type a real place, such as `Is there a wildfire risk near Paradise`, pick it from the suggestions (marked LIVE) and send, to check live official data and see the map.
-5. Optional: under **⚙ AI model** in the top bar, connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-235b-a22b-instruct-2507`) for written answers from a real model. A model that does not "think" before answering is much faster here: the Cedar Hollow demo finished in 29 s with that model and in 141 s with `alibaba/qwen3-32b`.
+5. Optional: press **⚙ AI model** in the top bar and connect your own provider (for example **Connect with Otari**, then set Model to `alibaba/qwen3-235b-a22b-instruct-2507`) for written answers from a real model. A model that does not "think" before answering is much faster here: the Cedar Hollow demo finished in 29 s with that model and in 141 s with `alibaba/qwen3-32b`.
 
 ## Run locally
 
@@ -116,6 +117,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | 3. ShelterFind (shelter information site), asked only on a risk signal | Done (synthetic shelter data; a live shelter source awaits validation) |
 | 4. Action review and a simulated, approved action | Done (verified on the hosted sites; accessibility scan clean; demo under 90 seconds) |
 | Chat-first redesign: one ask box, results in the chat, Behind the scenes panel | Done (verified on the hosted sites; accessibility scan clean) |
+| Calm start page: information overlay, mesh panel, California badge | Done (accessibility scan clean) |
 | 5. MobilityHub (stretch) | Planned |
 | 6. Release and submission | Planned |
 

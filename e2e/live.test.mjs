@@ -71,8 +71,8 @@ test("FireScan live: one ask box; 'demo' suggests the demo places, real names su
   const { page, context, errors } = await openPage(env.browser, URLS.firescan);
   const seen = await serveLive(context, "advisory-zone");
   assert.equal(await page.locator("#place-input, #location-select, #location-text, #all-places").count(), 0, "no form: the ask box is the one way in");
-  assert.match(await page.innerText("#judge-note"), /demo/i);
-  assert.match(await page.innerText("#place-count"), /^1,6\d\d$/);
+  assert.match(await page.textContent("#judge-note"), /demo/i);
+  assert.match(await page.textContent("#place-count"), /^1,6\d\d$/);
   assert.equal(await page.isVisible("#live-note"), false);
   // "demo" suggests exactly the four demo places, each marked fictional.
   await page.fill("#ns-input", "demo");
@@ -153,7 +153,6 @@ test("FireScan live: a source that fails makes the result UNKNOWN, and a demo ch
 test("ResilienceMesh: a real place asks FireScan's live check after consent and shows the live answer", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
   const seen = await serveLive(context, "covered-no-zone");
-  assert.equal(await page.innerText("#kpi-mode"), "FIXTURE");
   await choosePlace(page, "Ojai", "live-ojai");
   assert.match(await page.inputValue("#ns-input"), /^Is there a wildfire risk near Ojai\? If there is, find open shelters nearby\. Live check, real place: Ojai \(live-ojai\)\.$/);
   await page.click("#ns-send");
@@ -166,7 +165,6 @@ test("ResilienceMesh: a real place asks FireScan's live check after consent and 
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   await waitForStatus(page, "#rm-result");
   assert.equal(await page.getAttribute("#rm-result", "data-status"), "NO_IDENTIFIED_RISK");
-  assert.equal(await page.innerText("#kpi-mode"), "LIVE");
   const text = await page.locator("#rm-result").innerText();
   assert.match(text, /LIVE · official public data/);
   assert.match(text, /Ojai, Ventura County/);
@@ -208,7 +206,7 @@ test("FireScan live: any California city typed in the ask box is checked against
 test("ResilienceMesh: any California city picked in the ask box goes to FireScan's live check", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
   const seen = await serveLive(context, "covered-no-zone");
-  assert.match(await page.innerText("#judge-note"), /demo/i);
+  assert.match(await page.textContent("#judge-note"), /demo/i);
   await page.fill("#ns-input", "Is there a wildfire risk near Atlantis");
   assert.equal(await page.isVisible("#ask-suggest"), false, "no place matches, no suggestions");
   await choosePlace(page, "Is there a wildfire risk near porterville", "live-porterville");
@@ -219,7 +217,7 @@ test("ResilienceMesh: any California city picked in the ask box goes to FireScan
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   await waitForStatus(page, "#rm-result");
   assert.match(await page.locator("#rm-result").innerText(), /Porterville, Tulare County/);
-  assert.equal(await page.innerText("#kpi-mode"), "LIVE");
+  assert.match(await page.locator("#rm-result").innerText(), /LIVE · official public data/);
   assert.ok(seen.length >= 8);
   assert.deepEqual(errors, [], errors.join("\n"));
   await context.close();

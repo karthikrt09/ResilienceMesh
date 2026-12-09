@@ -30,9 +30,10 @@ function sse(delta, finish) {
  * ever asking ShelterFind.
  *
  * :param context: The browser context.
+ * :param finalText: The coordinator's final reply.
  * :return: The tool names of every model call.
  */
-async function skippingModel(context) {
+async function skippingModel(context, finalText = "Cedar Hollow has a risk signal. Done.") {
   const calls = [];
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST, OPTIONS" };
   await context.route(`${new URL(ROUTER).origin}/**`, async (route) => {
@@ -50,7 +51,7 @@ async function skippingModel(context) {
     } else if (!answered && tools.includes("website_check_location_risk")) {
       answer = sse({ role: "assistant", tool_calls: [{ index: 0, id: "call_check", type: "function", function: { name: "website_check_location_risk", arguments: JSON.stringify({ location: "demo-cedar-hollow" }) } }] }, "tool_calls");
     } else {
-      answer = sse({ role: "assistant", content: tools.includes("firescan") ? "Cedar Hollow has a risk signal. Done." : "RISK_SIGNAL_PRESENT for Cedar Hollow." }, "stop");
+      answer = sse({ role: "assistant", content: tools.includes("firescan") ? finalText : "RISK_SIGNAL_PRESENT for Cedar Hollow." }, "stop");
     }
     return route.fulfill({ status: 200, headers: { ...cors, "content-type": "text/event-stream" }, body: answer });
   });
@@ -126,5 +127,36 @@ test("ShelterFind with an AI model: the verified card sits under the visitor's q
   });
   assert.equal(order, true, "the card follows the question");
   assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("ResilienceMesh with an AI model: CRUSE is off, and a reply in UI markup is shown as a plain note, raw text kept", async () => {
+  const context = await env.browser.newContext({ viewport: { width: 1280, height: 1000 } });
+  await context.addInitScript(([router, model]) => {
+    const profile = { id: "test", name: "Test router", key: "test-key-not-real", model, router, runner: false, updatedAt: new Date().toISOString() };
+    localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "test", updatedAt: profile.updatedAt, profiles: [profile] }));
+  }, [ROUTER, MODEL]);
+  // The markup an owner's real model sent (ADR-028), shortened.
+  const markup = `Cedar Hollow has a risk signal.\n\n<cruse-ui version="1" components="[{'id': 'risk-status', 'type': 'info', 'fields': {'Status': 'RISK_SIGNAL_PRESENT'}}]">`;
+  const calls = await skippingModel(context, markup);
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.goto(URLS.resiliencemesh);
+  await page.waitForSelector(".ns-input", { timeout: 15000 });
+  await choosePlace(page, "demo", "demo-cedar-hollow");
+  await page.click("#ns-send");
+  const card = page.locator(".ns-consent").last();
+  await card.waitFor({ timeout: 15000 });
+  await card.getByRole("button", { name: "Allow", exact: true }).click();
+  const reply = page.locator("#ns-msgs .ns-msg.bot.markup-tidied");
+  await reply.waitFor({ timeout: 30000 });
+  assert.ok(calls.length > 0 && calls.every((tools) => !tools.includes("render_cruse")), "no agent is offered render_cruse");
+  const shown = await reply.evaluate((bubble) => [...bubble.children].filter((child) => child.tagName === "P").map((child) => child.textContent));
+  assert.deepEqual(shown, ["Cedar Hollow has a risk signal.", "The assistant also sent a layout this page does not draw. The verified results are in the cards above."]);
+  assert.equal(await reply.locator("details.mock-raw").getAttribute("open"), null, "the raw reply is folded away");
+  assert.match(await reply.locator("details.mock-raw pre").textContent(), /<cruse-ui version="1"/);
+  assert.equal(await page.getAttribute("#rm-result", "data-status"), "RISK_SIGNAL_PRESENT");
+  assert.deepEqual(errors, [], errors.join("\n"));
   await context.close();
 });

@@ -38,14 +38,21 @@ test("runtime copies, contracts and official test helpers match their pinned sou
   assert.equal(result.status, 0, result.output);
 });
 
-test("official build_network --check passes with no warnings for both sites", () => {
+// The one warning allowed: CRUSE (generative UI, outside the MVP minimum profile) is off on
+// purpose, because the pages draw their own verified cards and a model's malformed CRUSE
+// block showed as raw text (ADR-028).
+const CRUSE_OFF = /^WARNING: No "cruse" block\. The render_cruse tool and generative UI context will be off\.$/;
+
+test("official build_network --check passes with no warnings for both sites (CRUSE off on purpose)", () => {
   for (const site of SITES) {
     const result = run([
       "tools/agentify-website/scripts/build_network.mjs", `apps/${site.app}/${site.app}.hocon`,
       "--manifest", `apps/${site.app}/agent-manifest.json`, "--check",
     ]);
     assert.equal(result.status, 0, result.output);
-    assert.ok(!/WARNING/.test(result.output), result.output);
+    const warnings = result.output.split("\n").filter((line) => /WARNING/.test(line));
+    assert.deepEqual(warnings.filter((line) => !CRUSE_OFF.test(line.trim())), [], result.output);
+    assert.equal(warnings.length, 1, "the CRUSE-off notice is expected exactly once");
   }
 });
 

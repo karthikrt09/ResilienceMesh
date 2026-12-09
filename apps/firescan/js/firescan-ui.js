@@ -174,7 +174,7 @@ for (const [place, kind] of QUICK) {
 }
 
 try {
-  const [{ AssistantMount }, { watchMockReplies }] = await Promise.all([import("../site.js"), import("./chat-tidy.js")]);
+  const [{ AssistantMount }, { watchMarkupReplies, watchMockReplies }] = await Promise.all([import("../site.js"), import("./chat-tidy.js")]);
   const engine = AssistantMount.engine;
   const root = document.querySelector("#agent-app");
   if (engine && root.querySelector("#ns-input")) {
@@ -199,6 +199,7 @@ try {
   // The keyless demo mock answers with raw tool output. Replace it in the chat with one
   // plain sentence; the raw output stays under "Technical details" (js/chat-tidy.js).
   const messages = document.querySelector("#ns-msgs");
+  if (messages) watchMarkupReplies(messages, document.querySelector("#agent-app .ns-inputbar"));
   if (engine?.mockLLM && messages) {
     watchMockReplies(messages, () => {
       const result = shownResult;

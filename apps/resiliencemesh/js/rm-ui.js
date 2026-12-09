@@ -15,7 +15,7 @@ import { needsApproval, progressSteps } from "./progress.js";
 import { renderRiskResult, renderUnknown } from "./result-view.js";
 import { placeMapInResult, showRiskMap } from "./risk-map.js";
 import { renderActivity } from "./activity-log.js";
-import { watchMockReplies } from "./chat-tidy.js";
+import { watchMarkupReplies, watchMockReplies } from "./chat-tidy.js";
 import { AskSuggest } from "./ask-suggest.js";
 import { ChatLayout } from "./chat-layout.js";
 import { InfoOverlay } from "./info-overlay.js";
@@ -672,6 +672,7 @@ function observe(engine) {
   };
   const messages = document.querySelector("#ns-msgs");
   if (engine.mockLLM && messages) watchMockReplies(messages, chatSummary);
+  if (messages) watchMarkupReplies(messages, document.querySelector("#agent-app .ns-inputbar"));
   // The runtime draws the consent card just after the page hears of the request; mark it then.
   if (messages) {
     new MutationObserver(() => {

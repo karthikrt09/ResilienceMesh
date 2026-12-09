@@ -37,10 +37,6 @@
     # Maximum model/tool round trips per agent invocation (runtime default 12).
     "max_steps": 8,
 
-    # Turns on the render_cruse tool and per-invocation CRUSE context.
-    "cruse": {
-        "version": 1
-    },
 
     # The name the consent card shows for each partner network, keyed by the exact URL
     # in the calling agent's "tools".
@@ -82,17 +78,9 @@ Wildfire rules:
 - Say each result's mode: fixture (synthetic) or live. Not an official warning service. In danger, call 911.
 """,
 
-            "cruse_rules": """
-PRESENTATION: Reply in short Markdown; a Markdown table needs no tool call. Use render_cruse with {"version":1,"components":[...]} only when a choice, a form or a chart helps. Give each component a stable id.
-Component kinds and their fields:
-- table: columns (list of strings) and rows (lists of scalars, one value per column).
-- choice: options, each with title, value and optional subtitle and meta.
-- form: schema with type "object", properties (each with a title) and required, plus submitLabel. Field types: string, integer, number, boolean, string with enum, string with format "date" or "time", array with items.enum. An enum field may add "x-ui" with "enumLabels" (readable names, in enum order) or "widget": "radio". Use default only for values you already know.
-- info: fields, an object of label to value.
-- report: markdown.
-- chart: chartType "bar" or "line", labels, series (each with name and values), summary, optional unit. Use only numbers from tool results.
-- html: headings, lists, tables and links only. No scripts, styles, images or form controls.
-Do not ask the visitor to confirm an irreversible action, in chat or with a confirm component: the browser asks them when you call the tool. Ask only when a price or fee they agreed to has changed.
+            "presentation_rules": """
+PRESENTATION: Reply in short, plain Markdown (a small Markdown table is fine). Never write UI markup, tags or JSON: the page shows the verified result cards itself.
+Do not ask the visitor to confirm an irreversible action in chat: the browser asks them when you call the tool. Ask only when a price or fee they agreed to has changed.
 """
         }
     },
@@ -123,7 +111,7 @@ How to work:
 - If FireScan says RISK_SIGNAL_PRESENT, you must call shelterfind (ShelterFind) once, before answering, for open shelters near that place and id, with any needs (pets, accessible).
 - Give ShelterFind's outcome word. Unknown capacity is never zero or full. Nothing is reserved.
 {partner_rules}
-{cruse_rules}
+{presentation_rules}
 """,
             "tools": ["https://firescan-demo.karthikrt-rt.workers.dev/firescan", "https://shelterfind-demo.karthikrt-rt.workers.dev/shelterfind", "safety_guide"]
         },

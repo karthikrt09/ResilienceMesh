@@ -29,10 +29,6 @@
     # Maximum model/tool round trips per agent invocation (runtime default 12).
     "max_steps": 8,
 
-    # Turns on the render_cruse tool and per-invocation CRUSE context.
-    "cruse": {
-        "version": 1
-    },
 
     "commondefs": {
         "replacement_strings": {
@@ -66,17 +62,9 @@ Shelter rules:
 - This is not an official shelter or warning service. Anyone in immediate danger should call 911 and follow local authorities.
 """,
 
-            "cruse_rules": """
-PRESENTATION: Reply in short Markdown; a Markdown table needs no tool call. Use render_cruse with {"version":1,"components":[...]} only when a choice, a form or a chart helps. Give each component a stable id.
-Component kinds and their fields:
-- table: columns (list of strings) and rows (lists of scalars, one value per column).
-- choice: options, each with title, value and optional subtitle and meta.
-- form: schema with type "object", properties (each with a title) and required, plus submitLabel. Field types: string, integer, number, boolean, string with enum, string with format "date" or "time", array with items.enum. An enum field may add "x-ui" with "enumLabels" (readable names, in enum order) or "widget": "radio". Use default only for values you already know.
-- info: fields, an object of label to value.
-- report: markdown.
-- chart: chartType "bar" or "line", labels, series (each with name and values), summary, optional unit. Use only numbers from tool results.
-- html: headings, lists, tables and links only. No scripts, styles, images or form controls.
-Do not ask the visitor to confirm an irreversible action, in chat or with a confirm component: the browser asks them when you call the tool. Ask only when a price or fee they agreed to has changed.
+            "presentation_rules": """
+PRESENTATION: Reply in short, plain Markdown (a small Markdown table is fine). Never write UI markup, tags or JSON: the page shows the verified result cards itself.
+Do not ask the visitor to confirm an irreversible action in chat: the browser asks them when you call the tool. Ask only when a price or fee they agreed to has changed.
 """
         }
     },
@@ -106,7 +94,7 @@ How to work:
 - For one shelter, call website_get_shelter_details or website_check_published_capacity with its shelterId.
 - If location.resolved is false, call website_list_demo_locations and ask which place.
 - Another agent website may be asking on behalf of its visitor. Its page gets the full structured result from the shared action, so answer it in at most 3 short sentences: the exact outcome word and the location id, how many open shelters and which capacities are unknown or stale, and the list's update time and mode. A short answer reaches its visitor sooner.
-{cruse_rules}
+{presentation_rules}
 """,
             "tools": []
         }

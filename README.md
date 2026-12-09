@@ -63,7 +63,7 @@ Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/ma
 ## Try it
 
 1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) and press **Cedar Hollow · demo** under the ask box (or type `demo`, pick Cedar Hollow from the suggestions and press **Send**).
-2. Press **Allow** on the highlighted card in the conversation. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result. Behind the scenes, on the right, lights up each agent website as it is asked; **Activity log** there opens every step.
+2. Press **Allow** on the highlighted card in the conversation. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result. A red bar pinned above the conversation keeps the risk in view while you approve the shelter search and read the shelters. Behind the scenes, on the right, lights up each agent website as it is asked; **Activity log** there opens every step.
    FireScan's answer appears as soon as it arrives, while ShelterFind is asked. Try demo Laurel Flats too: no risk signal, so ShelterFind is not contacted.
 3. Under the Cedar Hollow shelters, press **Review a simulated hold**, check the Action Review, then **Approve and open ShelterFind** and **Place simulated hold** in ShelterFind's window (allow pop-ups if asked). The receipt appears on ResilienceMesh, and ShelterFind's page lists the hold under Simulated holds.
 4. Type a real place, such as `Is there a wildfire risk near Paradise`, pick it from the suggestions (marked LIVE) and send, to check live official data and see the map.
@@ -118,6 +118,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | 4. Action review and a simulated, approved action | Done (verified on the hosted sites; accessibility scan clean; demo under 90 seconds) |
 | Chat-first redesign: one ask box, results in the chat, Behind the scenes panel | Done (verified on the hosted sites; accessibility scan clean) |
 | Calm start page: information overlay, mesh panel, California badge | Done (accessibility scan clean) |
+| Pinned risk bar and short verified cards | Done (accessibility scan clean) |
 | 5. MobilityHub (stretch) | Planned |
 | 6. Release and submission | Planned |
 

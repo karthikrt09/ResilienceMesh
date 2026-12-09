@@ -53,6 +53,19 @@
           <h1 id="ask-heading">Check <span class="gradient-text">wildfire risk</span> near you</h1>
           <p class="lead">Ask about any California place. The assistant checks FireScan for official wildfire risk signals, then coordinates with other agent websites as needed. <button type="button" class="lead-link" data-open-tab="about">About this demo, AI and data&nbsp;→</button></p>
         </div>
+        <!-- Shown only while the latest answer is FireScan's RISK_SIGNAL_PRESENT (ADR-029). -->
+        <section id="risk-bar" class="risk-bar" aria-labelledby="risk-bar-title" hidden>
+          <span class="risk-bar-icon" aria-hidden="true">!</span>
+          <div class="risk-bar-text">
+            <p id="risk-bar-title" class="risk-bar-kicker"></p>
+            <p id="risk-bar-signal" class="risk-bar-signal"></p>
+            <p id="risk-bar-source" class="risk-bar-source"></p>
+          </div>
+          <div class="risk-bar-side">
+            <p id="risk-bar-stage" class="risk-bar-stage" role="status"></p>
+            <button type="button" id="risk-bar-details" class="risk-bar-details">Details ↓</button>
+          </div>
+        </section>
         <div id="assistant" class="ask-box">
           <div data-ns-slot="chat"></div>
           <ul id="ask-suggest" class="ask-suggest" hidden></ul>

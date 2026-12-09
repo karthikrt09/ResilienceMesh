@@ -230,6 +230,8 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 
 - Owner report with a real model (2026-12-09): after ShelterFind answered, ResilienceMesh's reply was raw `<cruse-ui …>` markup. Fixed (ADR-028): CRUSE generative UI is off on all three sites, the agents are told to reply in plain Markdown, and any markup reply that still arrives is replaced by a plain note with the raw text folded under "Technical details". Tests: 140 unit, 38 browser (new markup test with a fake model).
 
+- Pinned risk bar and short cards (ADR-029, 2026-12-09; mockup v5, "Risk bar only for risk"): on a risk signal ResilienceMesh pins a red bar with the place, signal, source time, 911 and the shelter stage above the conversation. Verified cards on all three sites show the essentials, with sources and context under "Details, sources and freshness". The view now follows the newest step and no longer jumps back up. Tests: 140 unit, 38 browser; axe-core clean at 1280, 390 and 320 px.
+
 ## Next action
 
 Phase 4 and the chat-first redesign are done and verified on the hosted sites. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).

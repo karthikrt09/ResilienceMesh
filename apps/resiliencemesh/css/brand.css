@@ -444,6 +444,38 @@ select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
 .trust-row span { color: var(--accent); font-weight: 800; margin-right: 4px; }
 #agent-app[data-started="true"] .ask-extras .fine-print, #agent-app[data-started="true"] .trust-row { display: none; }
 
+/* The pinned risk bar (ADR-029): FireScan's RISK_SIGNAL_PRESENT stays in view above the
+   conversation while the visitor approves the shelter search and reads the shelters. */
+.risk-bar { position: sticky; top: 76px; z-index: 10; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: center; margin: 0 0 12px; padding: 12px 16px; border-radius: 14px; border: 1.5px solid rgba(255, 123, 123, 0.75); background: linear-gradient(90deg, rgba(110, 20, 32, 0.96), rgba(58, 14, 28, 0.96)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 24px rgba(255, 90, 90, 0.16); }
+.risk-bar[hidden] { display: none; }
+.risk-bar p { margin: 0; }
+.risk-bar-icon { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 123, 123, 0.2); color: #ffb0b0; font-weight: 800; font-size: 1.15rem; }
+.risk-bar-kicker { color: #ffb8b8; font-size: 0.76rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
+.risk-bar-signal { font-weight: 700; font-size: 1rem; color: var(--white); }
+.risk-bar-source { color: #f3cfcf; font-size: 0.82rem; margin-top: 2px !important; }
+.risk-bar-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-align: right; }
+.risk-bar-stage { display: inline-flex; align-items: center; gap: 7px; font-size: 0.8rem; color: #ffe0e0; white-space: nowrap; }
+.risk-bar-stage::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--slate); }
+.risk-bar-stage[data-state="waiting"]::before { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+.risk-bar-stage[data-state="asking"]::before { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.risk-bar-stage[data-state="done"]::before { background: var(--green); }
+.risk-bar-stage:empty { display: none; }
+.risk-bar-details { font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--white); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+#agent-app[data-started="true"]:has(#risk-bar:not([hidden])) .ask-box .ns-msgs { height: max(300px, calc(100vh - 400px)); }
+
+/* Verified cards stay short: the rest folds under "Details, sources and freshness". */
+.result-more { margin-top: 10px; border-top: 1px dashed var(--line-strong); padding-top: 8px; }
+.result-more > summary { cursor: pointer; color: var(--accent); font-weight: 600; font-size: 0.9rem; }
+.result-more[open] > summary { margin-bottom: 6px; }
+.shelter-rows { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.shelter-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 14px; align-items: center; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(7, 20, 38, 0.5); }
+.shelter-row-name { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.shelter-row-name small { display: block; font-weight: 400; color: var(--muted); font-size: 0.78rem; }
+.shelter-row-tags { color: var(--muted); font-size: 0.8rem; }
+.shelter-row-space { font-weight: 800; font-size: 0.86rem; white-space: nowrap; }
+.space-known { color: var(--green); }
+.space-stale, .space-unknown { color: var(--amber); }
+
 /* Verified result cards, placed in the conversation by the page. */
 #agent-app .verified-card { align-self: stretch; max-width: 100%; white-space: normal; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--deep-navy); padding: 14px 16px; color: var(--white); line-height: 1.5; }
 .verified-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 10px; font-size: 0.95rem; }
@@ -566,6 +598,19 @@ select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
   .ask-hero { padding-top: 30px; }
   #agent-app[data-started="true"] .ask-box .ns-msgs { height: max(320px, calc(100vh - 230px)); }
   .ask-hero h1 { font-size: clamp(1.7rem, 7vw, 2.4rem); }
+}
+@media (max-width: 860px) {
+  .risk-bar { top: 0; }
+}
+@media (max-width: 600px) {
+  /* On a phone the pinned bar keeps to the essentials: the place, the signal and Details. */
+  .risk-bar { grid-template-columns: auto minmax(0, 1fr); gap: 4px 10px; padding: 10px 12px; }
+  .risk-bar-icon { width: 28px; height: 28px; font-size: 0.95rem; }
+  .risk-bar-source { display: none; }
+  .risk-bar-signal { font-size: 0.9rem; }
+  .risk-bar-side { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+  .shelter-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .shelter-row-tags { grid-column: 1; grid-row: 2; }
 }
 @media (max-width: 520px) {
   .info-overlay { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; }

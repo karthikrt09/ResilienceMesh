@@ -5,7 +5,7 @@
 // answered by Playwright, so no test reaches a real provider. Run: npm run test:e2e
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { URLS, choosePlace, startAll } from "./harness.mjs";
+import { URLS, choosePlace, startAll, fullText } from "./harness.mjs";
 
 const ROUTER = "http://127.0.0.1:8099/v1";
 const MODEL = "test/skipping-model";
@@ -86,12 +86,12 @@ test("ResilienceMesh: when the model skips ShelterFind after a risk signal, the 
   assert.equal((await env.servers.shelterfind.requests()).filter((r) => r.path.startsWith("/bridge/")).length, 0, "nothing was sent to ShelterFind before the click");
 
   // The shelter card says so and offers to ask ShelterFind directly.
-  assert.match(await page.innerText("#rm-shelter-result"), /The assistant finished without asking ShelterFind/);
-  assert.match(await page.innerText("#rm-shelter-result"), /sent only the place id demo-cedar-hollow/);
+  assert.match(await fullText(page, "#rm-shelter-result"), /The assistant finished without asking ShelterFind/);
+  assert.match(await fullText(page, "#rm-shelter-result"), /sent only the place id demo-cedar-hollow/);
   assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "failed");
   await page.click("#ask-shelterfind");
   await page.waitForFunction(() => document.querySelector("#rm-shelter-result")?.dataset.outcome === "RESULTS", null, { timeout: 30000 });
-  const text = await page.innerText("#rm-shelter-result");
+  const text = await fullText(page, "#rm-shelter-result");
   assert.match(text, /Oak Grove Community Center \(synthetic\)/);
   assert.match(text, /Nothing was reserved/);
   assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "done");

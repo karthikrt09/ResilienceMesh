@@ -18,18 +18,21 @@ const WIDE = "(min-width: 901px)";
 
 export class ChatLayout {
   /**
-   * :param options: {root, behind, suggestList, runtimeDetails, placeholder, onSend}.
+   * :param options: {root, behind, suggestList, runtimeDetails, placeholder, onSend, stickyTop}.
    *   root: the element the runtime booted in (#agent-app).
    *   behind: the <details> "Behind the scenes" panel.
    *   suggestList: the place suggestion list, moved into the chat's input bar.
    *   runtimeDetails: where the runtime's "website actions connected" note moves to.
    *   placeholder: the ask box's hint.
    *   onSend(text): called just before the runtime sends a new question.
+   *   stickyTop: an element pinned above the conversation while shown (the risk bar), left
+   *     in view when the page scrolls to a card.
    */
-  constructor({ root, behind, suggestList = null, runtimeDetails = null, placeholder = "Ask about a California place", onSend = () => {} }) {
+  constructor({ root, behind, suggestList = null, runtimeDetails = null, placeholder = "Ask about a California place", onSend = () => {}, stickyTop = null }) {
     this.root = root;
     this.behind = behind;
     this.onSend = onSend;
+    this.stickyTop = stickyTop;
     this.doc = root.ownerDocument;
     this.view = this.doc.defaultView;
     this.msgs = root.querySelector("#ns-msgs");
@@ -123,8 +126,11 @@ export class ChatLayout {
     this.pinned = card;
     this.scrollToPinned();
     const box = this.msgs.getBoundingClientRect();
-    // Below the sticky top bar (about 64px), or not past the bottom of the screen.
-    if (box.top < 64 || box.top > this.view.innerHeight - 120) this.view.scrollBy({ top: box.top - 72 });
+    // Below the sticky top bar (about 64px) and a pinned risk bar, or not past the bottom of
+    // the screen.
+    const pinnedAbove = this.stickyTop && !this.stickyTop.hidden ? this.stickyTop.offsetHeight + 8 : 0;
+    const top = 72 + pinnedAbove;
+    if (box.top < top - 8 || box.top > this.view.innerHeight - 120) this.view.scrollBy({ top: box.top - top });
   }
 
   /**

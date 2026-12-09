@@ -118,7 +118,9 @@ test("Action Review: Reject sends nothing, then Approve and confirm places one s
   await sf.waitForSelector('#holds-list [data-hold-id="DEMO-HOLD-0001"]');
   assert.match(await sf.innerText("#holds-list"), /2 spaces at Oak Grove .*127\.0\.0\.1:8080/);
   assert.match(await sf.innerText("#hold-audit"), /Simulated hold DEMO-HOLD-0001 placed/);
-  await sf.waitForFunction(() => /Simulated hold in this browser: 2 spaces/.test(document.querySelector("#result")?.innerText || ""));
+  // The short row says so; the full facts under Details say it in full (ADR-029).
+  await sf.waitForFunction(() => /simulated hold: 2/.test(document.querySelector("#result .shelter-rows")?.innerText || ""));
+  assert.match(await sf.textContent("#result .result-more"), /Simulated hold in this browser: 2 spaces/);
   // Reset releases it and is audited.
   await sf.click("#holds-reset");
   assert.match(await sf.innerText("#holds-empty"), /No simulated holds/);

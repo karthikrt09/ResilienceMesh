@@ -97,8 +97,11 @@ function toLatLngs(rings) {
  * :param resultBox: The rendered result.
  */
 export function placeMapInResult(mapBox, resultBox) {
+  // The map stays in view, above the folded details (ADR-029).
+  const more = resultBox.querySelector(".result-more");
   const heading = resultBox.querySelector(".incidents-heading");
-  if (heading) heading.before(mapBox);
+  if (more) more.before(mapBox);
+  else if (heading) heading.before(mapBox);
   else resultBox.append(mapBox);
 }
 

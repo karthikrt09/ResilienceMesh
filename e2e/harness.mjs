@@ -210,6 +210,24 @@ export async function openPage(browser, url) {
 }
 
 /**
+ * A verified card's full text, with its folded "Details, sources and freshness" open while
+ * it is read (ADR-029), as a visitor who opens Details sees it.
+ *
+ * :param page: The page.
+ * :param selector: The card's selector.
+ * :return: The text.
+ */
+export async function fullText(page, selector) {
+  return page.locator(selector).first().evaluate((node) => {
+    const closed = [...node.querySelectorAll("details.result-more:not([open])")];
+    closed.forEach((details) => { details.open = true; });
+    const text = node.innerText;
+    closed.forEach((details) => { details.open = false; });
+    return text;
+  });
+}
+
+/**
  * Wait until the assistant has finished its turn, so the next question starts a new one
  * (while a turn runs, the runtime's Send adds guidance to it instead).
  *
@@ -233,7 +251,7 @@ export async function askSite(page, query, placeId, { log }) {
   const before = await page.locator(`${log} li`).count();
   await askAbout(page, query, placeId);
   await page.waitForFunction(([selector, n]) => document.querySelectorAll(`${selector} li`).length > n && document.querySelector("#ns-msgs #result-card:not([hidden])") && document.querySelector("#result")?.dataset.status !== "PENDING", [log, before], { timeout: 30000 });
-  return page.locator("#result").innerText();
+  return fullText(page, "#result");
 }
 
 /**
@@ -298,10 +316,10 @@ export async function askResilienceMesh(page, placeId, answer, { onCard, shelter
   return {
     status: await page.getAttribute("#rm-result", "data-status"),
     reason: await page.getAttribute("#rm-result", "data-reason"),
-    text: await page.locator("#rm-result").innerText(),
+    text: await fullText(page, "#rm-result"),
     shelterCard,
     shelterOutcome: await page.getAttribute("#rm-shelter-result", "data-outcome"),
-    shelterText: await page.locator("#rm-shelter-result").innerText(),
+    shelterText: await fullText(page, "#rm-shelter-result"),
   };
 }
 

@@ -12,7 +12,7 @@ import { RiskObserver, RM_UNKNOWN_REASONS } from "./risk-observer.js";
 import { SHELTER_SKIP_REASONS, ShelterObserver } from "./shelter-observer.js";
 import { formatShelterTime, renderShelterResult } from "./shelter-view.js";
 import { needsApproval, progressSteps } from "./progress.js";
-import { renderRiskResult, renderUnknown } from "./result-view.js";
+import { formatTime, renderRiskResult, renderUnknown } from "./result-view.js";
 import { placeMapInResult, showRiskMap } from "./risk-map.js";
 import { renderActivity } from "./activity-log.js";
 import { watchMarkupReplies, watchMockReplies } from "./chat-tidy.js";
@@ -33,6 +33,13 @@ const activity = document.querySelector("#activity-list");
 const activityEmpty = document.querySelector("#activity-empty");
 const activityCount = document.querySelector("#activity-count");
 const quickActions = document.querySelector("#quick-actions");
+const riskBar = document.querySelector("#risk-bar");
+// "Details" in the risk bar opens FireScan's full verified card.
+document.querySelector("#risk-bar-details")?.addEventListener("click", () => {
+  const more = resultCard.querySelector(".result-more");
+  if (more) more.open = true;
+  layout?.reveal(resultCard);
+});
 
 // About, How it works, AI model and the activity log open in one overlay (ADR-027), which
 // works even when the assistant could not load.
@@ -160,11 +167,49 @@ function drawAgents(finished) {
     const node = document.querySelector(`#mesh-${name}`);
     if (node) node.dataset.state = state;
   }
+  drawRiskBar(states.shelterfind, finished);
   const used = Object.values(states).filter((state) => state !== "idle").length;
   const waiting = Object.values(states).includes("waiting");
   const behindState = document.querySelector("#behind-state");
   behindState.dataset.state = waiting ? "waiting" : finished ? "done" : "running";
   behindState.textContent = waiting ? "needs your OK" : `${used} agent${used === 1 ? "" : "s"} used${finished ? "" : " · working"}`;
+}
+
+/**
+ * The pinned risk bar (ADR-029): while this question's answer is FireScan's
+ * RISK_SIGNAL_PRESENT, the place, the official signal, its source and time stay in view above
+ * the conversation, with where the shelter search stands. Hidden for any other status.
+ *
+ * :param shelterState: ShelterFind's state (idle, waiting, asking, answered, declined, failed).
+ * :param finished: True when the turn has ended.
+ */
+function drawRiskBar(shelterState, finished) {
+  if (!riskBar) return;
+  const outcome = observer.outcome();
+  const result = outcome.kind === "result" && outcome.result.status === "RISK_SIGNAL_PRESENT" ? outcome.result : null;
+  riskBar.hidden = !result;
+  if (!result) return;
+  const place = result.location?.resolved ? result.location.label : result.query;
+  const [signal, ...others] = result.signals;
+  riskBar.querySelector("#risk-bar-title").textContent = `Risk signal present · ${place}`;
+  riskBar.querySelector("#risk-bar-signal").textContent = signal
+    ? `${signal.officialLabel} — zone ${signal.zoneId}${others.length ? ` (+${others.length} more)` : ""}. Follow official instructions.`
+    : "Follow official instructions for your area.";
+  const source = signal ? `Source: ${signal.sourceName}${signal.updatedAt ? ` · updated ${formatTime(signal.updatedAt)}` : ""} · ` : "";
+  riskBar.querySelector("#risk-bar-source").textContent = `${source}${result.mode === "live" ? "live official data" : "synthetic demo data"} · In immediate danger, call 911.`;
+  const found = shelters.receipt ? shelters.outcome(result.status) : null;
+  const count = found?.kind === "result" ? found.result.shelters.length : 0;
+  const stage = {
+    waiting: ["waiting", "Shelters: needs your OK"],
+    asking: ["asking", "Shelters: searching…"],
+    declined: ["off", "Shelters: you declined"],
+    failed: ["off", "Shelters: no answer"],
+    answered: count ? ["done", `${count} open shelter${count === 1 ? "" : "s"} found`] : ["off", "No open shelter found"],
+    idle: finished ? ["off", "Shelters: not asked yet"] : ["asking", "Shelters: next"],
+  }[shelterState] || ["off", ""];
+  const stageNode = riskBar.querySelector("#risk-bar-stage");
+  stageNode.dataset.state = stage[0];
+  stageNode.textContent = stage[1];
 }
 
 /**
@@ -196,7 +241,17 @@ function markWaitingCard(waiting) {
   const cards = [...document.querySelectorAll("#ns-msgs .ns-consent")];
   cards.forEach((card) => card.classList.remove("consent-waiting"));
   document.querySelector("#assistant")?.classList.toggle("assistant-waiting", waiting);
-  if (waiting && cards.length) cards[cards.length - 1].classList.add("consent-waiting");
+  if (waiting && cards.length) {
+    const card = cards[cards.length - 1];
+    card.classList.add("consent-waiting");
+    // The "Press Allow" label makes the card taller after the runtime scrolled to it: keep
+    // its buttons in view inside the conversation.
+    requestAnimationFrame(() => {
+      const box = card.parentElement;
+      const below = card.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 12;
+      if (below > 0) box.scrollTop += below;
+    });
+  }
 }
 
 
@@ -230,8 +285,9 @@ function refresh(finished) {
   showRisk(outcome);
   output.dataset.phase = "final";
   showShelters(outcome.kind === "result" ? outcome.result.status : "");
-  // The complete answer: keep FireScan's verified result in view, start first.
-  layout?.reveal(resultCard);
+  // The complete answer: keep the newest card in view, start first. A risk signal stays in
+  // view in the pinned risk bar (ADR-029), so the view never jumps back up to FireScan's card.
+  layout?.reveal(shelterBox.hidden ? resultCard : shelterBox);
 }
 
 /**
@@ -275,8 +331,8 @@ function showShelterProgress(status) {
     showShelters(status);
     return;
   }
-  layout?.place(shelterBox);
-  shelterBox.hidden = false;
+  // The card itself waits for ShelterFind's answer: until then the pinned risk bar shows
+  // where the shelter search stands, so the consent card follows FireScan's card (ADR-029).
   const text = shelters.consentPending
     ? "FireScan reported a risk signal. Waiting for your approval to ask ShelterFind for open shelters: see the card below."
     : shelters.declined || shelters.failure
@@ -310,7 +366,7 @@ function showShelters(status) {
     offerHold(outcome.result);
     provenance.textContent = `Answered by ${SHELTERFIND.label} (${new URL(SHELTERFIND.origin).host}) through its shared read action ${SHELTERFIND.actionName}, after you approved. Shown unchanged. Nothing was reserved.`;
     renderShelterResult(shelterOutput, outcome.result);
-    shelterOutput.prepend(provenance);
+    shelterOutput.append(provenance);
     return;
   }
   offerHold(null);
@@ -708,6 +764,7 @@ function newQuestion(text) {
   output.dataset.phase = "pending";
   shownRiskKey = "";
   shelterOutput.dataset.outcome = "PENDING";
+  if (riskBar) riskBar.hidden = true;
   offerHold(null);
   const place = suggest.placeFor(text);
   if (place) {
@@ -726,6 +783,7 @@ if (engine && root.querySelector("#ns-input")) {
     runtimeDetails: document.querySelector("#runtime-details-body"),
     placeholder: "Ask about a place, e.g. “Is there a fire risk near Paradise?”",
     onSend: newQuestion,
+    stickyTop: riskBar,
   });
   suggest = new AskSuggest({
     input: root.querySelector("#ns-input"),

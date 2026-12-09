@@ -105,8 +105,12 @@ export function renderRiskResult(container, result, provenance = "") {
     container.append(el(doc, "h3", "", "Official signals"), list);
   }
 
+  // The essentials stay in view; context, sources and notes fold under one disclosure, so
+  // the answer stays short in the conversation (ADR-029).
+  const more = el(doc, "details", "result-more");
+  more.append(el(doc, "summary", "", "Details, sources and freshness"));
   const incidents = result.context.nearbyIncidents;
-  container.append(el(doc, "h3", "incidents-heading", "Nearby incident context"));
+  more.append(el(doc, "h3", "incidents-heading", "Nearby incident context"));
   if (incidents.length) {
     const list = el(doc, "ul", "incidents");
     for (const incident of incidents) {
@@ -114,13 +118,13 @@ export function renderRiskResult(container, result, provenance = "") {
       const contained = incident.containmentPct !== undefined ? `, ${incident.containmentPct}% contained` : "";
       list.append(el(doc, "li", "", `${incident.name}: ${incident.distanceKm} km away${size}${contained}.`));
     }
-    container.append(list);
+    more.append(list);
   } else {
-    container.append(el(doc, "p", "", "No incidents within the context radius in the incident source."));
+    more.append(el(doc, "p", "", "No incidents within the context radius in the incident source."));
   }
-  container.append(el(doc, "p", "note", result.context.note));
+  more.append(el(doc, "p", "note", result.context.note));
 
-  container.append(el(doc, "h3", "", "Sources and freshness"));
+  more.append(el(doc, "h3", "", "Sources and freshness"));
   const table = el(doc, "table", "sources");
   const head = el(doc, "tr");
   for (const label of ["Source", "Source updated", "Retrieved", "Mode", "Freshness"]) head.append(el(doc, "th", "", label));
@@ -154,12 +158,13 @@ export function renderRiskResult(container, result, provenance = "") {
   scroll.setAttribute("role", "region");
   scroll.setAttribute("aria-label", "Wildfire sources and freshness (scrolls sideways on small screens)");
   scroll.append(table);
-  container.append(scroll);
+  more.append(scroll);
   if (result.mode === "fixture") {
-    container.append(el(doc, "p", "note", `Fixture scenario time: ${formatTime(result.scenarioTime)}. Freshness is judged against that time.`));
+    more.append(el(doc, "p", "note", `Fixture scenario time: ${formatTime(result.scenarioTime)}. Freshness is judged against that time.`));
   }
+  more.append(el(doc, "p", "disclaimer", result.disclaimer));
+  container.append(more);
   if (provenance) container.append(el(doc, "p", "provenance", provenance));
-  container.append(el(doc, "p", "disclaimer", result.disclaimer));
 }
 
 /**

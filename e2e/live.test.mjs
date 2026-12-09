@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { URLS, askAbout, askSite, choosePlace, openPage, startAll, waitIdle } from "./harness.mjs";
+import { URLS, askAbout, askSite, choosePlace, openPage, startAll, waitIdle, fullText } from "./harness.mjs";
 import { LIVE_FIXTURES, fixtureKey, scenarioInfo } from "../tests/support/live-fixtures.mjs";
 
 let env;
@@ -91,7 +91,7 @@ test("FireScan live: one ask box; 'demo' suggests the demo places, real names su
   await page.keyboard.press("Enter");
   await page.waitForFunction((n) => document.querySelectorAll("#checks-list li").length > n && /LIVE · official/.test(document.querySelector("#ns-msgs #result")?.innerText || ""), before, { timeout: 30000 });
   await waitForStatus(page, "#result");
-  const text = await page.locator("#result").innerText();
+  const text = await fullText(page, "#result");
   assert.equal(await page.getAttribute("#result", "data-status"), "RISK_SIGNAL_PRESENT");
   for (const words of [/LIVE · official public data/, /Advisory — zone MAD-E0431, Madera/, /\(stale\)/, /confirm with the county/, /CAL FIRE: California Evacuation Status Zones/, /Cal OES does not verify or certify/, /LIVE/]) assert.match(text, words);
   assert.ok(await page.locator('#result a[href^="https://www.arcgis.com/home/item.html"]').count() >= 2);
@@ -143,7 +143,7 @@ test("FireScan live: a source that fails makes the result UNKNOWN, and a demo ch
   assert.match(await page.inputValue("#ns-input"), /Live check, real place: live-ojai/);
   await page.click("#ns-send");
   await page.waitForFunction(() => document.querySelector("#ns-msgs #result")?.dataset.status === "UNKNOWN", null, { timeout: 30000 });
-  assert.match(await page.locator("#result").innerText(), /SOURCE_UNAVAILABLE/);
+  assert.match(await fullText(page, "#result"), /SOURCE_UNAVAILABLE/);
   await waitIdle(page);
   assert.equal(await page.isEnabled("#ns-send"), true);
   assert.ok(errors.every((error) => /503/.test(error)), errors.join("\n"));
@@ -165,14 +165,14 @@ test("ResilienceMesh: a real place asks FireScan's live check after consent and 
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   await waitForStatus(page, "#rm-result");
   assert.equal(await page.getAttribute("#rm-result", "data-status"), "NO_IDENTIFIED_RISK");
-  const text = await page.locator("#rm-result").innerText();
+  const text = await fullText(page, "#rm-result");
   assert.match(text, /LIVE · official public data/);
   assert.match(text, /Ojai, Ventura County/);
   assert.match(text, /check_live_location_risk/);
   assert.match(await page.locator("#activity-list").textContent(), /check_live_location_risk returned NO_IDENTIFIED_RISK from live official data/);
   await waitForMap(page, "#rm-result-map");
   assert.equal(await page.locator(".consent-waiting").count(), 0, "the highlight clears once answered");
-  assert.equal(await page.evaluate(() => document.querySelector("#rm-result-map").nextElementSibling?.className), "incidents-heading", "the map sits above the incident context");
+  assert.equal(await page.evaluate(() => document.querySelector("#rm-result-map").nextElementSibling?.className), "result-more", "the map sits in view, above the folded details");
   assert.match(await page.getAttribute("#rm-result-map .risk-map-more", "href"), /\/\?place=live-ojai#check$/);
   assert.match(await page.innerText("#rm-result-map .risk-map-legend"), /Place checked/);
   assert.doesNotMatch(await page.innerText("#rm-result-map .risk-map-legend"), /No active evacuation zone/, "RM has no zone shapes to judge by");
@@ -189,7 +189,7 @@ test("FireScan live: any California city typed in the ask box is checked against
   await page.click("#ns-send");
   await page.waitForFunction(() => /Porterville/.test(document.querySelector("#ns-msgs #result")?.innerText || ""), null, { timeout: 30000 });
   await waitForStatus(page, "#result");
-  const text = await page.locator("#result").innerText();
+  const text = await fullText(page, "#result");
   assert.match(text, /Porterville, Tulare County \(real place, official city boundary\)/);
   assert.match(text, /only part of the place/);
   assert.ok(seen.some((url) => url.includes("California_Census_Designated_Places_2025")), "the boundary was read");
@@ -197,7 +197,7 @@ test("FireScan live: any California city typed in the ask box is checked against
   assert.match(await page.innerText("#result-map .risk-map-legend"), /Official place boundary/);
   assert.match(await page.innerText("#result-map .risk-map-legend"), /No active evacuation zone/);
   assert.equal(await page.evaluate(() => document.querySelector("#result-map").parentElement.id), "result");
-  assert.equal(await page.evaluate(() => document.querySelector("#result-map").nextElementSibling?.className), "incidents-heading");
+  assert.equal(await page.evaluate(() => document.querySelector("#result-map").nextElementSibling?.className), "result-more");
   assert.equal(await page.locator("#result-map path.leaflet-interactive, #result-map svg path").count() > 0, true, "the boundary is drawn");
   assert.deepEqual(errors, []);
   await context.close();
@@ -216,8 +216,8 @@ test("ResilienceMesh: any California city picked in the ask box goes to FireScan
   assert.match(await card.innerText(), /Porterville \(live-porterville\)/);
   await card.getByRole("button", { name: "Allow", exact: true }).click();
   await waitForStatus(page, "#rm-result");
-  assert.match(await page.locator("#rm-result").innerText(), /Porterville, Tulare County/);
-  assert.match(await page.locator("#rm-result").innerText(), /LIVE · official public data/);
+  assert.match(await fullText(page, "#rm-result"), /Porterville, Tulare County/);
+  assert.match(await fullText(page, "#rm-result"), /LIVE · official public data/);
   assert.ok(seen.length >= 8);
   assert.deepEqual(errors, [], errors.join("\n"));
   await context.close();

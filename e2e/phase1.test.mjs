@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { ROOT, URLS, askResilienceMesh, askSite, choosePlace, openPage, waitIdle, startAll } from "./harness.mjs";
+import { ROOT, URLS, askResilienceMesh, askSite, choosePlace, openPage, waitIdle, startAll, fullText } from "./harness.mjs";
 
 let env;
 before(async () => { env = await startAll(); });
@@ -131,7 +131,7 @@ test("ResilienceMesh -> FireScan: NO_IDENTIFIED_RISK and FireScan's own UNKNOWN 
     await page.click("#ns-send");
     await page.waitForFunction((label) => document.querySelector("#rm-result")?.dataset.status === "UNKNOWN" && document.querySelector("#rm-result").innerText.includes(label), name, { timeout: 30000 });
     assert.equal(await page.locator(".ns-consent").count(), before);
-    const text = await page.locator("#rm-result").innerText();
+    const text = await fullText(page, "#rm-result");
     assert.match(text, new RegExp(reason));
     assert.match(text, /Do not assume it is safe/);
   }
@@ -186,9 +186,13 @@ test("ResilienceMesh on a phone: no sideways scrolling, and the result comes int
   assert.equal(result.status, "RISK_SIGNAL_PRESENT");
   await page.waitForTimeout(800);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "The page scrolls sideways on a phone.");
-  const box = await page.locator("#result-card").boundingBox();
-  assert.ok(box && box.y < 844 && box.y + box.height > 0, "The result is not in view after the answer.");
-  assert.ok(box.y >= 0 && box.y < 300, "The answer opens at the start of the verified result.");
+  // The answer opens at the newest card, the shelters, and the risk stays pinned at the top
+  // of the screen (ADR-029).
+  const bar = await page.locator("#risk-bar").boundingBox();
+  assert.ok(bar && bar.y >= 0 && bar.y < 120, "The risk bar is at the top of the screen.");
+  const box = await page.locator("#rm-shelters").boundingBox();
+  assert.ok(box && box.y < 844 && box.y + box.height > 0, "The shelters are not in view after the answer.");
+  assert.ok(box.y >= bar.y + bar.height - 4 && box.y < 500, "The answer opens at the start of the shelters, under the risk bar.");
   assert.deepEqual(errors, []);
   await context.close();
 });

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { after, before, test } from "node:test";
-import { ROOT, URLS, askResilienceMesh, askSite, openPage, startAll, waitIdle } from "./harness.mjs";
+import { ROOT, URLS, askResilienceMesh, askSite, openPage, startAll, waitIdle, fullText } from "./harness.mjs";
 
 let env;
 before(async () => { env = await startAll(); });
@@ -80,7 +80,7 @@ test("ShelterFind standalone: its own assistant searches through its local read 
   await page.fill("#ns-input", "Find open shelters near Laurel Flats.");
   await page.click("#ns-send");
   await page.waitForFunction(() => document.querySelector("#ns-msgs #result")?.dataset.outcome === "RESULTS", null, { timeout: 20000 });
-  assert.match(await page.innerText("#result"), /Laurel Flats/);
+  assert.match(await fullText(page, "#result"), /Laurel Flats/);
   await page.waitForSelector("#ns-msgs .mock-tidied", { timeout: 20000 });
   assert.match(await page.locator(".mock-tidied .mock-summary").last().innerText(), /ShelterFind searched near Laurel Flats .*: RESULTS .*Nothing was reserved/);
   assert.equal(await page.locator(".ns-consent").count(), 0);
@@ -110,9 +110,14 @@ test("ResilienceMesh risk branch: FireScan's RISK_SIGNAL_PRESENT, then a second 
       await page.waitForFunction(() => document.querySelector("#rm-result")?.dataset.phase === "partial", null, { timeout: 5000 });
       assert.equal(await page.getAttribute("#rm-result", "data-status"), "RISK_SIGNAL_PRESENT");
       assert.ok(await page.isVisible("#ns-msgs #result-card"));
-      assert.match(await page.innerText("#rm-result"), /Evacuation Warning/);
+      assert.match(await fullText(page, "#rm-result"), /Evacuation Warning/);
       assert.equal(await page.getAttribute("#rm-shelter-result", "data-outcome"), "SEARCHING");
-      assert.match(await page.innerText("#rm-shelter-result"), /Waiting for your approval to ask ShelterFind/);
+      // The risk stays pinned above the conversation while the visitor decides (ADR-029).
+      assert.equal(await page.isVisible("#risk-bar"), true);
+      assert.match(await page.innerText("#risk-bar"), /Risk signal present · Cedar Hollow/i);
+      assert.match(await page.innerText("#risk-bar"), /Evacuation Warning — zone VEN-E014/);
+      assert.equal(await page.innerText("#risk-bar-stage"), "Shelters: needs your OK");
+      assert.equal(await page.isVisible("#rm-shelters"), false, "no placeholder card above the consent card");
       await page.waitForSelector("#ns-msgs .ns-consent.consent-waiting", { timeout: 5000 });
       assert.deepEqual(await env.servers.shelterfind.requests(), [], "ShelterFind was contacted before the visitor allowed it.");
     },
@@ -152,6 +157,7 @@ test("ResilienceMesh no-risk and unknown branches: ShelterFind is never contacte
     assert.equal(result.status, status, place);
     assert.equal(result.shelterCard, false, `${place}: no ShelterFind card`);
     assert.equal(result.shelterOutcome, "NOT_SHOWN");
+    assert.equal(await page.isVisible("#risk-bar"), false, `${place}: the risk bar is only for a risk signal`);
     assert.match(result.shelterText, /only when FireScan reports a risk signal/);
     if (status === "UNKNOWN") assert.match(result.shelterText, /never means safe/);
     assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "skipped");

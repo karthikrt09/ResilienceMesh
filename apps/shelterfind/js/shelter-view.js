@@ -114,6 +114,50 @@ export function shelterList(doc, shelters) {
 }
 
 /**
+ * A short line about a shelter's space: free spaces when the published figure is current,
+ * otherwise that it is unknown or old. Never zero, never full, when the figure is missing.
+ *
+ * :param capacity: The shelter's capacity.
+ * :return: {text, state}.
+ */
+export function spaceSummary(capacity) {
+  if (!capacity || capacity.state === "UNKNOWN") return { text: "space unknown", state: "unknown" };
+  if (capacity.population === undefined) return { text: `${capacity.published} spaces`, state: capacity.state === "STALE" ? "stale" : "known" };
+  const free = Math.max(capacity.published - capacity.population, 0);
+  return capacity.state === "STALE"
+    ? { text: `${free} free (old figure)`, state: "stale" }
+    : { text: `${free} of ${capacity.published} free`, state: "known" };
+}
+
+/**
+ * One short row per shelter, for the conversation: name, distance, pets, accessibility and
+ * space. The full facts are in the shelter list under Details (ADR-029).
+ *
+ * :param doc: The document.
+ * :param shelters: ShelterResult shelters.
+ * :return: The list element.
+ */
+export function shelterRows(doc, shelters) {
+  const list = el(doc, "ul", "shelter-rows");
+  for (const shelter of shelters) {
+    const item = el(doc, "li", "shelter-row");
+    item.dataset.shelterId = shelter.shelterId;
+    const name = el(doc, "span", "shelter-row-name", shelter.name);
+    const distance = shelter.distanceKm !== undefined ? `${shelter.distanceKm} km` : "distance unknown";
+    name.append(el(doc, "small", "", `${distance} · ${shelter.publishedStatus}`));
+    const needs = [];
+    if (shelter.pets === "YES") needs.push("pets");
+    if (shelter.accessible === "YES") needs.push("accessible");
+    if (shelter.demoHold?.heldSpaces > 0) needs.push(`simulated hold: ${shelter.demoHold.heldSpaces}`);
+    const tags = el(doc, "span", "shelter-row-tags", needs.length ? needs.join(" · ") : "");
+    const space = spaceSummary(shelter.capacity);
+    item.append(name, tags, el(doc, "span", `shelter-row-space space-${space.state}`, space.text));
+    list.append(item);
+  }
+  return list;
+}
+
+/**
  * Render a sources table.
  *
  * :param doc: The document.
@@ -172,17 +216,17 @@ export function renderShelterResult(container, result) {
     for (const reason of result.unknownReasons) list.append(el(doc, "li", "", `${reason}: ${SHELTER_REASON_TEXT[reason] || "Reason not described."}`));
     container.append(el(doc, "h3", "", "Why unknown"), list);
   }
-  if (result.note) container.append(el(doc, "p", "note", result.note));
+  if (result.shelters.length) container.append(shelterRows(doc, result.shelters));
 
-  if (result.shelters.length) {
-    container.append(el(doc, "h3", "", "Shelters"), shelterList(doc, result.shelters));
-  }
-
-  if (result.sources.length) {
-    container.append(el(doc, "h3", "", "Sources and freshness"), sourcesTable(doc, result.sources));
-  }
+  // The full facts, sources and notes fold under one disclosure (ADR-029).
+  const more = el(doc, "details", "result-more");
+  more.append(el(doc, "summary", "", "Details, sources and freshness"));
+  if (result.note) more.append(el(doc, "p", "note", result.note));
+  if (result.shelters.length) more.append(el(doc, "h3", "", "Shelters"), shelterList(doc, result.shelters));
+  if (result.sources.length) more.append(el(doc, "h3", "", "Sources and freshness"), sourcesTable(doc, result.sources));
   if (result.mode === "fixture") {
-    container.append(el(doc, "p", "note", `Fixture scenario time: ${formatShelterTime(result.scenarioTime)}. Freshness is judged against that time.`));
+    more.append(el(doc, "p", "note", `Fixture scenario time: ${formatShelterTime(result.scenarioTime)}. Freshness is judged against that time.`));
   }
-  container.append(el(doc, "p", "disclaimer", result.disclaimer));
+  more.append(el(doc, "p", "disclaimer", result.disclaimer));
+  container.append(more);
 }

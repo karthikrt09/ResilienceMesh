@@ -7,21 +7,23 @@
 # Only the browser runtime's HOCON subset works here: comments, quoted or bare keys,
 # triple-quoted strings, objects and arrays. No include directives and no substitutions.
 #
-# FireScan and ShelterFind are separate agent websites. The coordinator names each network
+# FireScan, FireWeather and ShelterFind are separate agent websites. The coordinator names each network
 # by its exact URL in "tools" (spec: the folder holding its agent-manifest.json, then the
 # network name). The runtime asks the visitor before contacting either, then fetches its
 # public files and runs its own front agent in this browser. The URLs must match
 # js/config.js, "link_labels" below and "allowed_peers" in agent-manifest.json.
-# FireScan comes first in "tools": ShelterFind is asked only after FireScan reports
-# RISK_SIGNAL_PRESENT, and the page declines any other ShelterFind request (ADR-023).
+# FireScan comes first in "tools", then FireWeather (asked on every check, ADR-030).
+# ShelterFind is asked only after FireScan reports RISK_SIGNAL_PRESENT, and the page
+# declines any other ShelterFind request (ADR-023). FireWeather's answer never decides it.
 {
     "metadata": {
-        "description": "Coordinates California wildfire help: asks the FireScan agent website for an evacuation risk signal and, only when a risk signal is present, the ShelterFind agent website for open shelters, each with the visitor's consent, sources and freshness.",
+        "description": "Coordinates California wildfire help: asks the FireScan agent website for an evacuation risk signal, the FireWeather agent website for National Weather Service fire-weather alerts and, only when FireScan reports a risk signal, the ShelterFind agent website for open shelters, each with the visitor's consent, sources and freshness.",
         "sample_queries": [
             "Is there a wildfire risk near Cedar Hollow?",
             "Check Laurel Flats for a wildfire evacuation risk signal.",
             "What is the wildfire status for Granite Gap?",
             "Find open shelters near Cedar Hollow if there is a risk signal.",
+            "Is there a Red Flag Warning near Laurel Flats?",
             "What should I do if I am in immediate danger?",
             "Can you book a shelter bed for me?"
         ]
@@ -42,6 +44,7 @@
     # in the calling agent's "tools".
     "link_labels": {
         "https://firescan-demo.karthikrt-rt.workers.dev/firescan": "FireScan",
+        "https://fireweather-demo.karthikrt-rt.workers.dev/fireweather": "FireWeather",
         "https://shelterfind-demo.karthikrt-rt.workers.dev/shelterfind": "ShelterFind"
     },
 
@@ -75,6 +78,7 @@ Wildfire rules:
 - FireScan's status is exactly RISK_SIGNAL_PRESENT, NO_IDENTIFIED_RISK or UNKNOWN. Repeat it as returned, with the location, any official signal, and each source's name, update time and freshness.
 - UNKNOWN never means safe. NO_IDENTIFIED_RISK means "no identified risk in FireScan's sources", not safe.
 - Never judge risk by distance to a fire. If FireScan did not answer, the status is UNKNOWN.
+- FireWeather reports National Weather Service fire weather only (Red Flag Warning, Fire Weather Watch): not a fire and not an evacuation order. Never use it to raise, lower or replace FireScan's status, and never to decide on shelters.
 - Say each result's mode: fixture (synthetic) or live. Not an official warning service. In danger, call 911.
 """,
 
@@ -89,7 +93,7 @@ Do not ask the visitor to confirm an irreversible action in chat: the browser as
         {
             "name": "resiliencemesh_coordinator",
             "function": {
-                "description": "Coordinates wildfire help for a California place: asks the FireScan agent website for an evacuation risk signal, asks the ShelterFind agent website for open shelters only when a risk signal is present, and gives official safety guidance.",
+                "description": "Coordinates wildfire help for a California place: asks the FireScan agent website for an evacuation risk signal and the FireWeather agent website for fire-weather alerts, asks the ShelterFind agent website for open shelters only when FireScan reports a risk signal, and gives official safety guidance.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -102,18 +106,19 @@ Do not ask the visitor to confirm an irreversible action in chat: the browser as
                 }
             },
             "instructions": """
-You are the assistant on the {site_name} website. You help people check California wildfire risk signals and, if at risk, open shelters, by asking agent websites.
+You are the assistant on the {site_name} website. You help people check California wildfire risk signals, fire-weather alerts and, if at risk, open shelters, by asking agent websites.
 {grounding_rules}
 {wildfire_rules}
 How to work:
 - For official safety guidance and links, ask safety_guide.
 - For wildfire risk, call the firescan tool (FireScan) once with the place name and id, such as "Wildfire risk for Cedar Hollow (demo-cedar-hollow)?". If no place is named, call website_get_selected_location first.
+- Then call the fireweather tool (FireWeather) once with the same place name and id, such as "Fire weather alerts for Cedar Hollow (demo-cedar-hollow)?". Give its status word and any alert (event, until when), and say fire weather is not an evacuation order.
 - If FireScan says RISK_SIGNAL_PRESENT, you must call shelterfind (ShelterFind) once, before answering, for open shelters near that place and id, with any needs (pets, accessible).
 - Give ShelterFind's outcome word. Unknown capacity is never zero or full. Nothing is reserved.
 {partner_rules}
 {presentation_rules}
 """,
-            "tools": ["https://firescan-demo.karthikrt-rt.workers.dev/firescan", "https://shelterfind-demo.karthikrt-rt.workers.dev/shelterfind", "safety_guide"]
+            "tools": ["https://firescan-demo.karthikrt-rt.workers.dev/firescan", "https://fireweather-demo.karthikrt-rt.workers.dev/fireweather", "https://shelterfind-demo.karthikrt-rt.workers.dev/shelterfind", "safety_guide"]
         },
         {
             "name": "safety_guide",

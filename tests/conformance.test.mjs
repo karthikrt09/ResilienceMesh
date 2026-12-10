@@ -106,15 +106,19 @@ test("manifests: one network each, mock router by default with a BYOK upgrade, c
   }
 });
 
-test("FireScan and ShelterFind call no other site; ResilienceMesh calls only those two", async () => {
+test("FireScan, FireWeather and ShelterFind call no other site; ResilienceMesh calls only those three", async () => {
   assert.deepEqual((await json("apps/firescan/agent-manifest.json")).allowed_peers, []);
   assert.deepEqual((await json("apps/shelterfind/agent-manifest.json")).allowed_peers, []);
   const firescanNetwork = await json("apps/firescan/firescan.network.json");
   for (const agent of firescanNetwork.tools) assert.ok(!(agent.tools || []).some((ref) => /^https?:/.test(ref)));
   const shelterfindNetwork = await json("apps/shelterfind/shelterfind.network.json");
   for (const agent of shelterfindNetwork.tools) assert.ok(!(agent.tools || []).some((ref) => /^https?:/.test(ref)));
-  const { FIRESCAN, SHELTERFIND } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
-  assert.deepEqual((await json("apps/resiliencemesh/agent-manifest.json")).allowed_peers, [FIRESCAN.origin, SHELTERFIND.origin]);
+  assert.deepEqual((await json("apps/fireweather/agent-manifest.json")).allowed_peers, []);
+  const fireweatherNetwork = await json("apps/fireweather/fireweather.network.json");
+  for (const agent of fireweatherNetwork.tools) assert.ok(!(agent.tools || []).some((ref) => /^https?:/.test(ref)));
+  const { FIRESCAN, FIREWEATHER, SHELTERFIND } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
+  assert.deepEqual((await json("apps/resiliencemesh/agent-manifest.json")).allowed_peers, [FIRESCAN.origin, FIREWEATHER.origin, SHELTERFIND.origin]);
+  assert.match(FIREWEATHER.origin, /^https:\/\/[^/]+$/, "ResilienceMesh must call FireWeather's hosted https origin.");
   assert.match(FIRESCAN.origin, /^https:\/\/[^/]+$/, "ResilienceMesh must call FireScan's hosted https origin.");
   assert.match(SHELTERFIND.origin, /^https:\/\/[^/]+$/, "ResilienceMesh must call ShelterFind's hosted https origin.");
 });
@@ -181,7 +185,8 @@ test("each page sends a restrictive Content-Security-Policy: own scripts only, l
   assert.ok(policies.fireweather["connect-src"].includes("https://api.weather.gov"), "FireWeather reads the NWS alerts API");
   const { FIRESCAN } = await import("../apps/resiliencemesh/js/config.js");
   assert.ok(policies.resiliencemesh["connect-src"].includes(FIRESCAN.origin) && policies.resiliencemesh["frame-src"].includes(FIRESCAN.origin), "RM may reach FireScan and frame its bridge");
-  const { SHELTERFIND } = await import("../apps/resiliencemesh/js/config.js");
+  const { SHELTERFIND, FIREWEATHER } = await import("../apps/resiliencemesh/js/config.js");
+  assert.ok(policies.resiliencemesh["connect-src"].includes(FIREWEATHER.origin) && policies.resiliencemesh["frame-src"].includes(FIREWEATHER.origin), "RM may reach FireWeather and frame its bridge");
   assert.ok(policies.resiliencemesh["connect-src"].includes(SHELTERFIND.origin) && policies.resiliencemesh["frame-src"].includes(SHELTERFIND.origin), "RM may reach ShelterFind and frame its bridge");
 });
 

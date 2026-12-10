@@ -5,7 +5,7 @@
       "name": "resiliencemesh",
       "front_man": "resiliencemesh_coordinator",
       "hocon": "./resiliencemesh.network.json",
-      "description": "Coordinates California wildfire help: asks the FireScan agent website for an evacuation risk signal and, only when a risk signal is present, the ShelterFind agent website for open shelters, each with the visitor's consent, sources and freshness.",
+      "description": "Coordinates California wildfire help: asks the FireScan agent website for an evacuation risk signal, the FireWeather agent website for National Weather Service fire-weather alerts and, only when FireScan reports a risk signal, the ShelterFind agent website for open shelters, each with the visitor's consent, sources and freshness.",
       "tags": [
         "agentified-website",
         "wildfire",
@@ -18,6 +18,7 @@
         "Check Laurel Flats for a wildfire evacuation risk signal.",
         "What is the wildfire status for Granite Gap?",
         "Find open shelters near Cedar Hollow if there is a risk signal.",
+        "Is there a Red Flag Warning near Laurel Flats?",
         "What should I do if I am in immediate danger?",
         "Can you book a shelter bed for me?"
       ]
@@ -30,12 +31,13 @@
   },
   "allowed_peers": [
     "https://firescan-demo.karthikrt-rt.workers.dev",
+    "https://fireweather-demo.karthikrt-rt.workers.dev",
     "https://shelterfind-demo.karthikrt-rt.workers.dev"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "ResilienceMesh calls only FireScan and ShelterFind (hosted on Cloudflare Workers), after the visitor approves each contact on the runtime's consent card. Its one request that changes anything, ShelterFind's simulated hold, is sent only after the visitor approves its Action Review and confirms in ShelterFind's own window."
+    "note": "ResilienceMesh calls only FireScan, FireWeather and ShelterFind (hosted on Cloudflare Workers), after the visitor approves each contact on the runtime's consent card. Its one request that changes anything, ShelterFind's simulated hold, is sent only after the visitor approves its Action Review and confirms in ShelterFind's own window."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

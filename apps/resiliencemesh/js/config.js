@@ -39,6 +39,20 @@ export const SHELTERFIND = {
 };
 
 /**
+ * FireWeather's published network (ADR-030): National Weather Service fire-weather alerts.
+ * ResilienceMesh asks it on every check, after FireScan, with its own consent card. Its
+ * answer is never an evacuation status and never decides whether ShelterFind is asked.
+ * Hosted on Cloudflare Workers; the e2e suite rewrites it to a local FireWeather.
+ */
+export const FIREWEATHER = {
+  networkUrl: "https://fireweather-demo.karthikrt-rt.workers.dev/fireweather",
+  origin: "https://fireweather-demo.karthikrt-rt.workers.dev",
+  label: "FireWeather",
+  toolName: "fireweather",
+  actionName: "check_fire_weather",
+};
+
+/**
  * ResilienceMesh's own directory of demonstration places. Fictional names; the ids are
  * the ones FireScan publishes, so a request can name the place unambiguously.
  */

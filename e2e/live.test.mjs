@@ -1,7 +1,8 @@
 // Phase 2 browser suite: FireScan's live mode and ResilienceMesh's real places (ADR-017,
 // ADR-018). The official ArcGIS services are answered by Playwright from the saved real
-// responses in tests/fixtures/live, so no test reaches the internet; any other request to
-// an ArcGIS host fails the test. Run: npm run test:e2e
+// responses in tests/fixtures/live, and the National Weather Service (FireWeather, ADR-030)
+// with an empty answer, so no test reaches the internet; any other request to an ArcGIS
+// host fails the test. Run: npm run test:e2e
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -40,7 +41,28 @@ async function serveLive(context, scenario, failing = []) {
     seen.tiles += 1;
     return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "image/png" }, body: TILE });
   });
+  // FireWeather, asked by ResilienceMesh on every check, reads the NWS for real places.
+  Object.defineProperty(seen, "nws", { value: 0, writable: true, enumerable: false });
+  await context.route(/api\.weather\.gov\//, (route) => {
+    seen.nws += 1;
+    return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/geo+json" }, body: JSON.stringify({ type: "FeatureCollection", updated: new Date().toISOString(), features: [] }) });
+  });
   return seen;
+}
+
+/**
+ * Allow the next consent card in ResilienceMesh's conversation (FireWeather's, after
+ * FireScan's, ADR-030).
+ *
+ * :param page: The page.
+ * :param count: How many cards were shown before it.
+ * :param host: The partner address the card must name.
+ */
+async function allowNextCard(page, count, host) {
+  await page.waitForFunction((n) => document.querySelectorAll(".ns-consent").length > n, count, { timeout: 20000 });
+  const card = page.locator(".ns-consent").nth(count);
+  assert.match(await card.innerText(), new RegExp(host.replace(".", "\\.")));
+  await card.getByRole("button", { name: "Allow", exact: true }).click();
 }
 
 // A 1x1 dark PNG.
@@ -163,7 +185,13 @@ test("ResilienceMesh: a real place asks FireScan's live check after consent and 
   await page.waitForSelector("#ns-msgs .ns-consent.consent-waiting", { timeout: 5000 });
   assert.equal(await page.innerText("#agent-state-firescan"), "Needs your OK");
   await card.getByRole("button", { name: "Allow", exact: true }).click();
+  await allowNextCard(page, 1, "localhost:8084");
   await waitForStatus(page, "#rm-result");
+  // FireWeather read the (faked) National Weather Service for the same real place.
+  assert.equal(await page.getAttribute("#rm-weather-result", "data-status"), "NO_IDENTIFIED_RISK");
+  assert.match(await fullText(page, "#rm-weather-result"), /Ojai, Ventura County \(real place, checked at its centre point\)/);
+  assert.match(await fullText(page, "#rm-weather-result"), /LIVE · National Weather Service alerts read/);
+  assert.ok(seen.nws >= 1, "FireWeather read the NWS");
   assert.equal(await page.getAttribute("#rm-result", "data-status"), "NO_IDENTIFIED_RISK");
   const text = await fullText(page, "#rm-result");
   assert.match(text, /LIVE · official public data/);
@@ -215,6 +243,7 @@ test("ResilienceMesh: any California city picked in the ask box goes to FireScan
   await card.waitFor({ timeout: 10000 });
   assert.match(await card.innerText(), /Porterville \(live-porterville\)/);
   await card.getByRole("button", { name: "Allow", exact: true }).click();
+  await allowNextCard(page, 1, "localhost:8084");
   await waitForStatus(page, "#rm-result");
   assert.match(await fullText(page, "#rm-result"), /Porterville, Tulare County/);
   assert.match(await fullText(page, "#rm-result"), /LIVE · official public data/);

@@ -1,15 +1,18 @@
 // ResilienceMesh's page script (ADR-026: chat first). The visitor asks in the assistant's
 // own chat box; place suggestions there compose an exact question. The assistant asks
-// FireScan through the runtime's peer loading after the visitor approves, and then, only
-// when FireScan reports a risk signal, ShelterFind (ADR-023). FireScan's structured result
+// FireScan through the runtime's peer loading after the visitor approves, then FireWeather
+// for fire-weather alerts on every check (ADR-030), and, only when FireScan reports a risk
+// signal, ShelterFind (ADR-023). FireScan's structured result
 // and ShelterFind's shelters, from their shared read actions, appear as verified cards in
 // the conversation, with sources and freshness, or ResilienceMesh's own UNKNOWN when there
 // is none. The "Behind the scenes" panel shows each agent website's state, the steps of the
 // question, the activity feed and the AI model settings.
 import { App } from "./rm-app.js";
-import { DEMO_PLACES, FIRESCAN, LIVE_PLACES, SHELTERFIND } from "./config.js";
+import { DEMO_PLACES, FIRESCAN, FIREWEATHER, LIVE_PLACES, SHELTERFIND } from "./config.js";
 import { RiskObserver, RM_UNKNOWN_REASONS } from "./risk-observer.js";
 import { SHELTER_SKIP_REASONS, ShelterObserver } from "./shelter-observer.js";
+import { WEATHER_SKIP_REASONS, WeatherObserver } from "./weather-observer.js";
+import { renderWeatherResult, weatherBarLine } from "./weather-view.js";
 import { formatShelterTime, renderShelterResult } from "./shelter-view.js";
 import { needsApproval, progressSteps } from "./progress.js";
 import { formatTime, renderRiskResult, renderUnknown } from "./result-view.js";
@@ -27,6 +30,8 @@ const progressList = document.querySelector("#progress");
 const resultCard = document.querySelector("#result-card");
 const output = document.querySelector("#rm-result");
 const mapBox = document.querySelector("#rm-result-map");
+const weatherBox = document.querySelector("#rm-weather");
+const weatherOutput = document.querySelector("#rm-weather-result");
 const shelterBox = document.querySelector("#rm-shelters");
 const shelterOutput = document.querySelector("#rm-shelter-result");
 const activity = document.querySelector("#activity-list");
@@ -53,6 +58,9 @@ new InfoOverlay({
 // Links to the partners come from config, so they follow the addresses ResilienceMesh calls.
 for (const link of document.querySelectorAll("#firescan-link, #network-firescan")) {
   link.href = `${FIRESCAN.origin}/`;
+}
+for (const link of document.querySelectorAll("#fireweather-link, #network-fireweather")) {
+  link.href = `${FIREWEATHER.origin}/`;
 }
 for (const link of document.querySelectorAll("#shelterfind-link, #network-shelterfind")) {
   link.href = `${SHELTERFIND.origin}/`;
@@ -112,6 +120,8 @@ function riskStatus() {
   return outcome.kind === "result" ? outcome.result.status : "";
 }
 const shelters = new ShelterObserver(SHELTERFIND, (state, text) => observer.step(state, text), riskStatus);
+// FireWeather on every check (ADR-030): fire weather only, never an evacuation status.
+const weather = new WeatherObserver(FIREWEATHER, (state, text) => observer.step(state, text));
 let lastFinished = false;
 
 /**
@@ -122,7 +132,7 @@ let lastFinished = false;
 function drawProgress(finished) {
   const doc = progressList.ownerDocument;
   progressList.replaceChildren();
-  const steps = progressSteps(observer, finished, shelters);
+  const steps = progressSteps(observer, finished, shelters, weather);
   progressList.style.setProperty("--steps", String(steps.length));
   steps.forEach((step, index) => {
     const item = doc.createElement("li");
@@ -143,7 +153,7 @@ function drawProgress(finished) {
     item.append(number, label, detail);
     progressList.append(item);
   });
-  markWaitingCard(needsApproval(observer, shelters));
+  markWaitingCard(needsApproval(observer, shelters, weather));
   drawAgents(finished);
 }
 
@@ -156,6 +166,7 @@ function drawProgress(finished) {
 function drawAgents(finished) {
   const states = {
     firescan: agentState(observer, Boolean(observer.receipt || Object.keys(observer.receipts).length), finished),
+    fireweather: agentState(weather, Boolean(weather.receipt), finished),
     shelterfind: agentState(shelters, Boolean(shelters.receipt), finished),
   };
   const text = { idle: "Idle", waiting: "Needs your OK", asking: "Asking…", answered: "Answered", declined: "Declined", failed: "No answer" };
@@ -197,6 +208,14 @@ function drawRiskBar(shelterState, finished) {
     : "Follow official instructions for your area.";
   const source = signal ? `Source: ${signal.sourceName}${signal.updatedAt ? ` · updated ${formatTime(signal.updatedAt)}` : ""} · ` : "";
   riskBar.querySelector("#risk-bar-source").textContent = `${source}${result.mode === "live" ? "live official data" : "synthetic demo data"} · In immediate danger, call 911.`;
+  // FireWeather's alert, if any, as one more line: fire weather, never the evacuation status.
+  const weatherResult = weather.outcome();
+  const weatherLine = weatherResult.kind === "result" ? weatherBarLine(weatherResult.result) : "";
+  const weatherNode = riskBar.querySelector("#risk-bar-weather");
+  if (weatherNode) {
+    weatherNode.textContent = weatherLine;
+    weatherNode.hidden = !weatherLine;
+  }
   const found = shelters.receipt ? shelters.outcome(result.status) : null;
   const count = found?.kind === "result" ? found.result.shelters.length : 0;
   const stage = {
@@ -261,7 +280,7 @@ function markWaitingCard(waiting) {
  * :param finished: True when the turn has ended.
  */
 function refresh(finished) {
-  if (!observer.relevant() && !shelters.involved) return;
+  if (!observer.relevant() && !shelters.involved && !weather.involved) return;
   lastFinished = finished;
   progressCard.hidden = false;
   drawProgress(finished);
@@ -277,6 +296,7 @@ function refresh(finished) {
     layout?.place(resultCard);
     output.dataset.phase = "partial";
     showRisk(outcome);
+    if (weather.outcome().kind === "result") showWeather();
     showShelterProgress(outcome.result.status);
     return;
   }
@@ -284,10 +304,11 @@ function refresh(finished) {
   resultCard.hidden = false;
   showRisk(outcome);
   output.dataset.phase = "final";
+  showWeather();
   showShelters(outcome.kind === "result" ? outcome.result.status : "");
   // The complete answer: keep the newest card in view, start first. A risk signal stays in
   // view in the pinned risk bar (ADR-029), so the view never jumps back up to FireScan's card.
-  layout?.reveal(shelterBox.hidden ? resultCard : shelterBox);
+  layout?.reveal(!shelterBox.hidden ? shelterBox : !weatherBox.hidden ? weatherBox : resultCard);
 }
 
 /**
@@ -316,6 +337,40 @@ function showRisk(outcome) {
   const placeId = mapped?.location?.locationId || "";
   const moreLink = /^live-[a-z0-9-]+$/.test(placeId) ? { href: `${FIRESCAN.origin}/?place=${encodeURIComponent(placeId)}#check`, text: "Open FireScan's full map with zones →" } : null;
   showRiskMap(mapBox, { result: mapped, compact: true, moreLink }).catch((error) => console.error("Map failed", error));
+}
+
+/**
+ * Show FireWeather's part of the answer (ADR-030): its validated result, or why there is
+ * none. Fire weather only; it never changes FireScan's card or the shelter search.
+ */
+let shownWeatherKey = "";
+function showWeather() {
+  const outcome = weather.outcome();
+  const key = outcome.kind === "result" ? `result|${outcome.result.status}|${outcome.result.generatedAt}` : `skipped|${outcome.reason}|${outcome.detail}`;
+  if (key === shownWeatherKey && !weatherBox.hidden) return;
+  shownWeatherKey = key;
+  layout?.place(weatherBox);
+  weatherBox.hidden = false;
+  const doc = weatherOutput.ownerDocument;
+  if (outcome.kind === "result") {
+    renderWeatherResult(weatherOutput, outcome.result);
+    const provenance = doc.createElement("p");
+    provenance.className = "provenance";
+    provenance.textContent = `Answered by ${FIREWEATHER.label} (${new URL(FIREWEATHER.origin).host}) through its shared read action ${FIREWEATHER.actionName}, after you approved. Shown unchanged.`;
+    weatherOutput.append(provenance);
+    return;
+  }
+  weatherOutput.replaceChildren();
+  weatherOutput.classList.remove("weather-result");
+  weatherOutput.dataset.status = "NOT_SHOWN";
+  weatherOutput.dataset.reason = outcome.reason;
+  const reason = doc.createElement("p");
+  reason.className = "status-detail";
+  reason.textContent = WEATHER_SKIP_REASONS[outcome.reason];
+  const next = doc.createElement("p");
+  next.className = "hint";
+  next.textContent = `${outcome.detail ? `${outcome.detail} ` : ""}For Red Flag Warnings, see weather.gov; in immediate danger, call 911.`;
+  weatherOutput.append(reason, next);
 }
 
 /**
@@ -675,10 +730,14 @@ function chatSummary() {
     const where = outcome.result.location?.label || "the place you asked about";
     const mode = outcome.result.mode === "live" ? " from live official data" : "";
     const found = shelters.outcome(outcome.result.status);
+    const fw = weather.outcome();
+    const weatherText = fw.kind === "result"
+      ? ` FireWeather answered ${fw.result.status}${fw.result.alerts.length ? ` (${fw.result.alerts[0].event}; fire weather, not an evacuation order)` : ""}.`
+      : ` FireWeather gave no result (${fw.reason}).`;
     const shelterText = found.kind === "result"
       ? ` ShelterFind answered ${found.result.outcome} (${found.result.shelters.length} open shelter${found.result.shelters.length === 1 ? "" : "s"}; nothing reserved).`
       : outcome.result.status === "RISK_SIGNAL_PRESENT" ? ` ShelterFind gave no result (${found.reason}).` : "";
-    return `FireScan answered ${outcome.result.status} for ${where}${mode}.${shelterText} The full result, with sources and freshness, is in the verified result above.`;
+    return `FireScan answered ${outcome.result.status} for ${where}${mode}.${weatherText}${shelterText} The full result, with sources and freshness, is in the verified result above.`;
   }
   return `The status is UNKNOWN (${outcome.reason}): ${RM_UNKNOWN_REASONS[outcome.reason]} The details are in the verified result above.`;
 }
@@ -693,8 +752,13 @@ function observe(engine) {
   engine.trace.addEventListener("event", (event) => {
     const ev = event.detail;
     const finished = observer.onTrace(ev) === "finished";
-    if (ev?.kind === "run" && ev.phase === "start" && observer.runSpan === ev.id) shelters.reset();
-    else shelters.onTrace(ev);
+    if (ev?.kind === "run" && ev.phase === "start" && observer.runSpan === ev.id) {
+      shelters.reset();
+      weather.reset();
+    } else {
+      shelters.onTrace(ev);
+      weather.onTrace(ev);
+    }
     refresh(finished);
   });
   const consent = engine.onConsent;
@@ -707,9 +771,11 @@ function observe(engine) {
       return automatic;
     }
     observer.onConsentRequested(info);
+    weather.onConsentRequested(info);
     refresh(false);
     const decision = await consent(info);
     observer.onConsent(info, decision);
+    weather.onConsent(info, decision);
     shelters.onConsent(info, decision);
     refresh(false);
     return decision;
@@ -721,6 +787,7 @@ function observe(engine) {
       if (plan[index]) {
         observer.onReceipt(plan[index].entry, receipt);
         shelters.onReceipt(plan[index].entry, receipt);
+        weather.onReceipt(plan[index].entry, receipt);
       }
     });
     refresh(false);
@@ -756,9 +823,12 @@ if (engine) observe(engine);
  */
 function newQuestion(text) {
   question += 1;
-  layout.freeze([resultCard, shelterBox]);
+  layout.freeze([resultCard, weatherBox, shelterBox]);
   resultCard.hidden = true;
+  weatherBox.hidden = true;
   shelterBox.hidden = true;
+  shownWeatherKey = "";
+  weatherOutput.dataset.status = "PENDING";
   // Forget the previous answer, so nothing reads it as this turn's.
   output.dataset.status = "PENDING";
   output.dataset.phase = "pending";

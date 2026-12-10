@@ -130,12 +130,15 @@ test("ResilienceMesh risk branch: FireScan's RISK_SIGNAL_PRESENT, then a second 
   assert.match(result.shelterText, /Capacity unknown — call ahead/);
   assert.match(result.shelterText, /Nothing was reserved/);
   assert.match(result.shelterText, /Fixture: Synthetic Shelter List \(Ventura County demo feed\)/);
-  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done", "done"]);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done", "done", "done"]);
   assert.equal(await page.innerText("#agent-state-shelterfind"), "Answered");
+  // FireWeather's alert adds one line to the pinned bar, never the evacuation status (ADR-030).
+  assert.match(await page.innerText("#risk-bar-weather"), /^Fire weather: Red Flag Warning until 2026-08-16 03:00 UTC · synthetic demo alert\. Not an evacuation order\.$/);
+  assert.match(await page.innerText("#risk-bar-title"), /Risk signal present/i);
   assert.equal(await page.getAttribute("#mesh-shelterfind", "data-state"), "answered", "the mesh shows ShelterFind answered");
   assert.equal(await page.locator(".consent-waiting").count(), 0);
-  // Both verified cards are in the conversation, FireScan's first.
-  assert.deepEqual(await page.locator("#ns-msgs > .verified-card:not(.verified-earlier)").evaluateAll((cards) => cards.map((card) => card.id)), ["result-card", "rm-shelters"]);
+  // The verified cards are in the conversation, FireScan's first.
+  assert.deepEqual(await page.locator("#ns-msgs > .verified-card:not(.verified-earlier)").evaluateAll((cards) => cards.map((card) => card.id)), ["result-card", "rm-weather", "rm-shelters"]);
   await page.waitForSelector("#ns-msgs .mock-tidied");
   assert.match(await page.locator(".mock-tidied .mock-summary").last().innerText(), /FireScan answered RISK_SIGNAL_PRESENT .* ShelterFind answered RESULTS \(3 open shelters; nothing reserved\)/);
   const activity = await page.locator("#activity-list").textContent();
@@ -158,6 +161,13 @@ test("ResilienceMesh no-risk and unknown branches: ShelterFind is never contacte
     assert.equal(result.shelterCard, false, `${place}: no ShelterFind card`);
     assert.equal(result.shelterOutcome, "NOT_SHOWN");
     assert.equal(await page.isVisible("#risk-bar"), false, `${place}: the risk bar is only for a risk signal`);
+    if (place === "demo-laurel-flats") {
+      // Mockup B: no evacuation signal, but a Red Flag Warning: an amber card stands alone,
+      // with no red bar and no shelter search (ADR-030).
+      assert.equal(result.weatherStatus, "RISK_SIGNAL_PRESENT");
+      assert.match(result.weatherText, /Red Flag Warning/);
+      assert.match(result.weatherText, /not a fire or an evacuation order/);
+    }
     assert.match(result.shelterText, /only when FireScan reports a risk signal/);
     if (status === "UNKNOWN") assert.match(result.shelterText, /never means safe/);
     assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "skipped");

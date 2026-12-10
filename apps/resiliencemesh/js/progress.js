@@ -1,5 +1,5 @@
-// The progress strip under the Ask button: approve -> FireScan checks -> shelters (only on
-// a risk signal, ADR-023) -> result. Pure: it reads the observers and returns plain data,
+// The progress strip under the Ask button: approve -> FireScan checks -> FireWeather checks
+// (every check, ADR-030) -> shelters (only on a risk signal, ADR-023) -> result. Pure: it reads the observers and returns plain data,
 // so Node tests check every state.
 
 /**
@@ -8,10 +8,11 @@
  * :param observer: The RiskObserver for the turn.
  * :param finished: True once the turn has ended.
  * :param shelter: The ShelterObserver for the turn, or undefined for no shelter step.
+ * :param weather: The WeatherObserver for the turn, or undefined for no fire-weather step.
  * :return: [{key, label, state, detail}], where state is "todo", "active", "done",
  *   "skipped" or "failed".
  */
-export function progressSteps(observer, finished, shelter) {
+export function progressSteps(observer, finished, shelter, weather) {
   const outcome = finished ? observer.outcome() : null;
   const approval = { key: "approval", label: "Your approval", state: "todo", detail: "" };
   const check = { key: "check", label: "FireScan checks", state: "todo", detail: "" };
@@ -56,8 +57,31 @@ export function progressSteps(observer, finished, shelter) {
       result.detail = `UNKNOWN (${outcome.reason})`;
     }
   }
-  if (!shelter) return [approval, check, result];
-  return [approval, check, shelterStep(shelter, finished, outcome?.kind === "result" ? outcome.result.status : ""), result];
+  const steps = [approval, check];
+  if (weather) steps.push(weatherStep(weather, finished));
+  if (shelter) steps.push(shelterStep(shelter, finished, outcome?.kind === "result" ? outcome.result.status : ""));
+  steps.push(result);
+  return steps;
+}
+
+/**
+ * The fire-weather step's state (ADR-030).
+ *
+ * :param weather: The WeatherObserver.
+ * :param finished: True once the turn has ended.
+ * :return: {key, label, state, detail}.
+ */
+function weatherStep(weather, finished) {
+  const step = { key: "weather", label: "FireWeather checks", state: "todo", detail: "Fire-weather alerts" };
+  if (weather.declined) return { ...step, state: "failed", detail: "Declined" };
+  const outcome = weather.outcome();
+  if (outcome.kind === "result") return { ...step, state: "done", detail: outcome.result.alerts.length ? outcome.result.alerts[0].event : outcome.result.status };
+  if (!finished) {
+    if (weather.consentPending) return { ...step, state: "active", detail: "Waiting for your approval" };
+    if (weather.allowed || weather.peerStarted || weather.receipt) return { ...step, state: "active", detail: "Checking…" };
+    return step;
+  }
+  return { ...step, state: "failed", detail: outcome.reason === "NOT_CONSULTED" ? "Not asked" : "No answer" };
 }
 
 /**
@@ -90,10 +114,12 @@ function shelterStep(shelter, finished, riskStatus) {
  *
  * :param observer: The RiskObserver.
  * :param shelter: The ShelterObserver, if any.
+ * :param weather: The WeatherObserver, if any.
  * :return: True while a card waits.
  */
-export function needsApproval(observer, shelter) {
+export function needsApproval(observer, shelter, weather) {
   const risk = Boolean(observer.consentPending) && !observer.declined && !observer.allowed;
   const shelters = Boolean(shelter?.consentPending) && !shelter.declined && !shelter.allowed;
-  return risk || shelters;
+  const fireWeather = Boolean(weather?.consentPending) && !weather.declined && !weather.allowed;
+  return risk || shelters || fireWeather;
 }

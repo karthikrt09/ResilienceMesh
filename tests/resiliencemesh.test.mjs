@@ -11,7 +11,7 @@ import {
 
 const BASE = "http://127.0.0.1:8080";
 const kit = await loadSite("resiliencemesh", "resiliencemesh", BASE);
-const { FIRESCAN, SHELTERFIND, DEMO_PLACES } = await import(kit.url("js/config.js"));
+const { FIRESCAN, FIREWEATHER, SHELTERFIND, DEMO_PLACES } = await import(kit.url("js/config.js"));
 const { App, MAX_REQUEST_CHARS } = await import(kit.url("js/rm-app.js"));
 const { RiskObserver } = await import(kit.url("js/risk-observer.js"));
 const fireEngine = await import(new URL("../apps/firescan/js/risk-engine.js", import.meta.url).href);
@@ -34,7 +34,7 @@ test("template: the consent card gets focus, then focus returns to the chat", as
 
 test("partner: each partner's network URL agrees across config, tools, link_labels and allowed_peers", () => {
   const front = kit.agentNetwork.getAgentSpec(kit.agentNetwork.findFrontMan());
-  for (const peer of [FIRESCAN, SHELTERFIND]) {
+  for (const peer of [FIRESCAN, FIREWEATHER, SHELTERFIND]) {
     assert.match(peer.networkUrl, /^https:\/\//, `The committed site must point at ${peer.label}'s hosted https URL.`);
     assert.ok(front.tools.includes(peer.networkUrl));
     assert.equal(kit.agentNetwork.classifyTool(peer.networkUrl).kind, "remote");
@@ -42,9 +42,10 @@ test("partner: each partner's network URL agrees across config, tools, link_labe
     assert.equal(new URL(peer.networkUrl).origin, peer.origin);
     assert.equal(new URL(peer.networkUrl).pathname.split("/").pop(), peer.toolName);
   }
-  assert.deepEqual(kit.manifest.allowed_peers, [FIRESCAN.origin, SHELTERFIND.origin]);
-  // FireScan comes before ShelterFind, so the risk check runs first (ADR-023).
-  assert.ok(front.tools.indexOf(FIRESCAN.networkUrl) < front.tools.indexOf(SHELTERFIND.networkUrl));
+  assert.deepEqual(kit.manifest.allowed_peers, [FIRESCAN.origin, FIREWEATHER.origin, SHELTERFIND.origin]);
+  // FireScan comes first, then FireWeather (ADR-030), then ShelterFind (ADR-023).
+  assert.ok(front.tools.indexOf(FIRESCAN.networkUrl) < front.tools.indexOf(FIREWEATHER.networkUrl));
+  assert.ok(front.tools.indexOf(FIREWEATHER.networkUrl) < front.tools.indexOf(SHELTERFIND.networkUrl));
   // The coordinator has a second agent of its own, as the spec's minimum network shape asks.
   assert.ok(kit.config.tools.length >= 2);
 });
@@ -453,4 +454,67 @@ test("progress: the shelter step is skipped without risk, waits for approval wit
   assert.deepEqual(progressSteps(atRisk, true, asked)[2], { key: "shelters", label: "ShelterFind searches", state: "done", detail: "RESULTS" });
   // Without a shelter observer the strip keeps its three steps.
   assert.equal(progressSteps(atRisk, true).length, 3);
+});
+
+// ---- WeatherObserver: FireWeather on every check, fire weather only (ADR-030) -------
+
+const { WeatherObserver, WEATHER_SKIP_REASONS } = await import(kit.url("js/weather-observer.js"));
+const weatherEngine = await import(new URL("../apps/fireweather/js/weather-engine.js", import.meta.url).href);
+const WEATHER_HOST = new URL(FIREWEATHER.origin).host;
+const WEATHER_ENTRY = { base: FIREWEATHER.origin, name: FIREWEATHER.actionName };
+const WEATHER_CARD = { peerLabel: "FireWeather", peerOrigin: WEATHER_HOST, requestText: "Fire weather alerts for Cedar Hollow (demo-cedar-hollow)?" };
+
+/**
+ * A WeatherObserver logging into an array.
+ *
+ * :return: {weather, log}.
+ */
+function weatherTurn() {
+  const log = [];
+  return { weather: new WeatherObserver(FIREWEATHER, (state, text) => log.push({ state, text })), log };
+}
+
+test("weather: the card waits for the visitor, then the validated result is shown unchanged", () => {
+  const { weather, log } = weatherTurn();
+  weather.onConsentRequested(WEATHER_CARD);
+  assert.equal(needsApproval(new RiskObserver(FIRESCAN), undefined, weather), true);
+  weather.onConsent(WEATHER_CARD, "allow");
+  assert.equal(needsApproval(new RiskObserver(FIRESCAN), undefined, weather), false);
+  const result = weatherEngine.checkFixtureWeather("demo-cedar-hollow");
+  weather.onReceipt(WEATHER_ENTRY, { status: "succeeded", result });
+  const outcome = weather.outcome();
+  assert.equal(outcome.kind, "result");
+  assert.equal(outcome.result, result);
+  assert.equal(outcome.result.status, "RISK_SIGNAL_PRESENT");
+  assert.ok(log.some((line) => /returned RISK_SIGNAL_PRESENT \(Red Flag Warning\)\. Fire weather only: not an evacuation status/.test(line.text)));
+  const steps = progressSteps(new RiskObserver(FIRESCAN), false, undefined, weather);
+  assert.deepEqual(steps.map((step) => step.key), ["approval", "check", "weather", "result"]);
+  assert.deepEqual([steps[2].state, steps[2].detail], ["done", "Red Flag Warning"]);
+});
+
+test("weather: decline, failure, a malformed answer and no call each say why, never 'no alert'", () => {
+  let { weather } = weatherTurn();
+  weather.onConsentRequested(WEATHER_CARD);
+  weather.onConsent(WEATHER_CARD, "decline");
+  assert.equal(weather.outcome().reason, "CONSENT_DECLINED");
+  ({ weather } = weatherTurn());
+  weather.onTrace({ kind: "remote_fetch", phase: "end", status: "error", error: "offline", peerOrigin: WEATHER_HOST });
+  assert.equal(weather.outcome().reason, "SOURCE_UNAVAILABLE");
+  ({ weather } = weatherTurn());
+  const bad = { ...weatherEngine.checkFixtureWeather("demo-cedar-hollow"), scope: "EVACUATION" };
+  weather.onReceipt(WEATHER_ENTRY, { status: "succeeded", result: bad });
+  assert.equal(weather.outcome().reason, "MALFORMED_RESPONSE");
+  ({ weather } = weatherTurn());
+  assert.equal(weather.outcome().reason, "NOT_CONSULTED");
+  assert.equal(progressSteps(new RiskObserver(FIRESCAN), true, undefined, weather)[2].detail, "Not asked");
+  for (const text of Object.values(WEATHER_SKIP_REASONS)) assert.doesNotMatch(text, /\bsafe\b/i);
+});
+
+test("weather: other sites' cards and receipts are ignored", () => {
+  const { weather } = weatherTurn();
+  weather.onConsentRequested(SHELTER_CARD);
+  weather.onReceipt(SHELTER_ENTRY, { status: "succeeded", result: {} });
+  weather.onReceipt({ base: FIREWEATHER.origin, name: "list_places" }, { status: "succeeded", result: {} });
+  assert.equal(weather.involved, false);
+  assert.equal(weather.receipt, null);
 });

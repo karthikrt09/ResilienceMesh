@@ -119,7 +119,8 @@ export async function buildCaller(tmp) {
  *
  * The committed site calls the partners' hosted https URLs. The browser tests need
  * partners they control (request logs, an offline case), so this copy swaps FireScan's
- * hosted origin for http://localhost:8081 and ShelterFind's for http://localhost:8083 in
+ * hosted origin for http://localhost:8081, FireWeather's for http://localhost:8084 and
+ * ShelterFind's for http://localhost:8083 in
  * the config, the network source, the manifest and the page's Content-Security-Policy,
  * then rebuilds the copy with the official build script.
  *
@@ -129,11 +130,11 @@ export async function buildCaller(tmp) {
 export async function localResilienceMesh(tmp) {
   const dir = path.join(tmp, "resiliencemesh");
   await cp(path.join(ROOT, "apps/resiliencemesh"), dir, { recursive: true });
-  const { FIRESCAN, SHELTERFIND } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
+  const { FIRESCAN, FIREWEATHER, SHELTERFIND } = await import(pathToFileURL(path.join(ROOT, "apps/resiliencemesh/js/config.js")).href);
   for (const rel of ["js/config.js", "resiliencemesh.hocon", "agent-manifest.json", "index.html"]) {
     const file = path.join(dir, rel);
     let text = await readFile(file, "utf8");
-    for (const [peer, local] of [[FIRESCAN, LOCAL_FIRESCAN_ORIGIN], [SHELTERFIND, LOCAL_SHELTERFIND_ORIGIN]]) {
+    for (const [peer, local] of [[FIRESCAN, LOCAL_FIRESCAN_ORIGIN], [FIREWEATHER, LOCAL_FIREWEATHER_ORIGIN], [SHELTERFIND, LOCAL_SHELTERFIND_ORIGIN]]) {
       if (!text.includes(peer.origin)) throw new Error(`${rel} does not name ${peer.label}'s origin ${peer.origin}`);
       text = text.split(peer.origin).join(local);
     }
@@ -284,43 +285,51 @@ export async function askAbout(page, query, placeId) {
 }
 
 /**
- * Ask ResilienceMesh about a demo place through its ask box and answer the consent cards: the
- * FireScan card, then, when FireScan reports a risk signal, the ShelterFind card.
+ * Ask ResilienceMesh about a demo place through its ask box and answer the consent cards
+ * as they come: FireScan's, FireWeather's (every check, ADR-030) and, when FireScan reports
+ * a risk signal, ShelterFind's. Each card is recognised by the partner address it names.
  *
  * :param page: The ResilienceMesh page.
  * :param placeId: A demo place id.
  * :param answer: FireScan card: "Allow", "Always allow" or "Decline".
- * :param options: {onCard, shelterAnswer, onShelterCard}. shelterAnswer answers a
- *   ShelterFind card if one appears (default "Allow").
- * :return: {status, reason, text, shelterCard, shelterOutcome, shelterText}.
+ * :param options: {onCard, weatherAnswer, onWeatherCard, shelterAnswer, onShelterCard}.
+ *   weatherAnswer and shelterAnswer answer those cards if they appear (default "Allow").
+ * :return: {status, reason, text, cards, weatherCard, weatherStatus, weatherText,
+ *   shelterCard, shelterOutcome, shelterText}.
  */
-export async function askResilienceMesh(page, placeId, answer, { onCard, shelterAnswer = "Allow", onShelterCard } = {}) {
+export async function askResilienceMesh(page, placeId, answer, { onCard, weatherAnswer = "Allow", onWeatherCard, shelterAnswer = "Allow", onShelterCard } = {}) {
   const statuses = ["RISK_SIGNAL_PRESENT", "NO_IDENTIFIED_RISK", "UNKNOWN"];
   await waitIdle(page);
   await choosePlace(page, "demo", placeId);
-  const before = await page.locator(".ns-consent").count();
+  let seen = await page.locator(".ns-consent").count();
   await page.click("#ns-send");
-  await page.waitForFunction((n) => document.querySelectorAll(".ns-consent").length > n, before, { timeout: 10000 });
-  const card = page.locator(".ns-consent").last();
-  if (onCard) await onCard(card);
-  await card.getByRole("button", { name: answer, exact: true }).click();
-  const answered = before + 1;
-  // FireScan's answer shows early (data-phase "partial") while ShelterFind is asked; wait for
-  // the turn's final answer or the next card.
-  await page.waitForFunction(([list, n]) => (list.includes(document.querySelector("#rm-result")?.dataset.status) && document.querySelector("#rm-result")?.dataset.phase === "final") || document.querySelectorAll(".ns-consent").length > n, [statuses, answered], { timeout: 30000 });
-  let shelterCard = false;
-  if (await page.locator(".ns-consent").count() > answered) {
-    shelterCard = true;
-    const second = page.locator(".ns-consent").last();
-    if (onShelterCard) await onShelterCard(second);
-    await second.getByRole("button", { name: shelterAnswer, exact: true }).click();
+  const cards = [];
+  const final = () => page.evaluate((list) => list.includes(document.querySelector("#rm-result")?.dataset.status) && document.querySelector("#rm-result")?.dataset.phase === "final", statuses);
+  for (;;) {
+    // Wait for the turn's final answer or the next card (FireScan's answer shows early,
+    // data-phase "partial", while the other partners are asked).
+    await page.waitForFunction(([list, n]) => (list.includes(document.querySelector("#rm-result")?.dataset.status) && document.querySelector("#rm-result")?.dataset.phase === "final") || document.querySelectorAll(".ns-consent").length > n, [statuses, seen], { timeout: 30000 });
+    if (await page.locator(".ns-consent").count() <= seen) break;
+    seen += 1;
+    const card = page.locator(".ns-consent").nth(seen - 1);
+    const text = await card.innerText();
+    const peer = text.includes(new URL(LOCAL_FIREWEATHER_ORIGIN).host) ? "fireweather" : text.includes(new URL(LOCAL_SHELTERFIND_ORIGIN).host) ? "shelterfind" : "firescan";
+    cards.push(peer);
+    const [hook, choice] = { firescan: [onCard, answer], fireweather: [onWeatherCard, weatherAnswer], shelterfind: [onShelterCard, shelterAnswer] }[peer];
+    if (hook) await hook(card);
+    await card.getByRole("button", { name: choice, exact: true }).click();
+    if (await final()) break;
   }
   await page.waitForFunction((list) => list.includes(document.querySelector("#rm-result")?.dataset.status) && document.querySelector("#rm-result")?.dataset.phase === "final", statuses, { timeout: 30000 });
   return {
     status: await page.getAttribute("#rm-result", "data-status"),
     reason: await page.getAttribute("#rm-result", "data-reason"),
     text: await fullText(page, "#rm-result"),
-    shelterCard,
+    cards,
+    weatherCard: cards.includes("fireweather"),
+    weatherStatus: await page.getAttribute("#rm-weather-result", "data-status"),
+    weatherText: await fullText(page, "#rm-weather-result"),
+    shelterCard: cards.includes("shelterfind"),
     shelterOutcome: await page.getAttribute("#rm-shelter-result", "data-outcome"),
     shelterText: await fullText(page, "#rm-shelter-result"),
   };

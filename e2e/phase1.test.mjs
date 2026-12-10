@@ -99,8 +99,15 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
   assert.match(result.text, /FIXTURE/);
   assert.match(result.text, /fresh/);
   assert.match(result.text, /Answered by FireScan \(localhost:8081\)/);
-  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done", "done"]);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done", "done", "done"]);
   assert.equal(await page.innerText("#agent-state-firescan"), "Answered");
+  // FireWeather is asked on every check, after FireScan, with its own card (ADR-030).
+  assert.deepEqual(result.cards, ["firescan", "fireweather", "shelterfind"]);
+  assert.equal(result.weatherStatus, "RISK_SIGNAL_PRESENT");
+  assert.match(result.weatherText, /Red Flag Warning until 2026-08-16 03:00 UTC · zone DEMO-FWZ-VEN1/);
+  assert.match(result.weatherText, /not a fire or an evacuation order/);
+  assert.match(result.weatherText, /Answered by FireWeather \(localhost:8084\)/);
+  assert.equal(await page.innerText("#agent-state-fireweather"), "Answered");
   // The verified result is a card in the conversation.
   assert.equal(await page.locator("#ns-msgs #result-card").isVisible(), true);
   // The chat shows one plain sentence, not the mock's raw JSON.
@@ -120,10 +127,10 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
 
 test("ResilienceMesh -> FireScan: NO_IDENTIFIED_RISK and FireScan's own UNKNOWN reasons pass through", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
-  const none = await askResilienceMesh(page, "demo-laurel-flats", "Always allow");
+  const none = await askResilienceMesh(page, "demo-laurel-flats", "Always allow", { weatherAnswer: "Always allow" });
   assert.equal(none.status, "NO_IDENTIFIED_RISK");
   assert.match(none.text, /not a statement that the area is safe/);
-  // "Always allow" remembers FireScan for this visit: no new card.
+  // "Always allow" remembers FireScan and FireWeather for this visit: no new card.
   for (const [place, name, reason] of [["demo-granite-gap", "Granite Gap", "OUT_OF_COVERAGE"], ["demo-dry-creek-bend", "Dry Creek Bend", "SOURCE_STALE"]]) {
     const before = await page.locator(".ns-consent").count();
     await waitIdle(page);
@@ -147,7 +154,7 @@ test("ResilienceMesh -> FireScan: Decline sends nothing to FireScan and shows UN
   assert.equal(result.reason, "CONSENT_DECLINED");
   assert.match(result.text, /Do not assume it is safe/);
   assert.match(await page.locator("#activity-list").textContent(), /You declined\. Nothing was sent to FireScan\./);
-  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["failed", "skipped", "skipped", "done"]);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["failed", "skipped", "done", "skipped", "done"]);
   assert.deepEqual(await env.servers.firescan.requests(), []);
   assert.deepEqual(errors, []);
   await context.close();

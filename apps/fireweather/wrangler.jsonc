@@ -1,6 +1,7 @@
 // Cloudflare Workers static-assets config for the fireweather site (ADR-007).
 // The Worker serves this folder as-is: no script, no build step. Its _headers file
-// applies. Set the Worker's "Root directory" to apps/fireweather in Cloudflare.
+// applies. Set the Worker's "Root directory" to apps/fireweather in Cloudflare, with no
+// build command and the production branch set to the branch that holds apps/.
 {
   "name": "fireweather-demo",
   "compatibility_date": "2026-12-01",

@@ -1,10 +1,11 @@
 // Follows FireWeather's part of one assistant turn (ADR-030). Pure logic with no DOM, so
 // Node tests drive it.
 //
-// ResilienceMesh asks FireWeather only when FireScan has reported RISK_SIGNAL_PRESENT in this
-// turn, as for ShelterFind (ADR-030 amendment). Any other FireWeather request is declined by
-// the page before the consent card appears, so nothing is sent. When it is asked, it has its
-// own consent card.
+// ResilienceMesh asks FireWeather only when FireScan has answered NO_IDENTIFIED_RISK or
+// UNKNOWN in this turn (ADR-030 amendment 3): with an evacuation signal in force, shelters
+// come first; with none, fire weather says whether conditions favour a fire starting and
+// spreading. Any other FireWeather request is declined by the page before the consent card
+// appears, so nothing is sent. When it is asked, it has its own consent card.
 // The card shown comes only from FireWeather's structured check_fire_weather receipt,
 // validated against the FireWeatherResult contract, never from model text. FireWeather's
 // answer is fire weather only: it never changes FireScan's status or decides on shelters.
@@ -14,10 +15,15 @@ import { FIRE_WEATHER_RESULT_SCHEMA } from "./contracts/fire-weather-result.sche
 export const WEATHER_STATUSES = ["RISK_SIGNAL_PRESENT", "NO_IDENTIFIED_RISK", "UNKNOWN"];
 
 /**
+ * FireScan statuses after which FireWeather is asked.
+ */
+export const WEATHER_WHEN = ["NO_IDENTIFIED_RISK", "UNKNOWN"];
+
+/**
  * Why ResilienceMesh shows no FireWeather result for a turn.
  */
 export const WEATHER_SKIP_REASONS = {
-  NOT_NEEDED: "FireWeather was not asked: fire weather is checked only when FireScan reports a risk signal.",
+  NOT_NEEDED: "FireWeather was not asked: fire weather is checked only when FireScan reports no evacuation signal or an unknown status.",
   CONSENT_DECLINED: "You declined to contact FireWeather, so fire weather was not checked. That never means there is no alert.",
   SOURCE_UNAVAILABLE: "FireWeather could not be reached or did not answer, so fire weather is unknown.",
   MALFORMED_RESPONSE: "FireWeather's answer did not match the FireWeatherResult contract, so it is not shown.",
@@ -73,10 +79,11 @@ export class WeatherObserver {
     if (!this.isPeer(info?.peerOrigin)) return null;
     this.involved = true;
     const status = this.riskStatus() || "";
-    if (status === "RISK_SIGNAL_PRESENT") return null;
+    if (WEATHER_WHEN.includes(status)) return null;
     this.gated = true;
     this.gatedStatus = status || "no FireScan answer";
-    this.log("info", `ResilienceMesh did not ask FireWeather: FireScan reported ${this.gatedStatus}, and fire weather is checked only when a risk signal is present. Nothing was sent to FireWeather.`);
+    const why = status === "RISK_SIGNAL_PRESENT" ? "an evacuation signal is already in force, so shelters come first" : "there is no FireScan answer for a place to check";
+    this.log("info", `ResilienceMesh did not ask FireWeather: FireScan reported ${this.gatedStatus}, and ${why}. Nothing was sent to FireWeather.`);
     return "decline";
   }
 
@@ -198,7 +205,7 @@ export class WeatherObserver {
     }
     if (this.declined) return { kind: "skipped", reason: "CONSENT_DECLINED", detail: "" };
     if (this.failure) return { kind: "skipped", reason: "SOURCE_UNAVAILABLE", detail: this.failure };
-    if (this.gated || riskStatus !== "RISK_SIGNAL_PRESENT") return { kind: "skipped", reason: "NOT_NEEDED", detail: riskStatus || "" };
+    if (this.gated || !WEATHER_WHEN.includes(riskStatus)) return { kind: "skipped", reason: "NOT_NEEDED", detail: riskStatus || "" };
     return { kind: "skipped", reason: "NOT_CONSULTED", detail: "" };
   }
 }

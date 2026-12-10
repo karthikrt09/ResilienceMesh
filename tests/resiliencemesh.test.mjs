@@ -456,7 +456,7 @@ test("progress: the shelter step is skipped without risk, waits for approval wit
   assert.equal(progressSteps(atRisk, true).length, 3);
 });
 
-// ---- WeatherObserver: FireWeather only on a risk signal, fire weather only (ADR-030) ---
+// ---- WeatherObserver: FireWeather with no evacuation signal or UNKNOWN (ADR-030) ----
 
 const { WeatherObserver, WEATHER_SKIP_REASONS } = await import(kit.url("js/weather-observer.js"));
 const weatherEngine = await import(new URL("../apps/fireweather/js/weather-engine.js", import.meta.url).href);
@@ -467,16 +467,16 @@ const WEATHER_CARD = { peerLabel: "FireWeather", peerOrigin: WEATHER_HOST, reque
 /**
  * A WeatherObserver logging into an array.
  *
- * :param status: The status FireScan reported this turn (default: a risk signal).
+ * :param status: The status FireScan reported this turn (default: no identified risk).
  * :return: {weather, log}.
  */
-function weatherTurn(status = "RISK_SIGNAL_PRESENT") {
+function weatherTurn(status = "NO_IDENTIFIED_RISK") {
   const log = [];
   return { weather: new WeatherObserver(FIREWEATHER, (state, text) => log.push({ state, text }), () => status), log };
 }
 
-test("weather: asked only on a risk signal; otherwise declined by the page with no card", () => {
-  for (const status of ["NO_IDENTIFIED_RISK", "UNKNOWN", ""]) {
+test("weather: asked on no identified risk or UNKNOWN; on a risk signal or no FireScan answer, declined by the page with no card", () => {
+  for (const status of ["RISK_SIGNAL_PRESENT", ""]) {
     const { weather, log } = weatherTurn(status);
     assert.equal(weather.gate(WEATHER_CARD), "decline", status);
     assert.equal(weather.consentPending, false);
@@ -486,10 +486,14 @@ test("weather: asked only on a risk signal; otherwise declined by the page with 
     weather.onTrace({ kind: "consent", phase: "note", decision: "declined", peerOrigin: WEATHER_HOST });
     assert.equal(weather.declined, false);
     const step = progressSteps(new RiskObserver(FIRESCAN), true, undefined, weather)[2];
-    assert.deepEqual([step.state, step.detail], ["skipped", "Not needed: no risk signal"]);
+    assert.deepEqual([step.state, step.detail], ["skipped", status ? "Not needed: evacuation signal in force" : "Not needed"]);
+  }
+  for (const status of ["NO_IDENTIFIED_RISK", "UNKNOWN"]) {
+    const { weather } = weatherTurn(status);
+    assert.equal(weather.gate(WEATHER_CARD), null, status);
+    assert.equal(weather.outcome().reason, "NOT_CONSULTED");
   }
   const { weather } = weatherTurn();
-  assert.equal(weather.gate(WEATHER_CARD), null);
   assert.equal(weather.gate(SHELTER_CARD), null);
 });
 

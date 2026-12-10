@@ -256,3 +256,9 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 ## 2026-12-10: A model skipped FireWeather (owner report)
 - With a real model, Cedar Hollow (risk signal) reached ShelterFind, but the fire-weather card said "The assistant finished without asking FireWeather". Cause: the coordinator's instructions made ShelterFind a "must" but FireWeather optional-sounding.
 - Fix (ADR-030 amendment): FireWeather is now a "must" before answering on a risk signal, and the page offers "Ask FireWeather for fire-weather alerts" when a model skips it, as it already did for ShelterFind. Tests: 162 unit; model-skip browser test now covers both partners.
+
+## 2026-12-10: FireWeather when there is no evacuation signal (ADR-030 amendment 3)
+- Owner decision: fire weather matters when there is no fire yet. ResilienceMesh now asks FireWeather on `NO_IDENTIFIED_RISK` or `UNKNOWN`, and ShelterFind only on `RISK_SIGNAL_PRESENT`. The calm or grey bar carries FireWeather's gold line and stage.
+- Owner report: with a real model, ShelterFind hit the runtime's 90-second limit per question (approval time counts). The shelter and fire-weather cards now explain it and offer the direct Ask button; the red bar says "Shelters: press Ask below".
+- Tests: 162 unit, 45 browser (new: FireWeather skipped by a model on Laurel Flats; ShelterFind stopped by the 90-second limit, reproduced with the page clock). axe-core: 0 violations for all bar states at 1280, 390 and 320 px.
+- Next: owner redeploys and retries with a real model; then Phase 6 (submission). Air quality (AirWatch) remains planned.

@@ -5,7 +5,7 @@
       "name": "resiliencemesh",
       "front_man": "resiliencemesh_coordinator",
       "hocon": "./resiliencemesh.network.json",
-      "description": "Coordinates California wildfire help: asks the FireScan agent website for an evacuation risk signal and, only when FireScan reports a risk signal, the FireWeather agent website for National Weather Service fire-weather alerts and the ShelterFind agent website for open shelters, each with the visitor's consent, sources and freshness.",
+      "description": "Coordinates California wildfire help: asks the FireScan agent website for an evacuation risk signal; then, with a risk signal, the ShelterFind agent website for open shelters, or, with no identified risk or an unknown status, the FireWeather agent website for National Weather Service fire-weather alerts, each with the visitor's consent, sources and freshness.",
       "tags": [
         "agentified-website",
         "wildfire",

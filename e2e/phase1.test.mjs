@@ -99,15 +99,14 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
   assert.match(result.text, /FIXTURE/);
   assert.match(result.text, /fresh/);
   assert.match(result.text, /Answered by FireScan \(localhost:8081\)/);
-  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "done", "done", "done"]);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["done", "done", "skipped", "done", "done"]);
   assert.equal(await page.innerText("#agent-state-firescan"), "Answered");
-  // FireWeather is asked on every check, after FireScan, with its own card (ADR-030).
-  assert.deepEqual(result.cards, ["firescan", "fireweather", "shelterfind"]);
-  assert.equal(result.weatherStatus, "RISK_SIGNAL_PRESENT");
-  assert.match(result.weatherText, /Red Flag Warning until 2026-08-16 03:00 UTC · zone DEMO-FWZ-VEN1/);
-  assert.match(result.weatherText, /not a fire or an evacuation order/);
-  assert.match(result.weatherText, /Answered by FireWeather \(localhost:8084\)/);
-  assert.equal(await page.innerText("#agent-state-fireweather"), "Answered");
+  // An evacuation signal is in force: shelters, not fire weather (ADR-030 amendment 3).
+  assert.deepEqual(result.cards, ["firescan", "shelterfind"]);
+  assert.equal(result.weatherCard, false);
+  assert.equal(await page.isVisible("#rm-weather"), false);
+  assert.equal(await page.getAttribute('#progress [data-step="weather"]', "data-state"), "skipped");
+  assert.equal(await page.innerText("#agent-state-fireweather"), "Idle");
   // The verified result is a card in the conversation.
   assert.equal(await page.locator("#ns-msgs #result-card").isVisible(), true);
   // The chat shows one plain sentence, not the mock's raw JSON.
@@ -127,11 +126,18 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
 
 test("ResilienceMesh -> FireScan: NO_IDENTIFIED_RISK and FireScan's own UNKNOWN reasons pass through", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
-  const none = await askResilienceMesh(page, "demo-laurel-flats", "Always allow");
+  const none = await askResilienceMesh(page, "demo-laurel-flats", "Always allow", { weatherAnswer: "Always allow" });
   assert.equal(none.status, "NO_IDENTIFIED_RISK");
   assert.match(none.text, /not a statement that the area is safe/);
-  assert.equal(none.weatherCard, false, "no risk signal, so FireWeather is not asked");
-  // "Always allow" remembers FireScan for this visit: no new card (FireWeather is not asked).
+  // No evacuation signal: FireWeather is asked (ADR-030 amendment 3), and Laurel Flats has a
+  // demo Red Flag Warning.
+  assert.deepEqual(none.cards, ["firescan", "fireweather"]);
+  assert.equal(none.weatherStatus, "RISK_SIGNAL_PRESENT");
+  assert.match(none.weatherText, /Red Flag Warning until 2026-08-16 03:00 UTC · zone DEMO-FWZ-VEN1/);
+  assert.match(none.weatherText, /not a fire or an evacuation order/);
+  assert.match(none.weatherText, /Answered by FireWeather \(localhost:8084\)/);
+  assert.equal(await page.innerText("#agent-state-fireweather"), "Answered");
+  // "Always allow" remembers FireScan and FireWeather for this visit: no new card.
   for (const [place, name, reason] of [["demo-granite-gap", "Granite Gap", "OUT_OF_COVERAGE"], ["demo-dry-creek-bend", "Dry Creek Bend", "SOURCE_STALE"]]) {
     const before = await page.locator(".ns-consent").count();
     await waitIdle(page);
@@ -198,14 +204,14 @@ test("ResilienceMesh on a phone: no sideways scrolling, and the result comes int
   await page.waitForFunction(() => {
     const bar = document.querySelector("#risk-bar").getBoundingClientRect();
     const box = document.querySelector("#rm-shelters").getBoundingClientRect();
-    return bar.top >= 0 && bar.top < 250 && box.top >= bar.bottom - 4 && box.top < 500;
+    return bar.top >= 0 && bar.bottom < 450 && box.top >= bar.bottom - 4 && box.top < 500;
   }, null, { timeout: 5000 }).catch(() => {});
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "The page scrolls sideways on a phone.");
   // The answer opens at the newest card, the shelters, and the risk bar stays in view above
   // it: pinned at the top, or in its own place when the conversation was already in view
   // (ADR-029).
   const bar = await page.locator("#risk-bar").boundingBox();
-  assert.ok(bar && bar.y >= 0 && bar.y < 250, `The risk bar is near the top of the screen: ${JSON.stringify(bar)}`);
+  assert.ok(bar && bar.y >= 0 && bar.y + bar.height < 450, `The whole risk bar is in the top half of the screen: ${JSON.stringify(bar)}`);
   const box = await page.locator("#rm-shelters").boundingBox();
   assert.ok(box && box.y < 844 && box.y + box.height > 0, "The shelters are not in view after the answer.");
   assert.ok(box.y >= bar.y + bar.height - 4 && box.y < 500, "The answer opens at the start of the shelters, under the risk bar.");

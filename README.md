@@ -20,8 +20,8 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
   - ResilienceMesh's coordinator calls FireScan's network by URL.
   - A consent card names FireScan's address and the exact request, and nothing is sent until the visitor presses **Allow**.
   - FireScan's network then runs in the visitor's browser, on the visitor's model and key.
-  - Only when FireScan reports `RISK_SIGNAL_PRESENT` does a card ask to check FireWeather. Its answer is a gold card and one gold line in the red risk bar ("Fire weather: Red Flag Warning until …"). It never changes the evacuation status and never decides whether shelters are searched.
-  - Only on that risk signal, too, does another card ask to search ShelterFind. Otherwise ResilienceMesh contacts neither FireWeather nor ShelterFind (the page enforces this, not just the AI).
+  - When FireScan reports no identified risk, or cannot tell (`UNKNOWN`), a card asks to check FireWeather: is a Red Flag Warning or Fire Weather Watch in force, so a fire could start and spread fast? Its answer is a gold card and one gold line in the bar on top. It never changes the evacuation status.
+  - Only when FireScan reports `RISK_SIGNAL_PRESENT` does a card instead ask to search ShelterFind. ShelterFind is never contacted without a risk signal, and FireWeather never with one (the page enforces this, not just the AI). If a model skips a partner, or the runtime's 90-second limit per question runs out, the card offers an **Ask** button that asks that partner directly after your click.
   - FireScan, FireWeather and ShelterFind share read-only capabilities with other sites through their action bridges. A separate test site uses FireScan's too.
 - **Three honest answers.**
   - `RISK_SIGNAL_PRESENT`, `NO_IDENTIFIED_RISK` or `UNKNOWN`.
@@ -65,8 +65,8 @@ Spec: [MVP Profile 0.3](https://github.com/cognizant-ai-labs/agentic-web/blob/ma
 ## Try it
 
 1. Open [ResilienceMesh](https://resiliencemesh.karthikrt-rt.workers.dev/) and press **Cedar Hollow · demo** under the ask box (or type `demo`, pick Cedar Hollow from the suggestions and press **Send**).
-2. Press **Allow** on the highlighted card in the conversation. A second card asks to check FireWeather: press **Allow** (Cedar Hollow has a demo Red Flag Warning). Cedar Hollow has a risk signal, so a third card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result. A bar pinned above the conversation keeps FireScan's answer in view while the rest runs: red for a risk signal, calm teal for no identified risk (never an all-clear), grey for unknown (never safe). Behind the scenes, on the right, lights up each agent website as it is asked; **Activity log** there opens every step.
-   FireScan's answer appears as soon as it arrives, while ShelterFind is asked. Try demo Laurel Flats too: no evacuation risk signal, so neither FireWeather nor ShelterFind is contacted, and the bar on top reads "No identified risk".
+2. Press **Allow** on the highlighted card in the conversation. Cedar Hollow has a risk signal, so a second card asks to search ShelterFind: press **Allow** again to see open shelters under the risk result. A bar pinned above the conversation keeps FireScan's answer in view while the rest runs: red for a risk signal, calm teal for no identified risk (never an all-clear), grey for unknown (never safe). Behind the scenes, on the right, lights up each agent website as it is asked; **Activity log** there opens every step.
+   FireScan's answer appears as soon as it arrives, while ShelterFind is asked. Try demo Laurel Flats too: no evacuation risk signal, so the second card asks FireWeather instead, and the bar on top reads "No identified risk" with a gold "Fire weather: Red Flag Warning until …" line.
 3. Under the Cedar Hollow shelters, press **Review a simulated hold**, check the Action Review, then **Approve and open ShelterFind** and **Place simulated hold** in ShelterFind's window (allow pop-ups if asked). The receipt appears on ResilienceMesh, and ShelterFind's page lists the hold under Simulated holds.
 4. Open [FireWeather](https://fireweather-demo.karthikrt-rt.workers.dev/) on its own and ask about a demo place or a real one, such as Paradise (live NWS alerts; often none).
 5. Type a real place, such as `Is there a wildfire risk near Paradise`, pick it from the suggestions (marked LIVE) and send, to check live official data and see the map.
@@ -126,7 +126,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | Chat-first redesign: one ask box, results in the chat, Behind the scenes panel | Done (verified on the hosted sites; accessibility scan clean) |
 | Calm start page: information overlay, mesh panel, California badge | Done (accessibility scan clean) |
 | Pinned risk bar and short verified cards | Done (accessibility scan clean) |
-| FireWeather: NWS fire-weather alerts, asked on a risk signal; status bar for every answer | Done locally (accessibility scan clean); hosting needs the new `fireweather-demo` Worker |
+| FireWeather: NWS fire-weather alerts when there is no evacuation signal; status bar for every answer | Done locally (accessibility scan clean); hosting needs the new `fireweather-demo` Worker |
 | 5. MobilityHub (stretch) | Planned |
 | 6. Release and submission | Planned |
 

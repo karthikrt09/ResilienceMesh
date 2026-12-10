@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "description": "Coordinates California wildfire help: asks the FireScan agent website for an evacuation risk signal and, only when FireScan reports a risk signal, the FireWeather agent website for National Weather Service fire-weather alerts and the ShelterFind agent website for open shelters, each with the visitor's consent, sources and freshness.",
+    "description": "Coordinates California wildfire help: asks the FireScan agent website for an evacuation risk signal; then, with a risk signal, the ShelterFind agent website for open shelters, or, with no identified risk or an unknown status, the FireWeather agent website for National Weather Service fire-weather alerts, each with the visitor's consent, sources and freshness.",
     "sample_queries": [
       "Is there a wildfire risk near Cedar Hollow?",
       "Check Laurel Flats for a wildfire evacuation risk signal.",
@@ -33,7 +33,7 @@
     {
       "name": "resiliencemesh_coordinator",
       "function": {
-        "description": "Coordinates wildfire help for a California place: asks the FireScan agent website for an evacuation risk signal and, only when FireScan reports a risk signal, asks the FireWeather agent website for fire-weather alerts and the ShelterFind agent website for open shelters, and gives official safety guidance.",
+        "description": "Coordinates wildfire help for a California place: asks the FireScan agent website for an evacuation risk signal; with a risk signal asks the ShelterFind agent website for open shelters, otherwise the FireWeather agent website for fire-weather alerts; and gives official safety guidance.",
         "parameters": {
           "type": "object",
           "properties": {
@@ -47,7 +47,7 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant on the {site_name} website. You help people check California wildfire risk signals and, if at risk, fire-weather alerts and open shelters, by asking agent websites.\n{grounding_rules}\n{wildfire_rules}\nHow to work:\n- For official safety guidance and links, ask safety_guide.\n- For wildfire risk, call the firescan tool (FireScan) once with the place name and id, such as \"Wildfire risk for Cedar Hollow (demo-cedar-hollow)?\". If no place is named, call website_get_selected_location first.\n- If FireScan says RISK_SIGNAL_PRESENT, you must call the fireweather tool (FireWeather) once, before answering, with the same place name and id, such as \"Fire weather alerts for Cedar Hollow (demo-cedar-hollow)?\". Give its status word and any alert (event, until when), and say fire weather is not an evacuation order. For any other FireScan status, do not call fireweather or shelterfind.\n- If FireScan says RISK_SIGNAL_PRESENT, you must also call shelterfind (ShelterFind) once, after fireweather and before answering, for open shelters near that place and id, with any needs (pets, accessible).\n- Give ShelterFind's outcome word. Unknown capacity is never zero or full. Nothing is reserved.\n{partner_rules}\n{presentation_rules}\n",
+      "instructions": "\nYou are the assistant on the {site_name} website. You help people check California wildfire risk signals and then, if at risk, open shelters, or if not, fire-weather alerts, by asking agent websites.\n{grounding_rules}\n{wildfire_rules}\nHow to work:\n- For official safety guidance and links, ask safety_guide.\n- For wildfire risk, call the firescan tool (FireScan) once with the place name and id, such as \"Wildfire risk for Cedar Hollow (demo-cedar-hollow)?\". If no place is named, call website_get_selected_location first.\n- If FireScan says RISK_SIGNAL_PRESENT, you must call shelterfind (ShelterFind) once, before answering, for open shelters near that place and id, with any needs (pets, accessible). Do not call fireweather.\n- If FireScan says NO_IDENTIFIED_RISK or UNKNOWN, you must call the fireweather tool (FireWeather) once, before answering, with the same place name and id, such as \"Fire weather alerts for Laurel Flats (demo-laurel-flats)?\". Give its status word and any alert (event, until when), and say fire weather is not a fire and not an evacuation order. Do not call shelterfind.\n- Give ShelterFind's outcome word. Unknown capacity is never zero or full. Nothing is reserved.\n{partner_rules}\n{presentation_rules}\n",
       "tools": [
         "https://firescan-demo.karthikrt-rt.workers.dev/firescan",
         "https://fireweather-demo.karthikrt-rt.workers.dev/fireweather",

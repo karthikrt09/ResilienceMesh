@@ -240,3 +240,9 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 - NWS alerts API verified (docs/07): open data, CORS `*`, point matching by zone, fields and freshness recorded. Today there are no active California fire-weather alerts.
 - Mockup v6 approved. The owner chose that ResilienceMesh asks FireWeather on every check.
 - Next: build `apps/fireweather` (contract, fixtures, live adapter, site, capability), wire ResilienceMesh, add tests and docs, then deploy (the owner connects the `fireweather-demo` Worker).
+
+## 2026-12-10: FireWeather built and wired into ResilienceMesh (ADR-030)
+- New site `apps/fireweather`: contract `FireWeatherResult/v1`, synthetic demo alerts (Cedar Hollow and Laurel Flats: Red Flag Warning; Granite Gap: none; Dry Creek Bend: feed unavailable, so UNKNOWN), a live NWS adapter for every California place, its own assistant, and shared reads `check_fire_weather` and `list_places`.
+- ResilienceMesh asks FireWeather after FireScan on every check, with its own Allow card. A gold card shows the alerts; on a risk signal the red bar gains one gold fire-weather line. Shelters still depend only on FireScan.
+- Tests: 161 unit (18 new FireWeather tests, all from saved NWS responses), 42 browser (new `e2e/fireweather.test.mjs`; the ResilienceMesh flows now include the FireWeather card). Lint and build checks pass. axe-core: 0 violations on all four sites, their flows and every overlay tab at 1280, 390 and 320 px.
+- Next action: the owner connects the Cloudflare Worker `fireweather-demo` (root directory `apps/fireweather`), then a hosted check of all four sites. After that, Phase 6 hardening and submission.

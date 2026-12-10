@@ -113,6 +113,10 @@ Rules:
 - `distanceKm` is omitted for details by id. Closed shelters are never listed by `find_open_shelters`.
 - The shape has no reservation field. `demoHold` (optional) is synthetic and always has `simulated: true`. ShelterFind's own page adds it for holds in this browser; partners' bridge reads never carry it.
 
+## `FireWeatherResult` (owned by FireWeather; `check_fire_weather`, ADR-030)
+
+Source of truth: `contracts/fire-weather-result.schema.json`. `{schema: "fireweather.FireWeatherResult/v1", scope: "FIRE_WEATHER", status, mode, query, location, alerts[], unknownReasons, sources, scopeNote, scenarioTime, disclaimer, generatedAt}`. Each alert has `event` (Red Flag Warning or Fire Weather Watch), `headline`, `zones`, `senderName`, `sent`, `expires` and `sourceName`, plus optional NWS fields (onset, ends, severity, certainty, urgency, description, instruction, id). `RISK_SIGNAL_PRESENT` here means a fire-weather alert is in force, never an evacuation signal. Unknown reasons: `LOCATION_UNRESOLVED`, `LOCATION_AMBIGUOUS`, `OUT_OF_COVERAGE`, `SOURCE_STALE`, `SOURCE_UNAVAILABLE`, `MALFORMED_RESPONSE`. Source `kind` is `fire_weather_alerts`.
+
 ## `CapacityCheck` (owned by ShelterFind; `check_published_capacity`)
 
 Source of truth: `contracts/capacity-check.schema.json`. `{schema: "shelterfind.CapacityCheck/v1", shelterId, found, mode, name?, publishedStatus?, capacity {state, published?, population?, asOf?, note?}, unknownReasons (SHELTER_NOT_FOUND, SOURCE_STALE, SOURCE_UNAVAILABLE), sources, scenarioTime, disclaimer, generatedAt}`. A stale list gives `capacity.state: "UNKNOWN"`. Published capacity is not a reservation.

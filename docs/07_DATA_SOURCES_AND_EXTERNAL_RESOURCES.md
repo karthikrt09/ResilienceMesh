@@ -16,7 +16,7 @@ The new "ResilienceMesh" cloud environment allows the official hosts, so the che
 
 ## FireWeather verification (2026-12-09): NWS fire-weather alerts (candidate S6)
 
-**Status: verified, not yet in use.** This is for the proposed FireWeather agent site (ADR-030, proposed). It needs the owner's approval before it goes live. `api.weather.gov` and `www.weather.gov` were added to the "ResilienceMesh" cloud environment for these checks.
+**Status: verified and in use (ADR-030, accepted 2026-12-10).** FireWeather reads it in live mode for real California places. `api.weather.gov` and `www.weather.gov` were added to the "ResilienceMesh" cloud environment for these checks; tests use saved responses in `tests/fixtures/nws/`.
 
 | Check | Finding |
 |---|---|

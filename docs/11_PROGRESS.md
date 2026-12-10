@@ -235,3 +235,8 @@ Next best action: owner review of Phase 1. Phase 2 (optional live FireScan) is b
 ## Next action
 
 Phase 4 and the chat-first redesign are done and verified on the hosted sites. Next, as the owner chooses: the first live-data agent (FireWeather, starting with validating the NWS API), Phase 5 (MobilityHub, stretch), or Phase 6 hardening and submission (demo video, screenshots, testing instructions; decide whether `main` is updated).
+
+## 2026-12-10: FireWeather (ADR-030), design approved
+- NWS alerts API verified (docs/07): open data, CORS `*`, point matching by zone, fields and freshness recorded. Today there are no active California fire-weather alerts.
+- Mockup v6 approved. The owner chose that ResilienceMesh asks FireWeather on every check.
+- Next: build `apps/fireweather` (contract, fixtures, live adapter, site, capability), wire ResilienceMesh, add tests and docs, then deploy (the owner connects the `fireweather-demo` Worker).

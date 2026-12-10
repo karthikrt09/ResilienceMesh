@@ -14,6 +14,24 @@ The new "ResilienceMesh" cloud environment allows the official hosts, so the che
 | S4 | NIFC WFIGS "Current Wildland Fire Incident Locations" | `https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0` | `IncidentName`, `IncidentTypeCategory` (WF/RX), `IncidentSize`, `PercentContained`, `ModifiedOnDateTime_dt`, `POOCounty`, `InitialLatitude/Longitude` | `*` | NIFC disclaimer (no liability; data not a legal document; dynamic) | 56 current CA wildfires and 25 prescribed fires today. **Incident context only.** |
 | S5 | CAL FIRE incidents API | `https://incidents.fire.ca.gov/umbraco/api/IncidentApi/List?inactive=false` (`www.fire.ca.gov` now redirects here) | `Name`, `Updated`, `County`, `AcresBurned`, `PercentContained`, `Latitude/Longitude`, `IsActive`, `Url` | **No CORS header**: a static page on another site cannot read it | fire.ca.gov conditions page is behind Akamai (HTTP 403 to scripts) | Active list is empty today; 569 inactive records for 2026. Needs a relay to use from the browser, so S4 is preferred. |
 
+## FireWeather verification (2026-12-09): NWS fire-weather alerts (candidate S6)
+
+**Status: verified, not yet in use.** This is for the proposed FireWeather agent site (ADR-030, proposed). It needs the owner's approval before it goes live. `api.weather.gov` and `www.weather.gov` were added to the "ResilienceMesh" cloud environment for these checks.
+
+| Check | Finding |
+|---|---|
+| Endpoint | `GET https://api.weather.gov/alerts/active?point={lat},{lon}&event=Red%20Flag%20Warning,Fire%20Weather%20Watch`. The point is matched server-side against each alert's zones; no distance is computed. There is also a statewide form, `?area=CA&event=…`. |
+| Format | GeoJSON `FeatureCollection` (`application/geo+json`) with `title` and `updated`. Fire-weather alerts are issued by **fire weather zone** (`affectedZones` such as `…/zones/fire/CAZ277`; `geocode.UGC`) and usually have `geometry: null`, so map drawing needs the zone shapes (`/zones/fire/{id}`). |
+| Fields used | `event` ("Red Flag Warning" / "Fire Weather Watch"), `headline`, `parameters.NWSheadline`, `areaDesc`, `affectedZones`, `senderName`, `sent`, `effective`, `onset`, `expires`, `ends`, `status` (use only `Actual`), `messageType` (`Alert`/`Update`/`Cancel`), `severity`, `certainty`, `urgency`, `instruction`, `id`. |
+| Meaning | A **Red Flag Warning** means "critical fire weather conditions are either occurring now or will shortly" (wind, low humidity, heat). A **Fire Weather Watch** means such conditions are possible soon (`certainty: Possible`, `urgency: Future`). **Neither one is a fire, an evacuation order or an evacuation warning.** They must never set or raise an evacuation status (ADR-006). |
+| Freshness | `cache-control: public, max-age=5`. The collection's `updated` is the service time. Each alert has `sent` (issued), `effective`, `onset`, `expires` (when this message stops being valid) and `ends` (when the hazard ends). `/alerts/active` already leaves out expired alerts. Show `sent` as the source time and the fetch time as the retrieval time. |
+| CORS | `access-control-allow-origin: *`. The preflight allows `GET` with headers `API-Key, User-Agent`. A static page can read it directly. |
+| User-Agent | The docs say "A User Agent is required to identify your application" (it "will be replaced with an API key in the future"). A request with an empty User-Agent gets **403**. A browser's own User-Agent gets 200; browsers do not let a page set its own. Server-side tools (tests, scripts) must send `(ResilienceMesh demo, <repo URL>)`. |
+| Terms | "All of the information presented via the API is intended to be open data, free to use for any purpose." No fee. There are rate limits, but the docs don't publish them; when exceeded, retry after about 5 s. US-government work, so no licence is needed. Attribution shown anyway: "National Weather Service (api.weather.gov)". |
+| Coverage | All of California has NWS fire weather zones. A point outside the US gets 400/404 → `UNKNOWN`. |
+| Today | `area=CA`: 0 active Red Flag Warnings or Fire Weather Watches; `/alerts` (last 7 days) has none for CA. Paradise point → 0. Nationwide examples (Maui Red Flag Warning, Guam Fire Weather Watch) confirmed the fields above. |
+| Failure modes → `UNKNOWN` | 403 (no UA), 429/5xx, timeout, not JSON, missing `features`, an alert with `status ≠ Actual` (ignored), `messageType: Cancel` (ignored), an alert past `expires` (ignored). An empty `features` from a good answer is `NO_IDENTIFIED_RISK` **for fire weather only**, scoped as "no active Red Flag Warning or Fire Weather Watch". |
+
 ## Required now
 
 - Personal GitHub account/repository (have)

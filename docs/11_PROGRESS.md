@@ -252,3 +252,7 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 - ResilienceMesh's page now declines any FireWeather request unless FireScan reported `RISK_SIGNAL_PRESENT`; nothing is sent. The pinned bar shows for every FireScan answer: red (risk), calm teal (no identified risk, "Not an all-clear") or grey (unknown, "never means safe").
 - Tests: 162 unit, 42 browser (the no-risk and unknown flows check the bar and that FireWeather gets no request; two timing-sensitive checks now wait for the real condition). axe-core: 0 violations for all three bar states at 1280, 390 and 320 px.
 - Hosting: `fireweather-demo` Worker set to the branch and `apps/fireweather`; a build was triggered. Next: owner confirms the FireWeather build, redeploys ResilienceMesh, then a hosted check of all four sites.
+
+## 2026-12-10: A model skipped FireWeather (owner report)
+- With a real model, Cedar Hollow (risk signal) reached ShelterFind, but the fire-weather card said "The assistant finished without asking FireWeather". Cause: the coordinator's instructions made ShelterFind a "must" but FireWeather optional-sounding.
+- Fix (ADR-030 amendment): FireWeather is now a "must" before answering on a risk signal, and the page offers "Ask FireWeather for fire-weather alerts" when a model skips it, as it already did for ShelterFind. Tests: 162 unit; model-skip browser test now covers both partners.

@@ -40,8 +40,10 @@ export const SHELTERFIND = {
 
 /**
  * FireWeather's published network (ADR-030): National Weather Service fire-weather alerts.
- * ResilienceMesh asks it on every check, after FireScan, with its own consent card. Its
- * answer is never an evacuation status and never decides whether ShelterFind is asked.
+ * ResilienceMesh asks it only on FireScan's risk signal, after FireScan, with its own consent
+ * card (ADR-030 amendment). Its answer is never an evacuation status and never decides
+ * whether ShelterFind is asked. If the model skips it, the page can ask its shared read
+ * through its action bridge, after the visitor's click.
  * Hosted on Cloudflare Workers; the e2e suite rewrites it to a local FireWeather.
  */
 export const FIREWEATHER = {
@@ -50,6 +52,7 @@ export const FIREWEATHER = {
   label: "FireWeather",
   toolName: "fireweather",
   actionName: "check_fire_weather",
+  bridgePath: "/bridge/action-bridge.html",
 };
 
 /**

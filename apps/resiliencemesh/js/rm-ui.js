@@ -407,10 +407,82 @@ function showWeather() {
   const reason = doc.createElement("p");
   reason.className = "status-detail";
   reason.textContent = WEATHER_SKIP_REASONS[outcome.reason];
+  weatherOutput.append(reason);
+  // A model can end its turn without asking FireWeather on a risk signal: offer to ask it
+  // directly, as for ShelterFind.
+  if (outcome.reason === "NOT_CONSULTED" && riskStatus() === "RISK_SIGNAL_PRESENT" && offerDirectWeather(observer.outcome())) return;
   const next = doc.createElement("p");
   next.className = "hint";
   next.textContent = `${outcome.detail ? `${outcome.detail} ` : ""}For Red Flag Warnings, see weather.gov; in immediate danger, call 911.`;
-  weatherOutput.append(reason, next);
+  weatherOutput.append(next);
+}
+
+/**
+ * Offer, in the fire-weather card, to ask FireWeather directly for the place FireScan
+ * checked (ADR-030 amendment): the visitor's click is the approval, and the call goes through
+ * FireWeather's action bridge (its read is shared with every site). No model is involved,
+ * and the answer is validated against the FireWeatherResult contract as usual.
+ *
+ * :param risk: observer.outcome(): FireScan's validated result for this question.
+ * :return: True when the offer was shown.
+ */
+function offerDirectWeather(risk) {
+  const locationId = risk.kind === "result" ? risk.result.location?.locationId : "";
+  if (!locationId) return false;
+  const doc = weatherOutput.ownerDocument;
+  const name = risk.result.location.label || locationId;
+  const host = new URL(FIREWEATHER.origin).host;
+  const note = doc.createElement("p");
+  note.className = "status-detail";
+  note.textContent = `FireScan reported a risk signal, so you can ask FireWeather (${host}) for fire-weather alerts near ${name} now. It is sent only the place id ${locationId}.`;
+  const button = doc.createElement("button");
+  button.type = "button";
+  button.className = "btn btn-primary";
+  button.id = "ask-fireweather";
+  button.textContent = "Ask FireWeather for fire-weather alerts";
+  const other = doc.createElement("p");
+  other.className = "hint";
+  other.textContent = "Or see weather.gov for Red Flag Warnings; in immediate danger, call 911.";
+  button.addEventListener("click", () => askFireWeatherDirectly(locationId, button));
+  weatherOutput.append(note, button, other);
+  return true;
+}
+
+/**
+ * Ask FireWeather's shared read action directly, after the visitor's click.
+ *
+ * :param locationId: The place FireScan checked.
+ * :param button: The button pressed.
+ */
+async function askFireWeatherDirectly(locationId, button) {
+  const asked = question;
+  button.disabled = true;
+  button.textContent = "Asking FireWeather…";
+  weatherOutput.setAttribute("aria-busy", "true");
+  const host = new URL(FIREWEATHER.origin).host;
+  observer.step("info", `You asked ResilienceMesh to ask FireWeather (${host}) directly for fire-weather alerts near ${locationId}, after the assistant did not.`);
+  weather.allowed = true;
+  weather.peerStarted = true;
+  drawProgress(false);
+  const client = new ActionBridgeClient(`${FIREWEATHER.origin}${FIREWEATHER.bridgePath}`, FIREWEATHER.label);
+  let receipt;
+  try {
+    await client.connect();
+    const result = await client.request("execute", { name: FIREWEATHER.actionName, args: { location: locationId }, requestId: `rm-weather-${globalThis.crypto.randomUUID()}` });
+    receipt = { status: "succeeded", result };
+  } catch (error) {
+    receipt = { status: "failed", error: String(error?.message || error) };
+  } finally {
+    client.dispose();
+  }
+  if (asked !== question) return;
+  weatherOutput.removeAttribute("aria-busy");
+  weather.onReceipt({ base: `${FIREWEATHER.origin}${FIREWEATHER.bridgePath}`, name: FIREWEATHER.actionName }, receipt);
+  renderActivity(activity, observer.steps);
+  activityCount.textContent = `(${observer.steps.length} steps)`;
+  drawProgress(true);
+  showWeather();
+  layout?.reveal(weatherBox);
 }
 
 /**

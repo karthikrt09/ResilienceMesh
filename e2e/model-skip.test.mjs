@@ -1,5 +1,6 @@
 // A real model can end its turn after FireScan's RISK_SIGNAL_PRESENT without asking
-// ShelterFind. ResilienceMesh then offers to ask ShelterFind directly (ADR-026 amendment):
+// FireWeather or ShelterFind. ResilienceMesh then offers to ask each directly (ADR-026 and
+// ADR-030 amendments):
 // the visitor's click is the approval, the call goes through ShelterFind's action bridge,
 // and the answer is validated as usual. The model here is a fake OpenAI-compatible router
 // answered by Playwright, so no test reaches a real provider. Run: npm run test:e2e
@@ -72,6 +73,7 @@ test("ResilienceMesh: when the model skips ShelterFind after a risk signal, the 
   await page.goto(URLS.resiliencemesh);
   await page.waitForSelector(".ns-input", { timeout: 15000 });
   await env.servers.shelterfind.clearLog();
+  await env.servers.fireweather.clearLog();
 
   await choosePlace(page, "demo", "demo-cedar-hollow");
   assert.match(await page.inputValue("#ns-input"), /If there is, find open shelters nearby\./, "the question asks for shelters on a risk signal");
@@ -84,6 +86,20 @@ test("ResilienceMesh: when the model skips ShelterFind after a risk signal, the 
   assert.equal(await page.locator(".ns-consent").count(), 1, "the model never asked ShelterFind");
   assert.ok(!calls.some((tools) => tools.includes("website_find_open_shelters")), "ShelterFind's network never ran");
   assert.equal((await env.servers.shelterfind.requests()).filter((r) => r.path.startsWith("/bridge/")).length, 0, "nothing was sent to ShelterFind before the click");
+
+  // The fire-weather card says the model skipped FireWeather and offers to ask it directly.
+  assert.ok(!calls.some((tools) => tools.includes("website_check_fire_weather")), "FireWeather's network never ran");
+  assert.equal((await env.servers.fireweather.requests()).filter((r) => r.path.startsWith("/bridge/")).length, 0, "nothing was sent to FireWeather before the click");
+  assert.match(await fullText(page, "#rm-weather-result"), /The assistant finished without asking FireWeather/);
+  assert.match(await fullText(page, "#rm-weather-result"), /sent only the place id demo-cedar-hollow/);
+  await page.click("#ask-fireweather");
+  await page.waitForFunction(() => document.querySelector("#rm-weather-result")?.dataset.status === "RISK_SIGNAL_PRESENT", null, { timeout: 30000 });
+  assert.match(await fullText(page, "#rm-weather-result"), /Red Flag Warning/);
+  assert.match(await fullText(page, "#rm-weather-result"), /not a fire or an evacuation order/);
+  assert.equal(await page.getAttribute('#progress [data-step="weather"]', "data-state"), "done");
+  assert.equal(await page.innerText("#agent-state-fireweather"), "Answered");
+  assert.match(await page.innerText("#activity-list"), /You asked ResilienceMesh to ask FireWeather .* directly/);
+  assert.match(await page.innerText("#risk-bar"), /Fire weather: Red Flag Warning until/);
 
   // The shelter card says so and offers to ask ShelterFind directly.
   assert.match(await fullText(page, "#rm-shelter-result"), /The assistant finished without asking ShelterFind/);

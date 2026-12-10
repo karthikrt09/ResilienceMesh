@@ -462,6 +462,18 @@ select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
 .risk-bar-stage[data-state="done"]::before { background: var(--green); }
 .risk-bar-stage:empty { display: none; }
 .risk-bar-details { font: inherit; font-size: 0.82rem; font-weight: 700; color: var(--white); background: none; border: 0; padding: 2px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+/* The same bar for the other statuses: calm for NO_IDENTIFIED_RISK (not an all-clear),
+   grey-amber for UNKNOWN (never safe). */
+.risk-bar[data-status="NO_IDENTIFIED_RISK"] { border-color: rgba(94, 234, 212, 0.6); background: linear-gradient(90deg, rgba(8, 52, 62, 0.97), rgba(8, 30, 48, 0.97)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 22px rgba(94, 234, 212, 0.12); }
+.risk-bar[data-status="NO_IDENTIFIED_RISK"] .risk-bar-icon { background: rgba(94, 234, 212, 0.18); color: #a8f3e4; font-family: Georgia, serif; font-style: italic; }
+.risk-bar[data-status="NO_IDENTIFIED_RISK"] .risk-bar-kicker { color: #a8f3e4; }
+.risk-bar[data-status="NO_IDENTIFIED_RISK"] .risk-bar-source { color: #cfe7e4; }
+.risk-bar[data-status="NO_IDENTIFIED_RISK"] .risk-bar-stage { color: #d9f1ee; }
+.risk-bar[data-status="UNKNOWN"] { border-color: rgba(255, 201, 120, 0.6); background: linear-gradient(90deg, rgba(48, 52, 66, 0.97), rgba(30, 34, 48, 0.97)); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 22px rgba(255, 201, 120, 0.1); }
+.risk-bar[data-status="UNKNOWN"] .risk-bar-icon { background: rgba(255, 201, 120, 0.18); color: #ffd79a; }
+.risk-bar[data-status="UNKNOWN"] .risk-bar-kicker { color: #ffd79a; }
+.risk-bar[data-status="UNKNOWN"] .risk-bar-source { color: #dde1ea; }
+.risk-bar[data-status="UNKNOWN"] .risk-bar-stage { color: #e8ebf2; }
 #agent-app[data-started="true"]:has(#risk-bar:not([hidden])) .ask-box .ns-msgs { height: max(300px, calc(100vh - 400px)); }
 
 /* Verified cards stay short: the rest folds under "Details, sources and freshness". */
@@ -610,6 +622,7 @@ select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
   .risk-bar-source { display: none; }
   .risk-bar-signal { font-size: 0.9rem; }
   .risk-bar-side { grid-column: 1 / -1; flex-direction: row; justify-content: space-between; align-items: center; }
+  .risk-bar-stage { white-space: normal; min-width: 0; }
   .shelter-row { grid-template-columns: minmax(0, 1fr) auto; }
   .shelter-row-tags { grid-column: 1; grid-row: 2; }
 }

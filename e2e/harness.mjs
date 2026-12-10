@@ -327,8 +327,9 @@ export async function askResilienceMesh(page, placeId, answer, { onCard, weather
     text: await fullText(page, "#rm-result"),
     cards,
     weatherCard: cards.includes("fireweather"),
-    weatherStatus: await page.getAttribute("#rm-weather-result", "data-status"),
-    weatherText: await fullText(page, "#rm-weather-result"),
+    // No fire-weather card is placed without a risk signal (ADR-030 amendment).
+    weatherStatus: await page.evaluate(() => document.querySelector("#rm-weather-result")?.dataset.status ?? null),
+    weatherText: await page.locator("#rm-weather-result").count() ? await fullText(page, "#rm-weather-result") : "",
     shelterCard: cards.includes("shelterfind"),
     shelterOutcome: await page.getAttribute("#rm-shelter-result", "data-outcome"),
     shelterText: await fullText(page, "#rm-shelter-result"),

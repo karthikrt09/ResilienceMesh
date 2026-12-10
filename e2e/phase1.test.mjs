@@ -127,10 +127,11 @@ test("ResilienceMesh -> FireScan: consent first, then FireScan's RISK_SIGNAL_PRE
 
 test("ResilienceMesh -> FireScan: NO_IDENTIFIED_RISK and FireScan's own UNKNOWN reasons pass through", async () => {
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
-  const none = await askResilienceMesh(page, "demo-laurel-flats", "Always allow", { weatherAnswer: "Always allow" });
+  const none = await askResilienceMesh(page, "demo-laurel-flats", "Always allow");
   assert.equal(none.status, "NO_IDENTIFIED_RISK");
   assert.match(none.text, /not a statement that the area is safe/);
-  // "Always allow" remembers FireScan and FireWeather for this visit: no new card.
+  assert.equal(none.weatherCard, false, "no risk signal, so FireWeather is not asked");
+  // "Always allow" remembers FireScan for this visit: no new card (FireWeather is not asked).
   for (const [place, name, reason] of [["demo-granite-gap", "Granite Gap", "OUT_OF_COVERAGE"], ["demo-dry-creek-bend", "Dry Creek Bend", "SOURCE_STALE"]]) {
     const before = await page.locator(".ns-consent").count();
     await waitIdle(page);
@@ -154,8 +155,10 @@ test("ResilienceMesh -> FireScan: Decline sends nothing to FireScan and shows UN
   assert.equal(result.reason, "CONSENT_DECLINED");
   assert.match(result.text, /Do not assume it is safe/);
   assert.match(await page.locator("#activity-list").textContent(), /You declined\. Nothing was sent to FireScan\./);
-  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["failed", "skipped", "done", "skipped", "done"]);
-  assert.deepEqual(await env.servers.firescan.requests(), []);
+  assert.deepEqual(await page.locator("#progress li").evaluateAll((items) => items.map((item) => item.dataset.state)), ["failed", "skipped", "skipped", "skipped", "done"]);
+  // Only requests from ResilienceMesh's page count: a FireScan page left by an earlier test
+  // may still load its own files.
+  assert.deepEqual((await env.servers.firescan.requests()).filter((r) => r.origin !== new URL(URLS.firescan).origin), []);
   assert.deepEqual(errors, []);
   await context.close();
 });
@@ -191,12 +194,18 @@ test("ResilienceMesh on a phone: no sideways scrolling, and the result comes int
   await page.evaluate(() => window.scrollTo(0, 0));
   const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow");
   assert.equal(result.status, "RISK_SIGNAL_PRESENT");
-  await page.waitForTimeout(800);
+  // The view scrolls smoothly to the newest card: wait for it to settle under the pinned bar.
+  await page.waitForFunction(() => {
+    const bar = document.querySelector("#risk-bar").getBoundingClientRect();
+    const box = document.querySelector("#rm-shelters").getBoundingClientRect();
+    return bar.top >= 0 && bar.top < 250 && box.top >= bar.bottom - 4 && box.top < 500;
+  }, null, { timeout: 5000 }).catch(() => {});
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, "The page scrolls sideways on a phone.");
-  // The answer opens at the newest card, the shelters, and the risk stays pinned at the top
-  // of the screen (ADR-029).
+  // The answer opens at the newest card, the shelters, and the risk bar stays in view above
+  // it: pinned at the top, or in its own place when the conversation was already in view
+  // (ADR-029).
   const bar = await page.locator("#risk-bar").boundingBox();
-  assert.ok(bar && bar.y >= 0 && bar.y < 120, "The risk bar is at the top of the screen.");
+  assert.ok(bar && bar.y >= 0 && bar.y < 250, `The risk bar is near the top of the screen: ${JSON.stringify(bar)}`);
   const box = await page.locator("#rm-shelters").boundingBox();
   assert.ok(box && box.y < 844 && box.y + box.height > 0, "The shelters are not in view after the answer.");
   assert.ok(box.y >= bar.y + bar.height - 4 && box.y < 500, "The answer opens at the start of the shelters, under the risk bar.");

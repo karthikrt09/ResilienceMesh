@@ -152,28 +152,36 @@ test("ResilienceMesh risk branch: FireScan's RISK_SIGNAL_PRESENT, then a second 
   await context.close();
 });
 
-test("ResilienceMesh no-risk and unknown branches: ShelterFind is never contacted and no second card appears", async () => {
+test("ResilienceMesh no-risk and unknown branches: FireWeather and ShelterFind are never contacted and no second card appears", async () => {
   await env.servers.shelterfind.clearLog();
+  await env.servers.fireweather.clearLog();
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
   for (const [place, status] of [["demo-laurel-flats", "NO_IDENTIFIED_RISK"], ["demo-granite-gap", "UNKNOWN"], ["demo-dry-creek-bend", "UNKNOWN"]]) {
     const result = await askResilienceMesh(page, place, "Allow");
     assert.equal(result.status, status, place);
     assert.equal(result.shelterCard, false, `${place}: no ShelterFind card`);
     assert.equal(result.shelterOutcome, "NOT_SHOWN");
-    assert.equal(await page.isVisible("#risk-bar"), false, `${place}: the risk bar is only for a risk signal`);
-    if (place === "demo-laurel-flats") {
-      // Mockup B: no evacuation signal, but a Red Flag Warning: an amber card stands alone,
-      // with no red bar and no shelter search (ADR-030).
-      assert.equal(result.weatherStatus, "RISK_SIGNAL_PRESENT");
-      assert.match(result.weatherText, /Red Flag Warning/);
-      assert.match(result.weatherText, /not a fire or an evacuation order/);
-    }
+    // The pinned bar shows every status: calm for no identified risk, never an all-clear;
+    // grey for unknown, never safe.
+    assert.equal(await page.isVisible("#risk-bar"), true, `${place}: the bar stays on top`);
+    assert.equal(await page.getAttribute("#risk-bar", "data-status"), status);
+    const bar = await page.innerText("#risk-bar");
+    assert.match(bar, status === "UNKNOWN" ? /Status unknown[\s\S]*never means safe/i : /No identified risk[\s\S]*Not an all-clear/i);
+    assert.match(bar, /Fire weather and shelters: not needed/);
+    assert.match(bar, /call 911/);
+    // FireWeather only on a risk signal (ADR-030 amendment): no card, no request.
+    assert.equal(result.weatherCard, false, `${place}: no FireWeather card`);
+    assert.equal(await page.isVisible("#rm-weather"), false);
+    assert.equal(await page.getAttribute('#progress [data-step="weather"]', "data-state"), "skipped");
+    assert.match(await page.locator("#activity-list").textContent(), new RegExp(`did not ask FireWeather: FireScan reported ${status}`));
     assert.match(result.shelterText, /only when FireScan reports a risk signal/);
     if (status === "UNKNOWN") assert.match(result.shelterText, /never means safe/);
     assert.equal(await page.getAttribute('#progress [data-step="shelters"]', "data-state"), "skipped");
     assert.match(await page.locator("#activity-list").textContent(), new RegExp(`did not ask ShelterFind: FireScan reported ${status}`));
   }
   assert.deepEqual(await env.servers.shelterfind.requests(), [], "ShelterFind was contacted without a risk signal.");
+  assert.deepEqual(await env.servers.fireweather.requests(), [], "FireWeather was contacted without a risk signal.");
+  assert.equal(await page.getAttribute("#mesh-fireweather", "data-state"), "idle");
   assert.equal(await page.getAttribute("#mesh-firescan", "data-state"), "answered");
   assert.equal(await page.getAttribute("#mesh-shelterfind", "data-state"), "idle", "the mesh never shows ShelterFind as asked");
   assert.deepEqual(errors, []);

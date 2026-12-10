@@ -185,13 +185,13 @@ test("ResilienceMesh: a real place asks FireScan's live check after consent and 
   await page.waitForSelector("#ns-msgs .ns-consent.consent-waiting", { timeout: 5000 });
   assert.equal(await page.innerText("#agent-state-firescan"), "Needs your OK");
   await card.getByRole("button", { name: "Allow", exact: true }).click();
-  await allowNextCard(page, 1, "localhost:8084");
   await waitForStatus(page, "#rm-result");
-  // FireWeather read the (faked) National Weather Service for the same real place.
-  assert.equal(await page.getAttribute("#rm-weather-result", "data-status"), "NO_IDENTIFIED_RISK");
-  assert.match(await fullText(page, "#rm-weather-result"), /Ojai, Ventura County \(real place, checked at its centre point\)/);
-  assert.match(await fullText(page, "#rm-weather-result"), /LIVE · National Weather Service alerts read/);
-  assert.ok(seen.nws >= 1, "FireWeather read the NWS");
+  // No risk signal: FireWeather is not asked (ADR-030 amendment), and the calm bar stays on top.
+  assert.equal(await page.locator(".ns-consent").count(), 1, "no FireWeather or ShelterFind card");
+  assert.equal(await page.isVisible("#rm-weather"), false);
+  assert.ok(!seen.nws, "the NWS was not read");
+  assert.equal(await page.getAttribute("#risk-bar", "data-status"), "NO_IDENTIFIED_RISK");
+  assert.match(await page.innerText("#risk-bar"), /No identified risk · Ojai, Ventura County[\s\S]*Not an all-clear[\s\S]*live official data/i);
   assert.equal(await page.getAttribute("#rm-result", "data-status"), "NO_IDENTIFIED_RISK");
   const text = await fullText(page, "#rm-result");
   assert.match(text, /LIVE · official public data/);
@@ -243,7 +243,6 @@ test("ResilienceMesh: any California city picked in the ask box goes to FireScan
   await card.waitFor({ timeout: 10000 });
   assert.match(await card.innerText(), /Porterville \(live-porterville\)/);
   await card.getByRole("button", { name: "Allow", exact: true }).click();
-  await allowNextCard(page, 1, "localhost:8084");
   await waitForStatus(page, "#rm-result");
   assert.match(await fullText(page, "#rm-result"), /Porterville, Tulare County/);
   assert.match(await fullText(page, "#rm-result"), /LIVE · official public data/);

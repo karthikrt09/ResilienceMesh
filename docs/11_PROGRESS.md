@@ -246,3 +246,9 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 - ResilienceMesh asks FireWeather after FireScan on every check, with its own Allow card. A gold card shows the alerts; on a risk signal the red bar gains one gold fire-weather line. Shelters still depend only on FireScan.
 - Tests: 161 unit (18 new FireWeather tests, all from saved NWS responses), 42 browser (new `e2e/fireweather.test.mjs`; the ResilienceMesh flows now include the FireWeather card). Lint and build checks pass. axe-core: 0 violations on all four sites, their flows and every overlay tab at 1280, 390 and 320 px.
 - Next action: the owner connects the Cloudflare Worker `fireweather-demo` (root directory `apps/fireweather`), then a hosted check of all four sites. After that, Phase 6 hardening and submission.
+
+## 2026-12-10: FireWeather only on a risk signal; a status bar for every answer
+- Owner requests: run FireWeather only when there is risk, like ShelterFind (ADR-030 amendment), and show the bar on top for no-risk answers too while the page works (ADR-029 amendment).
+- ResilienceMesh's page now declines any FireWeather request unless FireScan reported `RISK_SIGNAL_PRESENT`; nothing is sent. The pinned bar shows for every FireScan answer: red (risk), calm teal (no identified risk, "Not an all-clear") or grey (unknown, "never means safe").
+- Tests: 162 unit, 42 browser (the no-risk and unknown flows check the bar and that FireWeather gets no request; two timing-sensitive checks now wait for the real condition). axe-core: 0 violations for all three bar states at 1280, 390 and 320 px.
+- Hosting: `fireweather-demo` Worker set to the branch and `apps/fireweather`; a build was triggered. Next: owner confirms the FireWeather build, redeploys ResilienceMesh, then a hosted check of all four sites.

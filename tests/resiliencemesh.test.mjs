@@ -456,7 +456,7 @@ test("progress: the shelter step is skipped without risk, waits for approval wit
   assert.equal(progressSteps(atRisk, true).length, 3);
 });
 
-// ---- WeatherObserver: FireWeather on every check, fire weather only (ADR-030) -------
+// ---- WeatherObserver: FireWeather only on a risk signal, fire weather only (ADR-030) ---
 
 const { WeatherObserver, WEATHER_SKIP_REASONS } = await import(kit.url("js/weather-observer.js"));
 const weatherEngine = await import(new URL("../apps/fireweather/js/weather-engine.js", import.meta.url).href);
@@ -467,12 +467,31 @@ const WEATHER_CARD = { peerLabel: "FireWeather", peerOrigin: WEATHER_HOST, reque
 /**
  * A WeatherObserver logging into an array.
  *
+ * :param status: The status FireScan reported this turn (default: a risk signal).
  * :return: {weather, log}.
  */
-function weatherTurn() {
+function weatherTurn(status = "RISK_SIGNAL_PRESENT") {
   const log = [];
-  return { weather: new WeatherObserver(FIREWEATHER, (state, text) => log.push({ state, text })), log };
+  return { weather: new WeatherObserver(FIREWEATHER, (state, text) => log.push({ state, text }), () => status), log };
 }
+
+test("weather: asked only on a risk signal; otherwise declined by the page with no card", () => {
+  for (const status of ["NO_IDENTIFIED_RISK", "UNKNOWN", ""]) {
+    const { weather, log } = weatherTurn(status);
+    assert.equal(weather.gate(WEATHER_CARD), "decline", status);
+    assert.equal(weather.consentPending, false);
+    assert.equal(weather.outcome().reason, "NOT_NEEDED");
+    assert.match(log.at(-1).text, /Nothing was sent to FireWeather/);
+    // The runtime's own "declined" note for the page's decline is not the visitor's.
+    weather.onTrace({ kind: "consent", phase: "note", decision: "declined", peerOrigin: WEATHER_HOST });
+    assert.equal(weather.declined, false);
+    const step = progressSteps(new RiskObserver(FIRESCAN), true, undefined, weather)[2];
+    assert.deepEqual([step.state, step.detail], ["skipped", "Not needed: no risk signal"]);
+  }
+  const { weather } = weatherTurn();
+  assert.equal(weather.gate(WEATHER_CARD), null);
+  assert.equal(weather.gate(SHELTER_CARD), null);
+});
 
 test("weather: the card waits for the visitor, then the validated result is shown unchanged", () => {
   const { weather, log } = weatherTurn();

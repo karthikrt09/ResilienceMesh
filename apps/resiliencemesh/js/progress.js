@@ -1,5 +1,5 @@
 // The progress strip under the Ask button: approve -> FireScan checks -> FireWeather checks
-// (every check, ADR-030) -> shelters (only on a risk signal, ADR-023) -> result. Pure: it reads the observers and returns plain data,
+// (only on a risk signal, ADR-030 amendment) -> shelters (only on a risk signal, ADR-023) -> result. Pure: it reads the observers and returns plain data,
 // so Node tests check every state.
 
 /**
@@ -72,7 +72,8 @@ export function progressSteps(observer, finished, shelter, weather) {
  * :return: {key, label, state, detail}.
  */
 function weatherStep(weather, finished) {
-  const step = { key: "weather", label: "FireWeather checks", state: "todo", detail: "Fire-weather alerts" };
+  const step = { key: "weather", label: "FireWeather checks", state: "todo", detail: "Only if a risk signal is present" };
+  if (weather.gated) return { ...step, state: "skipped", detail: "Not needed: no risk signal" };
   if (weather.declined) return { ...step, state: "failed", detail: "Declined" };
   const outcome = weather.outcome();
   if (outcome.kind === "result") return { ...step, state: "done", detail: outcome.result.alerts.length ? outcome.result.alerts[0].event : outcome.result.status };
@@ -81,6 +82,7 @@ function weatherStep(weather, finished) {
     if (weather.allowed || weather.peerStarted || weather.receipt) return { ...step, state: "active", detail: "Checking…" };
     return step;
   }
+  if (outcome.reason === "NOT_NEEDED") return { ...step, state: "skipped", detail: "Not needed: no risk signal" };
   return { ...step, state: "failed", detail: outcome.reason === "NOT_CONSULTED" ? "Not asked" : "No answer" };
 }
 

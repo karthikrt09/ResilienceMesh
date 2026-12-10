@@ -1,7 +1,10 @@
 // Follows FireWeather's part of one assistant turn (ADR-030). Pure logic with no DOM, so
 // Node tests drive it.
 //
-// ResilienceMesh asks FireWeather on every check, after FireScan, with its own consent card.
+// ResilienceMesh asks FireWeather only when FireScan has reported RISK_SIGNAL_PRESENT in this
+// turn, as for ShelterFind (ADR-030 amendment). Any other FireWeather request is declined by
+// the page before the consent card appears, so nothing is sent. When it is asked, it has its
+// own consent card.
 // The card shown comes only from FireWeather's structured check_fire_weather receipt,
 // validated against the FireWeatherResult contract, never from model text. FireWeather's
 // answer is fire weather only: it never changes FireScan's status or decides on shelters.
@@ -14,6 +17,7 @@ export const WEATHER_STATUSES = ["RISK_SIGNAL_PRESENT", "NO_IDENTIFIED_RISK", "U
  * Why ResilienceMesh shows no FireWeather result for a turn.
  */
 export const WEATHER_SKIP_REASONS = {
+  NOT_NEEDED: "FireWeather was not asked: fire weather is checked only when FireScan reports a risk signal.",
   CONSENT_DECLINED: "You declined to contact FireWeather, so fire weather was not checked. That never means there is no alert.",
   SOURCE_UNAVAILABLE: "FireWeather could not be reached or did not answer, so fire weather is unknown.",
   MALFORMED_RESPONSE: "FireWeather's answer did not match the FireWeatherResult contract, so it is not shown.",
@@ -24,11 +28,13 @@ export class WeatherObserver {
   /**
    * :param peer: FireWeather's identity: {origin, label, actionName}.
    * :param log: (state, text) => void, adds a line to the shared activity feed.
+   * :param riskStatus: () => the status FireScan reported this turn, or "" when none.
    */
-  constructor(peer, log) {
+  constructor(peer, log, riskStatus = () => "") {
     this.peer = peer;
     this.host = new URL(peer.origin).host;
     this.log = log;
+    this.riskStatus = riskStatus;
     this.reset();
   }
 
@@ -37,6 +43,8 @@ export class WeatherObserver {
    */
   reset() {
     this.involved = false;
+    this.gated = false;
+    this.gatedStatus = "";
     this.consentPending = false;
     this.allowed = false;
     this.declined = false;
@@ -53,6 +61,23 @@ export class WeatherObserver {
    */
   isPeer(hostOrOrigin) {
     return hostOrOrigin === this.host || hostOrOrigin === this.peer.origin;
+  }
+
+  /**
+   * Decide a FireWeather consent request before the card is shown.
+   *
+   * :param info: The card's info (peerLabel, peerOrigin host, requestText).
+   * :return: "decline" when the page declines it itself; null when the visitor decides.
+   */
+  gate(info) {
+    if (!this.isPeer(info?.peerOrigin)) return null;
+    this.involved = true;
+    const status = this.riskStatus() || "";
+    if (status === "RISK_SIGNAL_PRESENT") return null;
+    this.gated = true;
+    this.gatedStatus = status || "no FireScan answer";
+    this.log("info", `ResilienceMesh did not ask FireWeather: FireScan reported ${this.gatedStatus}, and fire weather is checked only when a risk signal is present. Nothing was sent to FireWeather.`);
+    return "decline";
   }
 
   /**
@@ -117,7 +142,7 @@ export class WeatherObserver {
     if (!ev || typeof ev !== "object") return;
     if (ev.kind === "consent" && ev.phase === "note" && ev.decision === "declined" && this.isPeer(ev.peerOrigin)) {
       this.involved = true;
-      if (!this.declined) {
+      if (!this.gated && !this.declined) {
         this.declined = true;
         this.consentPending = false;
         this.log("warn", "You declined. Nothing was sent to FireWeather.");
@@ -152,10 +177,11 @@ export class WeatherObserver {
   /**
    * What the fire-weather card shows for the turn.
    *
+   * :param riskStatus: FireScan's status for the turn; defaults to the constructor's.
    * :return: {kind: "result", result} with the validated FireWeatherResult, or
    *   {kind: "skipped", reason, detail}.
    */
-  outcome() {
+  outcome(riskStatus = this.riskStatus()) {
     const receipt = this.receipt;
     if (receipt && receipt.status === "succeeded") {
       try {
@@ -172,6 +198,7 @@ export class WeatherObserver {
     }
     if (this.declined) return { kind: "skipped", reason: "CONSENT_DECLINED", detail: "" };
     if (this.failure) return { kind: "skipped", reason: "SOURCE_UNAVAILABLE", detail: this.failure };
+    if (this.gated || riskStatus !== "RISK_SIGNAL_PRESENT") return { kind: "skipped", reason: "NOT_NEEDED", detail: riskStatus || "" };
     return { kind: "skipped", reason: "NOT_CONSULTED", detail: "" };
   }
 }

@@ -1,7 +1,7 @@
 // ResilienceMesh's page script (ADR-026: chat first). The visitor asks in the assistant's
 // own chat box; place suggestions there compose an exact question. The assistant asks
 // FireScan through the runtime's peer loading after the visitor approves, then FireWeather
-// for fire-weather alerts on every check (ADR-030), and, only when FireScan reports a risk
+// for fire-weather alerts (ADR-030) and, only when FireScan reports a risk
 // signal, ShelterFind (ADR-023). FireScan's structured result
 // and ShelterFind's shelters, from their shared read actions, appear as verified cards in
 // the conversation, with sources and freshness, or ResilienceMesh's own UNKNOWN when there
@@ -15,7 +15,7 @@ import { WEATHER_SKIP_REASONS, WeatherObserver } from "./weather-observer.js";
 import { renderWeatherResult, weatherBarLine } from "./weather-view.js";
 import { formatShelterTime, renderShelterResult } from "./shelter-view.js";
 import { needsApproval, progressSteps } from "./progress.js";
-import { formatTime, renderRiskResult, renderUnknown } from "./result-view.js";
+import { REASON_TEXT, formatTime, renderRiskResult, renderUnknown } from "./result-view.js";
 import { placeMapInResult, showRiskMap } from "./risk-map.js";
 import { renderActivity } from "./activity-log.js";
 import { watchMarkupReplies, watchMockReplies } from "./chat-tidy.js";
@@ -120,8 +120,9 @@ function riskStatus() {
   return outcome.kind === "result" ? outcome.result.status : "";
 }
 const shelters = new ShelterObserver(SHELTERFIND, (state, text) => observer.step(state, text), riskStatus);
-// FireWeather on every check (ADR-030): fire weather only, never an evacuation status.
-const weather = new WeatherObserver(FIREWEATHER, (state, text) => observer.step(state, text));
+// FireWeather only on FireScan's risk branch, like ShelterFind (ADR-030 amendment): fire
+// weather only, never an evacuation status.
+const weather = new WeatherObserver(FIREWEATHER, (state, text) => observer.step(state, text), riskStatus);
 let lastFinished = false;
 
 /**
@@ -178,7 +179,7 @@ function drawAgents(finished) {
     const node = document.querySelector(`#mesh-${name}`);
     if (node) node.dataset.state = state;
   }
-  drawRiskBar(states.shelterfind, finished);
+  drawRiskBar(states, finished);
   const used = Object.values(states).filter((state) => state !== "idle").length;
   const waiting = Object.values(states).includes("waiting");
   const behindState = document.querySelector("#behind-state");
@@ -187,46 +188,77 @@ function drawAgents(finished) {
 }
 
 /**
- * The pinned risk bar (ADR-029): while this question's answer is FireScan's
- * RISK_SIGNAL_PRESENT, the place, the official signal, its source and time stay in view above
- * the conversation, with where the shelter search stands. Hidden for any other status.
+ * The pinned status bar (ADR-029, extended): as soon as FireScan's answer arrives, the place,
+ * its status, the source and time stay in view above the conversation while the rest of the
+ * question runs. Red for RISK_SIGNAL_PRESENT (with fire weather and the shelter stage), calm
+ * for NO_IDENTIFIED_RISK (never worded as an all-clear) and grey for UNKNOWN (never safe).
  *
- * :param shelterState: ShelterFind's state (idle, waiting, asking, answered, declined, failed).
+ * :param states: Each partner's state (idle, waiting, asking, answered, declined, failed).
  * :param finished: True when the turn has ended.
  */
-function drawRiskBar(shelterState, finished) {
+function drawRiskBar(states, finished) {
   if (!riskBar) return;
   const outcome = observer.outcome();
-  const result = outcome.kind === "result" && outcome.result.status === "RISK_SIGNAL_PRESENT" ? outcome.result : null;
-  riskBar.hidden = !result;
-  if (!result) return;
-  const place = result.location?.resolved ? result.location.label : result.query;
+  // FireScan's own UNKNOWN reasons (declined, no answer) are final only at the end of the turn.
+  const show = outcome.kind === "result" || (finished && observer.relevant());
+  riskBar.hidden = !show;
+  if (!show) return;
+  const result = outcome.kind === "result" ? outcome.result : null;
+  const status = result ? result.status : "UNKNOWN";
+  riskBar.dataset.status = status;
+  const place = result ? (result.location?.resolved ? result.location.label : result.query) : "";
+  const at = place ? ` · ${place}` : "";
+  const icon = riskBar.querySelector(".risk-bar-icon");
+  if (icon) icon.textContent = { RISK_SIGNAL_PRESENT: "!", NO_IDENTIFIED_RISK: "i", UNKNOWN: "?" }[status];
+  const weatherNode = riskBar.querySelector("#risk-bar-weather");
+  const stageNode = riskBar.querySelector("#risk-bar-stage");
+  const mode = result ? (result.mode === "live" ? "live official data" : "synthetic demo data") : "";
+  if (status !== "RISK_SIGNAL_PRESENT") {
+    const source = result?.sources?.[0];
+    const sourceText = source ? `Source: ${source.name}${source.updatedAt ? ` · updated ${formatTime(source.updatedAt)}` : ""} · ${mode} · ` : mode ? `${mode} · ` : "";
+    if (status === "NO_IDENTIFIED_RISK") {
+      riskBar.querySelector("#risk-bar-title").textContent = `No identified risk${at}`;
+      riskBar.querySelector("#risk-bar-signal").textContent = "No official evacuation order or warning found here. Not an all-clear: conditions change fast.";
+    } else {
+      riskBar.querySelector("#risk-bar-title").textContent = `Status unknown${at}`;
+      // The first sentence of the first reason keeps the bar short; the card has the rest.
+      const reason = result ? (result.unknownReasons || []).map((code) => REASON_TEXT[code]).filter(Boolean)[0] : RM_UNKNOWN_REASONS[outcome.reason];
+      const why = reason ? reason.split(/(?<=\.)\s/)[0] : "";
+      riskBar.querySelector("#risk-bar-signal").textContent = `${why ? `${why} ` : ""}Unknown never means safe: check official alerts.`;
+    }
+    riskBar.querySelector("#risk-bar-source").textContent = `${sourceText}In immediate danger, call 911.`;
+    if (weatherNode) weatherNode.hidden = true;
+    // Fire weather and shelters are asked only on a risk signal (ADR-023, ADR-030 amendment).
+    stageNode.dataset.state = finished ? "off" : "asking";
+    stageNode.textContent = finished ? "Fire weather and shelters: not needed" : "Finishing the answer…";
+    return;
+  }
   const [signal, ...others] = result.signals;
-  riskBar.querySelector("#risk-bar-title").textContent = `Risk signal present · ${place}`;
+  riskBar.querySelector("#risk-bar-title").textContent = `Risk signal present${at}`;
   riskBar.querySelector("#risk-bar-signal").textContent = signal
     ? `${signal.officialLabel} — zone ${signal.zoneId}${others.length ? ` (+${others.length} more)` : ""}. Follow official instructions.`
     : "Follow official instructions for your area.";
   const source = signal ? `Source: ${signal.sourceName}${signal.updatedAt ? ` · updated ${formatTime(signal.updatedAt)}` : ""} · ` : "";
-  riskBar.querySelector("#risk-bar-source").textContent = `${source}${result.mode === "live" ? "live official data" : "synthetic demo data"} · In immediate danger, call 911.`;
+  riskBar.querySelector("#risk-bar-source").textContent = `${source}${mode} · In immediate danger, call 911.`;
   // FireWeather's alert, if any, as one more line: fire weather, never the evacuation status.
   const weatherResult = weather.outcome();
   const weatherLine = weatherResult.kind === "result" ? weatherBarLine(weatherResult.result) : "";
-  const weatherNode = riskBar.querySelector("#risk-bar-weather");
   if (weatherNode) {
     weatherNode.textContent = weatherLine;
     weatherNode.hidden = !weatherLine;
   }
   const found = shelters.receipt ? shelters.outcome(result.status) : null;
   const count = found?.kind === "result" ? found.result.shelters.length : 0;
-  const stage = {
+  // Fire weather is asked first on the risk branch: say so while it waits or runs.
+  const weatherStage = { waiting: ["waiting", "Fire weather: needs your OK"], asking: ["asking", "Fire weather: checking…"] }[states.fireweather];
+  const stage = weatherStage && states.shelterfind === "idle" ? weatherStage : {
     waiting: ["waiting", "Shelters: needs your OK"],
     asking: ["asking", "Shelters: searching…"],
     declined: ["off", "Shelters: you declined"],
     failed: ["off", "Shelters: no answer"],
     answered: count ? ["done", `${count} open shelter${count === 1 ? "" : "s"} found`] : ["off", "No open shelter found"],
     idle: finished ? ["off", "Shelters: not asked yet"] : ["asking", "Shelters: next"],
-  }[shelterState] || ["off", ""];
-  const stageNode = riskBar.querySelector("#risk-bar-stage");
+  }[states.shelterfind] || ["off", ""];
   stageNode.dataset.state = stage[0];
   stageNode.textContent = stage[1];
 }
@@ -346,6 +378,14 @@ function showRisk(outcome) {
 let shownWeatherKey = "";
 function showWeather() {
   const outcome = weather.outcome();
+  // Not needed (no risk signal): no fire-weather card at all; the progress step says why.
+  if (outcome.kind !== "result" && outcome.reason === "NOT_NEEDED") {
+    weatherBox.hidden = true;
+    weatherOutput.replaceChildren();
+    weatherOutput.dataset.status = "NOT_NEEDED";
+    shownWeatherKey = "";
+    return;
+  }
   const key = outcome.kind === "result" ? `result|${outcome.result.status}|${outcome.result.generatedAt}` : `skipped|${outcome.reason}|${outcome.detail}`;
   if (key === shownWeatherKey && !weatherBox.hidden) return;
   shownWeatherKey = key;
@@ -733,7 +773,7 @@ function chatSummary() {
     const fw = weather.outcome();
     const weatherText = fw.kind === "result"
       ? ` FireWeather answered ${fw.result.status}${fw.result.alerts.length ? ` (${fw.result.alerts[0].event}; fire weather, not an evacuation order)` : ""}.`
-      : ` FireWeather gave no result (${fw.reason}).`;
+      : fw.reason === "NOT_NEEDED" ? "" : ` FireWeather gave no result (${fw.reason}).`;
     const shelterText = found.kind === "result"
       ? ` ShelterFind answered ${found.result.outcome} (${found.result.shelters.length} open shelter${found.result.shelters.length === 1 ? "" : "s"}; nothing reserved).`
       : outcome.result.status === "RISK_SIGNAL_PRESENT" ? ` ShelterFind gave no result (${found.reason}).` : "";
@@ -763,9 +803,9 @@ function observe(engine) {
   });
   const consent = engine.onConsent;
   engine.onConsent = async (info) => {
-    // ShelterFind only on FireScan's risk branch: the page declines any other request
-    // itself, without a card, so nothing is sent (ADR-023).
-    const automatic = shelters.gate(info);
+    // FireWeather and ShelterFind only on FireScan's risk branch: the page declines any
+    // other request to them itself, without a card, so nothing is sent (ADR-023, ADR-030).
+    const automatic = weather.gate(info) || shelters.gate(info);
     if (automatic) {
       refresh(false);
       return automatic;

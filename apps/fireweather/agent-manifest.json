@@ -1,0 +1,82 @@
+{
+  "brand": "FireWeather Assistant",
+  "networks": [
+    {
+      "name": "fireweather",
+      "front_man": "fireweather_assistant",
+      "hocon": "./fireweather.network.json",
+      "description": "Check a California place for National Weather Service fire-weather alerts (Red Flag Warnings and Fire Weather Watches), with times and sources: fictional demo places (synthetic fixture alerts) or real places (live api.weather.gov data). Fire weather is not an evacuation order.",
+      "tags": [
+        "agentified-website",
+        "wildfire",
+        "fire-weather",
+        "california",
+        "demo-fixture-data"
+      ],
+      "sample_queries": [
+        "Is there a Red Flag Warning near Cedar Hollow?",
+        "Check demo-granite-gap for fire weather alerts.",
+        "Any fire weather watch for Paradise right now?",
+        "Which places can you check?",
+        "Does a Red Flag Warning mean I must evacuate?",
+        "Can you book a shelter for me?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://mock",
+    "mock": true,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "FireWeather calls no other site. Other agent sites may call its network; it shares read-only actions through its bridge."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "fireweather",
+    "front_man": "fireweather_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#8a5300"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "fireweather",
+        "front_man": "fireweather_assistant",
+        "aliases": [
+          "fireweather",
+          "fireweather_assistant"
+        ],
+        "url": "fireweather"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": true,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "check_fire_weather",
+      "list_places"
+    ]
+  }
+}

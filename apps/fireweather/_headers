@@ -1,0 +1,37 @@
+# Static-host headers (Cloudflare Pages / Netlify format). See ADR-007 and the official
+# skill's references/bundle_and_hosting.md "Static hosting".
+# Public agent artifacts: other sites' browsers must be able to read them (spec §3.3).
+/agent-manifest.json
+  Access-Control-Allow-Origin: *
+/fireweather.network.json
+  Access-Control-Allow-Origin: *
+/links.json
+  Access-Control-Allow-Origin: *
+/agent-mcp.json
+  Access-Control-Allow-Origin: *
+/.well-known/nsdeploy.json
+  Access-Control-Allow-Origin: *
+/.well-known/nsdeploy-agent.json
+  Access-Control-Allow-Origin: *
+# The runtime's sandbox worker.
+/runtime/sandbox-worker.js
+  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'
+# bridge/ must stay frameable: callers load bridge/action-bridge.html in a hidden frame.
+# Do not add X-Frame-Options or frame-ancestors anywhere on this site.
+# Code, styles and fonts: let the browser reuse them for 5 minutes (ADR-025). A partner's
+# runtime loads this site's bridge frame afresh for every shared action it calls, so
+# without this every call re-checks each module with the server, one after another.
+# Pages and agent artifacts above keep the host's default (always revalidated), so a new
+# deployment is seen at once; code may be up to 5 minutes old.
+/runtime/*
+  Cache-Control: public, max-age=300
+/js/*
+  Cache-Control: public, max-age=300
+/bridge/*
+  Cache-Control: public, max-age=300
+/css/*
+  Cache-Control: public, max-age=300
+/fonts/*
+  Cache-Control: public, max-age=86400
+/vendor/*
+  Cache-Control: public, max-age=86400

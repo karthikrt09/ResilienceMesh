@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Content-Security-Policy (spec section 4, docs/16 F4): scripts only from this site;
+       connections only to this site, the National Weather Service alerts API and the AI providers offered under
+       AI model settings (plus a local model on localhost). A router not listed here is
+       refused by the browser; add it here to offer it. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.weather.gov https://api.otari.ai https://eu.api.otari.ai https://otari.ai https://openrouter.ai https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.groq.com http://localhost:* http://127.0.0.1:*; frame-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FireWeather — California fire-weather alert check (demo)</title>
+  <meta name="description" content="FireWeather checks a California place for National Weather Service Red Flag Warnings and Fire Weather Watches. Demo places use synthetic data; not an official warning service.">
+  <meta name="theme-color" content="#071426">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/montserrat-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="js/fireweather-ui.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <!-- The FireWeather mark: wind and a flame inside the network's shield. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="fw-mark" viewBox="0 0 48 48">
+      <path d="M24 3 42 9.5V23c0 11.5-7.7 19.4-18 22.5C13.7 42.4 6 34.5 6 23V9.5Z" fill="rgba(255,201,60,0.08)" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M12 17h15a4 4 0 1 0-4-4M12 23h20a4 4 0 1 1-4 4" fill="none" stroke="#ffd166" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M22 28c3 3 4.5 5 4.5 7.5a4.5 4.5 0 0 1-9 0c0-2 1.5-4.5 4.5-7.5Z" fill="#ff7a45"/>
+    </symbol>
+    <symbol id="rm-mark-mini" viewBox="0 0 48 48"><path d="M24 3 42 9.5V23c0 11.5-7.7 19.4-18 22.5C13.7 42.4 6 34.5 6 23V9.5Z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><g fill="currentColor"><circle cx="24" cy="16" r="3.4"/><circle cx="16" cy="25" r="3.2"/><circle cx="32" cy="25" r="3.2"/><circle cx="24" cy="34" r="3.2"/></g></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-nav">
+    <nav class="wrap nav-row" aria-label="Main">
+      <a class="logo" href="#main" aria-label="FireWeather home"><svg aria-hidden="true"><use href="#fw-mark"/></svg><span>Fire<span class="logo-accent">Weather</span></span></a><span class="ca-badge" role="img" aria-label="California only" title="California only"><svg viewBox="0 0 14 16" aria-hidden="true" focusable="false"><path d="M1 .5h6v5.8l6 6.2v1.6l-1.2 1.6-3.2-.4-.6-1.6-3.2-2.2-1.6-2.8-.8-3.3L.6 3.2z" fill="currentColor"/></svg>CA</span>
+      <ul class="nav-links">
+        <li><a href="#data" data-open-tab="data">About the data</a></li>
+        <li><a href="#agents" data-open-tab="agents">For agents</a></li>
+      </ul>
+      <span class="status-pill" title="Demo places use synthetic alerts; real places read live National Weather Service alerts. Not an official warning service.">Demo · live NWS data in beta</span>
+      <button type="button" id="open-about" class="btn btn-ghost btn-sm" data-open-tab="about">ⓘ About</button>
+      <button type="button" id="open-ai-settings" class="btn btn-ghost btn-sm" data-open-tab="ai">⚙ AI model</button>
+    </nav>
+  </header>
+  <aside class="safety-banner" aria-label="Safety notice">
+    <div class="wrap"><strong>Demonstration only</strong>, not an official emergency-warning service. Follow official alerts and local authorities; in immediate danger, <strong>Call 911</strong>.</div>
+  </aside>
+
+  <main id="main">
+    <div id="agent-app" class="wrap chat-layout" data-started="false">
+      <section id="check" class="chat-main" aria-labelledby="ask-heading">
+        <div class="ask-hero">
+          <h1 id="ask-heading">Check <span class="gradient-text">fire weather</span> near you</h1>
+          <p class="lead">Red Flag Warnings and Fire Weather Watches from the National Weather Service, for any California place. Fire weather means fires can start and spread fast; it is not an evacuation order. <button type="button" class="lead-link" data-open-tab="about">About this demo, AI and data&nbsp;→</button></p>
+        </div>
+        <div id="assistant" class="ask-box">
+          <div data-ns-slot="chat"></div>
+          <ul id="ask-suggest" class="ask-suggest" hidden></ul>
+        </div>
+        <div class="ask-extras">
+          <div class="quick-actions"><span class="hint">Try:</span><div id="quick-actions" class="chips"></div></div>
+          <div class="ask-foot">
+            <ul class="trust-row" aria-label="How FireWeather answers">
+              <li><span aria-hidden="true">✓</span> Official NWS alerts, in their own words</li>
+              <li><span aria-hidden="true">⏱</span> Every alert with its times</li>
+              <li><span aria-hidden="true">?</span> Never says “safe”</li>
+            </ul>
+          </div>
+        </div>
+        <div id="verified-holder" hidden>
+          <article id="result-card" class="verified-card result-card" aria-labelledby="result-heading" hidden>
+            <h2 id="result-heading" class="verified-head"><span class="verified-tag">Verified result</span> <span class="hint">from FireWeather's own check, not AI text</span></h2>
+            <div id="result" class="result" tabindex="-1" aria-live="polite"></div>
+            <p id="live-note" class="fine-print" hidden>Live checks read the National Weather Service alerts service from your browser at the moment you ask. FireWeather stores nothing, and this is not an official warning service.</p>
+          </article>
+        </div>
+      </section>
+
+      <details id="behind" class="behind" open>
+        <summary class="behind-summary"><span class="behind-title">Behind the scenes</span> <span id="behind-state" class="behind-state">ready</span></summary>
+        <div class="behind-body">
+          <svg class="mesh mesh-site" viewBox="0 0 300 170" aria-hidden="true" focusable="false">
+            <defs><radialGradient id="mesh-glow"><stop offset="0" stop-color="#ffc93c" stop-opacity="0.4"/><stop offset="1" stop-color="#ffc93c" stop-opacity="0"/></radialGradient></defs>
+            <g class="mesh-planned"><path d="M150 85 70 24M150 85 230 24M150 85 70 146M150 85 230 146"/><circle cx="70" cy="24" r="7"/><circle cx="230" cy="24" r="7"/><circle cx="70" cy="146" r="7"/><circle cx="230" cy="146" r="7"/></g>
+            <g class="mesh-node mesh-caller"><path class="mesh-link" d="M150 85H60"/><circle class="mesh-ring" cx="44" cy="85" r="16"/><path class="mesh-icon" d="M36 79h16v10h-9l-4 4v-4h-3z"/><text x="44" y="117">This page</text></g>
+            <g class="mesh-node mesh-rm"><path class="mesh-link" d="M150 85H240"/><circle class="mesh-ring" cx="256" cy="85" r="16"/><g color="#35cfff"><use href="#rm-mark-mini" x="245" y="74" width="22" height="22"/></g><text x="256" y="117">ResilienceMesh</text></g>
+            <circle cx="150" cy="85" r="44" fill="url(#mesh-glow)"/>
+            <g id="mesh-hub" class="mesh-hub" data-state="idle" color="#ffc93c"><circle class="mesh-hub-ring" cx="150" cy="85" r="27"/><use href="#fw-mark" x="130" y="65" width="40" height="40"/></g>
+            <text class="mesh-planned-label" x="150" y="166">Any agent website can ask, after its visitor approves</text>
+          </svg>
+          <p class="behind-latest">Latest check: <b id="kpi-status" class="kpi-value">none yet</b> · <b id="kpi-checks">0</b> this visit</p>
+          <div class="behind-foot">
+            <button type="button" class="btn btn-ghost btn-sm" data-open-tab="activity">Activity log <span id="checks-count" class="hint"></span></button>
+            <button type="button" class="btn btn-ghost btn-sm" data-open-tab="agents">For agents</button>
+          </div>
+        </div>
+      </details>
+      <dialog id="info" class="info-overlay" aria-labelledby="info-title">
+        <div class="info-sheet">
+          <div class="info-head">
+            <h2 id="info-title" data-overlay-title>About this demo</h2>
+            <button type="button" class="btn btn-ghost btn-sm" data-overlay-close>✕ Close</button>
+          </div>
+          <div class="info-tabs" role="tablist" aria-label="Information">
+            <button type="button" role="tab" id="tab-about" aria-controls="panel-about" data-tab="about" data-title="About this demo">About</button>
+            <button type="button" role="tab" id="tab-data" aria-controls="data" data-tab="data" data-title="About the data">The data</button>
+            <button type="button" role="tab" id="tab-agents" aria-controls="agents" data-tab="agents" data-title="For agents">For agents</button>
+            <button type="button" role="tab" id="tab-ai" aria-controls="ai-model" data-tab="ai" data-title="AI model">AI model</button>
+            <button type="button" role="tab" id="tab-activity" aria-controls="activity" data-tab="activity" data-title="Checks this visit">Activity log</button>
+          </div>
+          <section id="panel-about" class="info-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-about" data-tab="about">
+            <div class="info-box"><p id="judge-note"><strong>For judges:</strong> type <kbd>demo</kbd> to list the fictional demo places, with repeatable synthetic alerts (Cedar Hollow and Laurel Flats have a Red Flag Warning). Any other place is real and checked live against the National Weather Service. Search <span id="place-count">1,600+</span> California cities and communities.</p></div>
+            <div class="info-box info-warn"><p class="ai-note"><strong>Experimental AI demo.</strong> AI answers can be wrong: check the verified result and the official sources it links, follow official emergency alerts, and call 911 if you are in danger. The default assistant is a built-in demo mock: nothing is sent to an AI provider. If you connect an AI provider such as Otari under ⚙ AI model, your messages go directly from your browser to that provider with your own key; its logging and retention follow your own account settings there. This site never sees or stores your key. FireWeather has no actions that change anything.</p></div>
+            <div class="info-box guidance-card">
+              <h3>Official guidance</h3>
+              <p>Demo places use synthetic alerts; live checks read the National Weather Service's public alerts. FireWeather is a demonstration, not an official emergency-warning service. A fire-weather alert is not an evacuation order: check your county's evacuation alerts too.</p>
+            <p><strong>In immediate danger, call 911</strong> and follow local authorities.</p>
+            <ul class="link-list">
+              <li><a href="https://www.caloes.ca.gov/" rel="noopener">Cal OES <span aria-hidden="true">↗</span></a></li>
+              <li><a href="https://www.weather.gov/" rel="noopener">National Weather Service <span aria-hidden="true">↗</span></a></li>
+              <li><a href="https://www.ready.gov/wildfires" rel="noopener">Ready.gov — Wildfires <span aria-hidden="true">↗</span></a></li>
+            </ul>
+          
+            </div>
+          </section>
+          <section id="data" class="info-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-data" data-tab="data" hidden>
+            <p><strong>Demo places (default):</strong> four fictional places with synthetic alerts shaped like National Weather Service alerts, at a fixed scenario time, so results are reproducible. Cedar Hollow and Laurel Flats have a Red Flag Warning, Granite Gap has none, and Dry Creek Bend's demo feed does not answer (UNKNOWN).</p>
+            <p><strong>Real places (live, beta):</strong> every California city and census-designated community, or any California coordinates, read at the moment you check from the <a href="https://www.weather.gov/documentation/services-web-api" rel="noopener">National Weather Service API</a> (api.weather.gov), US government open data. FireWeather asks for active <em>Red Flag Warnings</em> and <em>Fire Weather Watches</em> at the place's centre point; the service matches the point to its fire weather zones. Distance is never used.</p>
+            <ul class="data-sources">
+              <li><strong>Red Flag Warning</strong>: critical fire weather (strong wind, low humidity, heat) is happening now or soon.</li>
+              <li><strong>Fire Weather Watch</strong>: such conditions are possible in the next day or two.</li>
+              <li>Neither is a fire, an evacuation order or a warning to leave. Evacuation status comes only from official evacuation zones (see FireScan).</li>
+            </ul>
+            <p>Every result names the source, its update time, when FireWeather read it, the mode and its freshness. An error, a timeout or an out-of-date answer is UNKNOWN, never safe.</p>
+          </section>
+          <section id="agents" class="info-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-agents" data-tab="agents" hidden>
+            <p>Other agent websites can ask FireWeather at <code id="network-url">fireweather</code>, after their visitor approves. It shares two read-only actions: <code>check_fire_weather</code> and <code>list_places</code>.</p>
+            <p><a href="agent-manifest.json">agent-manifest.json</a> · <a href="fireweather.network.json">fireweather.network.json</a> · <a href="links.json">links.json</a></p>
+          </section>
+          <section id="ai-model" class="info-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-ai" data-tab="ai" hidden>
+            <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still read the official guidance.</p>
+            <div data-ns-slot="header"></div>
+            <details id="ai-settings" class="ai-settings" open><summary>⚙ AI model settings</summary><div data-ns-slot="settings"></div></details>
+            <details class="runtime-details"><summary>Runtime details</summary><div id="runtime-details-body"><div data-ns-slot="agents"></div></div></details>
+          
+          </section>
+          <section id="activity" class="info-panel" role="tabpanel" tabindex="0" aria-labelledby="tab-activity" data-tab="activity" hidden>
+            
+            <p id="checks-empty" class="hint">Each check appears here: the place, the status, demo or live data, and when.</p>
+            <ol id="checks-list" class="feed"></ol>
+          
+          </section>
+        </div>
+      </dialog>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap">
+      <p><a class="logo" href="#main" aria-label="FireWeather home"><svg aria-hidden="true"><use href="#fw-mark"/></svg><span>Fire<span class="logo-accent">Weather</span></span></a></p>
+      <p>FireWeather is a demonstration open agentic website built on the Worldwide Agentic Web MVP specification and its reference browser runtime (Apache-2.0). It is an independent site in the ResilienceMesh demonstration network. Alert data: National Weather Service (api.weather.gov), US government open data. Not affiliated with the National Weather Service, NOAA or any agency. Montserrat font: SIL Open Font License 1.1 (<a href="fonts/OFL.txt">license</a>). Otari and Mozilla are trademarks of Mozilla; they are named only as one AI provider visitors may choose. This is an independent project, not affiliated with or endorsed by Mozilla or Mozilla.ai.</p>
+    </div>
+  </footer>
+</body>
+</html>

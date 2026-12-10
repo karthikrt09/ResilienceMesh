@@ -1,0 +1,26 @@
+/* FireWeather page styles. The shared brand (colors, type, components, dark chat) is in
+   css/brand.css, copied from shared/css/brand.css. FireWeather keeps the network's navy
+   theme with a gold accent. */
+:root {
+  --accent: #ffc93c;        /* Gold */
+  --accent-strong: #ffb547; /* Amber */
+  --accent-ink: #8a5300;    /* white text on it: 6.4:1 */
+  --line: rgba(255, 201, 60, 0.16);
+  --line-strong: rgba(255, 201, 60, 0.34);
+}
+body {
+  background:
+    radial-gradient(1100px 560px at 85% -10%, rgba(255, 201, 60, 0.16), transparent 60%),
+    radial-gradient(900px 500px at -10% 10%, rgba(53, 207, 255, 0.07), transparent 60%),
+    var(--navy);
+  background-attachment: fixed;
+}
+.card > h2 { font-size: 1.1rem; margin: 0 0 12px; }
+.card p { margin: 0 0 10px; }
+.check-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.check-form button { justify-self: start; }
+@media (max-width: 640px) { .check-form { grid-template-columns: minmax(0, 1fr); } }
+.result { overflow-wrap: anywhere; }
+.result:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
+.table-scroll .sources { overflow-wrap: normal; }
+.result-empty { margin: 0; }

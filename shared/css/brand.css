@@ -275,6 +275,7 @@ ul.kpis, ol.steps-grid { list-style: none; margin-left: 0; padding-left: 0; }
 .kpi-value[data-status="RISK_SIGNAL_PRESENT"] { color: var(--risk); }
 .kpi-value[data-status="NO_IDENTIFIED_RISK"] { color: var(--green); }
 .kpi-value[data-status="UNKNOWN"] { color: var(--amber); }
+.kpi-value[data-status="FIRE_WEATHER_ALERT"] { color: #ffd166; }
 .live-link { stroke-dasharray: 10 6; animation: flow 1.6s linear infinite; }
 @keyframes flow { to { stroke-dashoffset: -32; } }
 
@@ -620,3 +621,19 @@ select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
   #agent-app .ask-box .ns-send { padding: 10px 16px; }
   .ask-box .ns-inputbar { padding-left: 10px; }
 }
+
+/* FireWeather's card (ADR-030): gold, never the red of an evacuation signal. */
+.weather-result .weather-badge { font-size: 1rem; }
+.status-badge.weather-risk_signal_present { background: rgba(255, 201, 60, 0.14); color: #ffd166; border: 1px solid #ffc93c; }
+.status-badge.weather-no_identified_risk { background: var(--none-bg); color: var(--none); border: 1px solid var(--none); }
+.status-badge.weather-unknown { background: var(--unknown-bg); color: var(--unknown); border: 1px solid var(--unknown); }
+.weather-alerts { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
+.weather-alert { color: var(--text); }
+.weather-event { color: #ffd166; }
+.weather-headline { display: block; font-size: 0.82rem; color: var(--muted); letter-spacing: 0.01em; margin-top: 2px; }
+.weather-detail { color: #ffe2b0; }
+.weather-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 4px 0 8px; font-size: 0.9rem; }
+.weather-facts dt { color: var(--muted); }
+.weather-facts dd { margin: 0; }
+.weather-sources { margin: 0 0 8px; padding-left: 18px; font-size: 0.9rem; }
+.weather-description, .weather-instruction { font-size: 0.9rem; }

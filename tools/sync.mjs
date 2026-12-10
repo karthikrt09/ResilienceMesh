@@ -13,12 +13,13 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RUNTIME = path.join(ROOT, "tools/agentify-website/runtime");
-export const APPS = ["resiliencemesh", "firescan", "shelterfind"];
+export const APPS = ["resiliencemesh", "firescan", "shelterfind", "fireweather"];
 const CONTRACTS = [
   // An entry with "apps" is copied only into those apps.
   { source: "contracts/fire-risk-result.schema.json", exportName: "FIRE_RISK_RESULT_SCHEMA", target: "js/contracts/fire-risk-result.schema.js", apps: ["firescan", "resiliencemesh"] },
   { source: "contracts/shelter-result.schema.json", exportName: "SHELTER_RESULT_SCHEMA", target: "js/contracts/shelter-result.schema.js", apps: ["shelterfind", "resiliencemesh"] },
   { source: "contracts/capacity-check.schema.json", exportName: "CAPACITY_CHECK_SCHEMA", target: "js/contracts/capacity-check.schema.js", apps: ["shelterfind", "resiliencemesh"] },
+  { source: "contracts/fire-weather-result.schema.json", exportName: "FIRE_WEATHER_RESULT_SCHEMA", target: "js/contracts/fire-weather-result.schema.js", apps: ["fireweather", "resiliencemesh"] },
   { source: "contracts/demo-hold-receipt.schema.json", exportName: "DEMO_HOLD_RECEIPT_SCHEMA", target: "js/contracts/demo-hold-receipt.schema.js", apps: ["shelterfind", "resiliencemesh"] },
 ];
 // Our own page modules shared by every site, copied unchanged into apps/<site>/<target>.
@@ -42,6 +43,8 @@ const SHARED = [
     target: `vendor/leaflet/${file}`,
     apps: ["firescan", "resiliencemesh"],
   })),
+  // FireWeather's result card, also used by ResilienceMesh (ADR-030).
+  { source: "shared/js/weather-view.js", target: "js/weather-view.js", apps: ["fireweather", "resiliencemesh"] },
   { source: "shared/css/brand.css", target: "css/brand.css" },
   // Montserrat (SIL Open Font License 1.1), self-hosted so no page contacts a font CDN.
   { source: "shared/fonts/OFL.txt", target: "fonts/OFL.txt" },

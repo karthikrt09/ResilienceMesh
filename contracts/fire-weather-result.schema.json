@@ -1,0 +1,86 @@
+{
+  "title": "fireweather.FireWeatherResult/v1",
+  "description": "Result of FireWeather's check_fire_weather (ADR-030). The scope is always fire weather: National Weather Service Red Flag Warnings and Fire Weather Watches. It is never an evacuation status. Uses only the JSON Schema subset the official browser runtime validates; optional fields are omitted instead of null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "scope", "status", "mode", "query", "location", "alerts", "unknownReasons", "sources", "scopeNote", "scenarioTime", "disclaimer", "generatedAt"],
+  "properties": {
+    "schema": { "type": "string", "enum": ["fireweather.FireWeatherResult/v1"] },
+    "scope": { "type": "string", "enum": ["FIRE_WEATHER"] },
+    "status": { "type": "string", "enum": ["RISK_SIGNAL_PRESENT", "NO_IDENTIFIED_RISK", "UNKNOWN"] },
+    "mode": { "type": "string", "enum": ["fixture", "live"] },
+    "query": { "type": "string", "maxLength": 200 },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resolved"],
+      "properties": {
+        "resolved": { "type": "boolean" },
+        "locationId": { "type": "string", "maxLength": 80 },
+        "label": { "type": "string", "maxLength": 200 },
+        "county": { "type": "string", "maxLength": 80 },
+        "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+        "lon": { "type": "number", "minimum": -180, "maximum": 180 }
+      }
+    },
+    "alerts": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["event", "headline", "zones", "senderName", "sent", "expires", "sourceName"],
+        "properties": {
+          "event": { "type": "string", "enum": ["Red Flag Warning", "Fire Weather Watch"] },
+          "headline": { "type": "string", "maxLength": 300 },
+          "nwsHeadline": { "type": "string", "maxLength": 300 },
+          "areaDesc": { "type": "string", "maxLength": 300 },
+          "zones": { "type": "array", "maxItems": 30, "items": { "type": "string", "maxLength": 20 } },
+          "senderName": { "type": "string", "maxLength": 120 },
+          "sent": { "type": "string", "maxLength": 40 },
+          "effective": { "type": "string", "maxLength": 40 },
+          "onset": { "type": "string", "maxLength": 40 },
+          "expires": { "type": "string", "maxLength": 40 },
+          "ends": { "type": "string", "maxLength": 40 },
+          "severity": { "type": "string", "maxLength": 20 },
+          "certainty": { "type": "string", "maxLength": 20 },
+          "urgency": { "type": "string", "maxLength": 20 },
+          "description": { "type": "string", "maxLength": 800 },
+          "instruction": { "type": "string", "maxLength": 500 },
+          "alertId": { "type": "string", "maxLength": 200 },
+          "url": { "type": "string", "maxLength": 500 },
+          "sourceName": { "type": "string", "maxLength": 200 }
+        }
+      }
+    },
+    "unknownReasons": {
+      "type": "array",
+      "maxItems": 10,
+      "items": { "type": "string", "enum": ["LOCATION_UNRESOLVED", "LOCATION_AMBIGUOUS", "OUT_OF_COVERAGE", "SOURCE_STALE", "SOURCE_UNAVAILABLE", "MALFORMED_RESPONSE"] }
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "kind", "retrievedAt", "mode", "freshness"],
+        "properties": {
+          "name": { "type": "string", "maxLength": 200 },
+          "kind": { "type": "string", "enum": ["fire_weather_alerts"] },
+          "url": { "type": "string", "maxLength": 500 },
+          "updatedAt": { "type": "string", "maxLength": 40 },
+          "retrievedAt": { "type": "string", "maxLength": 40 },
+          "mode": { "type": "string", "enum": ["fixture", "live"] },
+          "freshness": { "type": "string", "enum": ["fresh", "stale", "unknown"] },
+          "attribution": { "type": "string", "maxLength": 300 },
+          "note": { "type": "string", "maxLength": 300 }
+        }
+      }
+    },
+    "scopeNote": { "type": "string", "maxLength": 300 },
+    "scenarioTime": { "type": "string", "maxLength": 40 },
+    "disclaimer": { "type": "string", "maxLength": 400 },
+    "generatedAt": { "type": "string", "maxLength": 40 }
+  }
+}

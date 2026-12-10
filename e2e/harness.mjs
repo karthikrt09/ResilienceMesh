@@ -15,6 +15,7 @@ const BUILD = path.join(ROOT, "tools/agentify-website/scripts/build_network.mjs"
 
 export const LOCAL_FIRESCAN_ORIGIN = "http://localhost:8081";
 export const LOCAL_SHELTERFIND_ORIGIN = "http://localhost:8083";
+export const LOCAL_FIREWEATHER_ORIGIN = "http://localhost:8084";
 export const LOCAL_RESILIENCEMESH_ORIGIN = "http://127.0.0.1:8080";
 
 export const URLS = {
@@ -22,6 +23,7 @@ export const URLS = {
   firescan: "http://localhost:8081/",
   caller: "http://127.0.0.1:8082/",
   shelterfind: "http://localhost:8083/",
+  fireweather: "http://localhost:8084/",
 };
 
 /**
@@ -165,7 +167,7 @@ export async function localShelterFind(tmp) {
 }
 
 /**
- * Start all four sites (three demo sites and the test caller) and a browser.
+ * Start all five sites (four demo sites and the test caller) and a browser.
  *
  * :return: {servers, browser, tmp, close()}.
  */
@@ -176,6 +178,7 @@ export async function startAll() {
     resiliencemesh: new SiteServer(await localResilienceMesh(tmp), 8080, "127.0.0.1", path.join(tmp, "resiliencemesh.jsonl")),
     caller: new SiteServer(await buildCaller(tmp), 8082, "127.0.0.1", path.join(tmp, "caller.jsonl")),
     shelterfind: new SiteServer(await localShelterFind(tmp), 8083, "localhost", path.join(tmp, "shelterfind.jsonl")),
+    fireweather: new SiteServer(path.join(ROOT, "apps/fireweather"), 8084, "localhost", path.join(tmp, "fireweather.jsonl")),
   };
   for (const server of Object.values(servers)) await server.start();
   const browser = await playwright().chromium.launch();

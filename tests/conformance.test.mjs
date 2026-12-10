@@ -13,6 +13,7 @@ import { ROOT } from "./support/site-kit.mjs";
 const SITES = [
   { app: "firescan", network: "firescan", front: "firescan_assistant" },
   { app: "shelterfind", network: "shelterfind", front: "shelterfind_assistant" },
+  { app: "fireweather", network: "fireweather", front: "fireweather_assistant" },
   { app: "resiliencemesh", network: "resiliencemesh", front: "resiliencemesh_coordinator" },
 ];
 const PUBLIC = (network) => [
@@ -161,7 +162,7 @@ test("safety copy: every page says demo, not an official warning service, and 91
 test("each page sends a restrictive Content-Security-Policy: own scripts only, listed hosts only (spec section 4)", async () => {
   const { readFile } = await import("node:fs/promises");
   const policies = {};
-  for (const app of ["firescan", "resiliencemesh", "shelterfind"]) {
+  for (const app of ["firescan", "resiliencemesh", "shelterfind", "fireweather"]) {
     const html = await readFile(new URL(`../apps/${app}/index.html`, import.meta.url), "utf8");
     const match = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
     assert.ok(match, `${app}: CSP meta tag`);
@@ -173,10 +174,11 @@ test("each page sends a restrictive Content-Security-Policy: own scripts only, l
     assert.deepEqual(policy["script-src"], ["'self'"], app);
     assert.deepEqual(policy["object-src"], ["'none'"], app);
     for (const host of ["https://api.otari.ai", "https://openrouter.ai", "https://api.openai.com"]) assert.ok(policy["connect-src"].includes(host), `${app} allows ${host}`);
-    if (app !== "shelterfind") assert.ok(policy["img-src"].includes("https://basemap.nationalmap.gov"), `${app} map tiles`);
+    if (["firescan", "resiliencemesh"].includes(app)) assert.ok(policy["img-src"].includes("https://basemap.nationalmap.gov"), `${app} map tiles`);
     assert.ok(!policy["connect-src"].includes("*") && !policy["connect-src"].includes("https:"), `${app}: no wildcard connections`);
   }
   for (const host of ["https://services.arcgis.com", "https://services3.arcgis.com", "https://services5.arcgis.com"]) assert.ok(policies.firescan["connect-src"].includes(host), host);
+  assert.ok(policies.fireweather["connect-src"].includes("https://api.weather.gov"), "FireWeather reads the NWS alerts API");
   const { FIRESCAN } = await import("../apps/resiliencemesh/js/config.js");
   assert.ok(policies.resiliencemesh["connect-src"].includes(FIRESCAN.origin) && policies.resiliencemesh["frame-src"].includes(FIRESCAN.origin), "RM may reach FireScan and frame its bridge");
   const { SHELTERFIND } = await import("../apps/resiliencemesh/js/config.js");
@@ -185,7 +187,7 @@ test("each page sends a restrictive Content-Security-Policy: own scripts only, l
 
 test("AI provider notices: both pages say AI answers can be wrong, keys go only to the visitor's provider, and no Mozilla affiliation (Otari terms review, ADR-022)", async () => {
   const { readFile } = await import("node:fs/promises");
-  for (const app of ["firescan", "resiliencemesh", "shelterfind"]) {
+  for (const app of ["firescan", "resiliencemesh", "shelterfind", "fireweather"]) {
     const text = (await readFile(new URL(`../apps/${app}/index.html`, import.meta.url), "utf8")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
     assert.match(text, /Experimental AI demo\. AI answers can be wrong/, app);
     assert.match(text, /directly from your browser to that provider with your own key/, app);

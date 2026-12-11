@@ -21,7 +21,7 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
   - A consent card names FireScan's address and the exact request, and nothing is sent until the visitor presses **Allow**.
   - FireScan's network then runs in the visitor's browser, on the visitor's model and key.
   - When FireScan reports no identified risk, or cannot tell (`UNKNOWN`), a card asks to check FireWeather: is a Red Flag Warning or Fire Weather Watch in force, so a fire could start and spread fast? Its answer is a gold card and one gold line in the bar on top. It never changes the evacuation status.
-  - Only when FireScan reports `RISK_SIGNAL_PRESENT` does a card instead ask to search ShelterFind. ShelterFind is never contacted without a risk signal, and FireWeather never with one (the page enforces this, not just the AI). If a model skips a partner, or the runtime's 90-second limit per question runs out, the card offers an **Ask** button that asks that partner directly after your click.
+  - Only when FireScan reports `RISK_SIGNAL_PRESENT` does a card instead ask to search ShelterFind. ShelterFind is never contacted without a risk signal, and FireWeather never with one (the page enforces this, not just the AI). If a model skips a partner, the card offers an **Ask** button that asks that partner directly after your click. If you press **Allow** after the runtime's 90-second limit per question has run out, ResilienceMesh sends that approved request itself, so a slow answer never loses it.
   - FireScan, FireWeather and ShelterFind share read-only capabilities with other sites through their action bridges. A separate test site uses FireScan's too.
 - **Three honest answers.**
   - `RISK_SIGNAL_PRESENT`, `NO_IDENTIFIED_RISK` or `UNKNOWN`.

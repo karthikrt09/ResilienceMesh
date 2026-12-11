@@ -480,42 +480,6 @@ function offerDirectWeather(risk) {
   return true;
 }
 
-/**
- * Ask FireWeather's shared read action directly, after the visitor's click.
- *
- * :param locationId: The place FireScan checked.
- * :param button: The button pressed.
- */
-async function askFireWeatherDirectly(locationId, button) {
-  const asked = question;
-  button.disabled = true;
-  button.textContent = "Asking FireWeather…";
-  weatherOutput.setAttribute("aria-busy", "true");
-  const host = new URL(FIREWEATHER.origin).host;
-  observer.step("info", `You asked ResilienceMesh to ask FireWeather (${host}) directly for fire-weather alerts near ${locationId}, after the assistant did not.`);
-  weather.allowed = true;
-  weather.peerStarted = true;
-  drawProgress(false);
-  const client = new ActionBridgeClient(`${FIREWEATHER.origin}${FIREWEATHER.bridgePath}`, FIREWEATHER.label);
-  let receipt;
-  try {
-    await client.connect();
-    const result = await client.request("execute", { name: FIREWEATHER.actionName, args: { location: locationId }, requestId: `rm-weather-${globalThis.crypto.randomUUID()}` });
-    receipt = { status: "succeeded", result };
-  } catch (error) {
-    receipt = { status: "failed", error: String(error?.message || error) };
-  } finally {
-    client.dispose();
-  }
-  if (asked !== question) return;
-  weatherOutput.removeAttribute("aria-busy");
-  weather.onReceipt({ base: `${FIREWEATHER.origin}${FIREWEATHER.bridgePath}`, name: FIREWEATHER.actionName }, receipt);
-  renderActivity(activity, observer.steps);
-  activityCount.textContent = `(${observer.steps.length} steps)`;
-  drawProgress(true);
-  showWeather();
-  layout?.reveal(weatherBox);
-}
 
 /**
  * While the turn runs: say what is happening with ShelterFind under FireScan's answer, or
@@ -597,6 +561,8 @@ function showShelters(status) {
 // bridge (its read is shared with every site), as the simulated hold does. No model is
 // involved, and the answer is validated against the ShelterResult contract as usual.
 let question = 0;
+// The place this question asked about, when the visitor picked one: {id, live}.
+let askedPlace = null;
 
 /**
  * Offer, in the shelter card, to ask ShelterFind directly.
@@ -624,40 +590,139 @@ function offerDirectShelters(risk) {
   shelterOutput.append(note, button, other);
 }
 
+
 /**
- * Ask ShelterFind's shared read action directly, after the visitor's click.
+ * Read one partner's shared action through its action bridge, with no model involved.
  *
- * :param locationId: The place FireScan checked.
- * :param button: The button pressed.
+ * :param peer: The partner's config (origin, label, bridgePath).
+ * :param actionName: The shared read action.
+ * :param locationId: The only argument sent: the place id.
+ * :return: A receipt like the runtime's: {status: "succeeded", result} or {status: "failed", error}.
  */
-async function askShelterFindDirectly(locationId, button) {
-  const asked = question;
-  button.disabled = true;
-  button.textContent = "Asking ShelterFind…";
-  shelterOutput.setAttribute("aria-busy", "true");
-  const host = new URL(SHELTERFIND.origin).host;
-  observer.step("info", `You asked ResilienceMesh to ask ShelterFind (${host}) directly for open shelters near ${locationId}, after the assistant did not.`);
-  shelters.allowed = true;
-  shelters.peerStarted = true;
-  drawProgress(false);
-  const client = new ActionBridgeClient(`${SHELTERFIND.origin}${SHELTERFIND.bridgePath}`, SHELTERFIND.label);
-  let receipt;
+async function bridgeRead(peer, actionName, locationId) {
+  const client = new ActionBridgeClient(`${peer.origin}${peer.bridgePath}`, peer.label);
   try {
     await client.connect();
-    const result = await client.request("execute", { name: SHELTERFIND.actionName, args: { location: locationId }, requestId: `rm-shelters-${globalThis.crypto.randomUUID()}` });
-    receipt = { status: "succeeded", result };
+    const result = await client.request("execute", { name: actionName, args: { location: locationId }, requestId: `rm-${peer.toolName}-${globalThis.crypto.randomUUID()}` });
+    return { status: "succeeded", result };
   } catch (error) {
-    receipt = { status: "failed", error: String(error?.message || error) };
+    return { status: "failed", error: String(error?.message || error) };
   } finally {
     client.dispose();
   }
+}
+
+/**
+ * Why the page itself asks a partner: the visitor's own click, or an Allow the runtime could
+ * no longer act on because its 90-second limit for the question had passed (ADR-031).
+ *
+ * :param label: The partner's name.
+ * :param host: Its host.
+ * :param what: What is asked, such as "open shelters near demo-cedar-hollow".
+ * :param late: True for a late Allow.
+ * :return: The activity line.
+ */
+function directReason(label, host, what, late) {
+  return late
+    ? `You allowed ${label} after the runtime's 90-second limit for this question had passed, so ResilienceMesh asked ${label} (${host}) directly for ${what}, with that approval. Only the place id was sent.`
+    : `You asked ResilienceMesh to ask ${label} (${host}) directly for ${what}, after the assistant did not.`;
+}
+
+/**
+ * Ask FireWeather's shared read action directly: after the visitor's click on the card's
+ * button, or after a late Allow.
+ *
+ * :param locationId: The place FireScan checked.
+ * :param button: The button pressed, or null for a late Allow.
+ */
+async function askFireWeatherDirectly(locationId, button = null) {
+  const asked = question;
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Asking FireWeather…";
+  }
+  weatherOutput.setAttribute("aria-busy", "true");
+  observer.step("info", directReason("FireWeather", new URL(FIREWEATHER.origin).host, `fire-weather alerts near ${locationId}`, !button));
+  weather.allowed = true;
+  weather.peerStarted = true;
+  drawProgress(lastFinished);
+  const receipt = await bridgeRead(FIREWEATHER, FIREWEATHER.actionName, locationId);
+  if (asked !== question) return;
+  weatherOutput.removeAttribute("aria-busy");
+  weather.onReceipt({ base: `${FIREWEATHER.origin}${FIREWEATHER.bridgePath}`, name: FIREWEATHER.actionName }, receipt);
+  refresh(lastFinished);
+  showWeather();
+  layout?.reveal(weatherBox);
+}
+
+/**
+ * Ask ShelterFind's shared read action directly: after the visitor's click on the card's
+ * button, or after a late Allow.
+ *
+ * :param locationId: The place FireScan checked.
+ * :param button: The button pressed, or null for a late Allow.
+ */
+async function askShelterFindDirectly(locationId, button = null) {
+  const asked = question;
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Asking ShelterFind…";
+  }
+  shelterOutput.setAttribute("aria-busy", "true");
+  observer.step("info", directReason("ShelterFind", new URL(SHELTERFIND.origin).host, `open shelters near ${locationId}`, !button));
+  shelters.allowed = true;
+  shelters.peerStarted = true;
+  drawProgress(lastFinished);
+  const receipt = await bridgeRead(SHELTERFIND, SHELTERFIND.actionName, locationId);
   if (asked !== question) return;
   shelters.onReceipt({ base: `${SHELTERFIND.origin}${SHELTERFIND.bridgePath}`, name: SHELTERFIND.actionName }, receipt);
-  renderActivity(activity, observer.steps);
-  activityCount.textContent = `(${observer.steps.length} steps)`;
-  drawProgress(true);
+  refresh(lastFinished);
   showShelters("RISK_SIGNAL_PRESENT");
   layout?.reveal(shelterBox);
+}
+
+/**
+ * Ask FireScan's shared read action directly after a late Allow (ADR-031). The assistant was
+ * told FireScan was skipped, so it will not ask the next partner: that card then offers its
+ * own Ask button, whose click is the approval.
+ */
+async function askFireScanDirectly() {
+  if (!askedPlace) return;
+  const asked = question;
+  const action = askedPlace.live ? FIRESCAN.liveActionName : FIRESCAN.actionName;
+  observer.step("info", directReason("FireScan", new URL(FIRESCAN.origin).host, `the wildfire risk check of ${askedPlace.id}`, true));
+  const receipt = await bridgeRead(FIRESCAN, action, askedPlace.id);
+  if (asked !== question) return;
+  observer.onReceipt({ base: `${FIRESCAN.origin}${FIRESCAN.bridgePath}`, name: action }, receipt);
+  refresh(lastFinished);
+}
+
+/**
+ * A late Allow (ADR-031): the visitor approved a partner, but the runtime's 90-second limit
+ * for the question, which counts the time the card waited, had already passed, so the
+ * runtime skipped the call. The approval stands for that one request: ask the partner's
+ * shared read directly, once, with only the place id.
+ *
+ * :param ev: A runtime trace event.
+ */
+const lateAsked = new Set();
+function handleLateAllow(ev) {
+  if (ev?.kind !== "composition_limit" || ev.phase !== "note" || !/deadline was reached/.test(String(ev.reason || ""))) return;
+  const target = String(ev.target || "");
+  const key = `${question}|${target}`;
+  if (lateAsked.has(key)) return;
+  const risk = observer.outcome();
+  const locationId = risk.kind === "result" ? risk.result.location?.locationId : "";
+  if (target.startsWith(FIRESCAN.origin) && observer.allowed && askedPlace) {
+    lateAsked.add(key);
+    askFireScanDirectly();
+  } else if (target.startsWith(SHELTERFIND.origin) && shelters.allowed && !shelters.receipt && locationId && riskStatus() === "RISK_SIGNAL_PRESENT") {
+    lateAsked.add(key);
+    askShelterFindDirectly(locationId);
+  } else if (target.startsWith(FIREWEATHER.origin) && weather.allowed && !weather.receipt && locationId && WEATHER_WHEN.includes(riskStatus())) {
+    lateAsked.add(key);
+    askFireWeatherDirectly(locationId);
+  }
 }
 
 // --- Simulated hold with Action Review (ADR-024) -------------------------------------
@@ -904,6 +969,7 @@ function observe(engine) {
       weather.onTrace(ev);
     }
     refresh(finished);
+    handleLateAllow(ev);
   });
   const consent = engine.onConsent;
   engine.onConsent = async (info) => {
@@ -981,6 +1047,7 @@ function newQuestion(text) {
   if (riskBar) riskBar.hidden = true;
   offerHold(null);
   const place = suggest.placeFor(text);
+  askedPlace = place ? { id: place.id, live: placeKind.get(place.id) !== "demo" } : null;
   if (place) {
     App.page.selectPlace(place.id);
     const live = placeKind.get(place.id) !== "demo";

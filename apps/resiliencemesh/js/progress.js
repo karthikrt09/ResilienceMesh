@@ -74,7 +74,7 @@ export function progressSteps(observer, finished, shelter, weather) {
 function weatherStep(weather, finished) {
   const step = { key: "weather", label: "FireWeather checks", state: "todo", detail: "Only if no evacuation signal" };
   const notNeeded = { ...step, state: "skipped", detail: weather.gatedStatus === "RISK_SIGNAL_PRESENT" || weather.riskStatus?.() === "RISK_SIGNAL_PRESENT" ? "Not needed: evacuation signal in force" : "Not needed" };
-  if (weather.gated) return notNeeded;
+  if (weather.gated && !["NO_IDENTIFIED_RISK", "UNKNOWN"].includes(weather.riskStatus?.() || "")) return notNeeded;
   if (weather.declined) return { ...step, state: "failed", detail: "Declined" };
   const outcome = weather.outcome();
   if (outcome.kind === "result") return { ...step, state: "done", detail: outcome.result.alerts.length ? outcome.result.alerts[0].event : outcome.result.status };
@@ -97,7 +97,7 @@ function weatherStep(weather, finished) {
  */
 function shelterStep(shelter, finished, riskStatus) {
   const step = { key: "shelters", label: "ShelterFind searches", state: "todo", detail: "Only if a risk signal is present" };
-  if (shelter.gated) {
+  if (shelter.gated && riskStatus !== "RISK_SIGNAL_PRESENT") {
     return { ...step, state: "skipped", detail: "Not needed: no risk signal" };
   }
   if (shelter.declined) return { ...step, state: "failed", detail: "Declined" };

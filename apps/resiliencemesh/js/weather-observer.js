@@ -205,7 +205,8 @@ export class WeatherObserver {
     }
     if (this.declined) return { kind: "skipped", reason: "CONSENT_DECLINED", detail: "" };
     if (this.failure) return { kind: "skipped", reason: "SOURCE_UNAVAILABLE", detail: this.failure };
-    if (this.gated || !WEATHER_WHEN.includes(riskStatus)) return { kind: "skipped", reason: "NOT_NEEDED", detail: riskStatus || "" };
+    // Follows FireScan's status now (see ShelterObserver.outcome, ADR-031).
+    if (!WEATHER_WHEN.includes(riskStatus)) return { kind: "skipped", reason: "NOT_NEEDED", detail: riskStatus || "" };
     return { kind: "skipped", reason: "NOT_CONSULTED", detail: "" };
   }
 }

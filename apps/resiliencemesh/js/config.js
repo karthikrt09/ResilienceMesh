@@ -18,6 +18,9 @@ export const FIRESCAN = {
   // FireScan's live read of official public data (ADR-017), used when the visitor picks
   // a real place with the Live (beta) switch.
   liveActionName: "check_live_location_risk",
+  // FireScan's action bridge: its reads are shared with every site. The page uses it only
+  // when the visitor approved a request the runtime could no longer send (ADR-031).
+  bridgePath: "/bridge/action-bridge.html",
 };
 
 /**

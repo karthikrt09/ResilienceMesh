@@ -262,3 +262,8 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 - Owner report: with a real model, ShelterFind hit the runtime's 90-second limit per question (approval time counts). The shelter and fire-weather cards now explain it and offer the direct Ask button; the red bar says "Shelters: press Ask below".
 - Tests: 162 unit, 45 browser (new: FireWeather skipped by a model on Laurel Flats; ShelterFind stopped by the 90-second limit, reproduced with the page clock). axe-core: 0 violations for all bar states at 1280, 390 and 320 px.
 - Next: owner redeploys and retries with a real model; then Phase 6 (submission). Air quality (AirWatch) remains planned.
+
+## 2026-12-11: A late Allow still reaches the partner (ADR-031)
+- Owner report: pressing Allow after a few minutes gave "No answer". Cause: the official runtime's 90-second limit per question counts the time a card waits; a late Allow is recorded, then the call is skipped. The runtime stays unchanged.
+- Fix: the page sends the approved request itself through the partner's shared read (place id only, contract-validated). ShelterFind and FireWeather need no second click; after a late FireScan Allow, FireScan's answer arrives and the next card offers its Ask button.
+- Tests: 162 unit, 45 browser (two late-Allow tests using the page clock). Next: owner retries on the hosted site after the Worker rebuilds.

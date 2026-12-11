@@ -228,23 +228,43 @@ test("ResilienceMesh risk branch: ShelterFind offline gives no shelters, never a
   }
 });
 
-test("ResilienceMesh risk branch: when the runtime's 90-second limit stops ShelterFind, the visitor can ask it directly", async () => {
+test("ResilienceMesh: a late Allow on ShelterFind (after the runtime's 90-second limit) still brings the shelters, with no second click", async () => {
   await env.servers.shelterfind.clearLog();
   const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
-  // The runtime checks its per-question deadline after the approval card; the page clock
-  // jumps past it while ShelterFind's card waits, as a slow model and reader would.
+  // The runtime's per-question deadline counts the time a card waits; the page clock jumps
+  // past it while ShelterFind's card waits, as a visitor who answers minutes later (ADR-031).
   await page.clock.install();
-  const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow", { onShelterCard: async () => { await page.clock.fastForward("01:35"); } });
+  const result = await askResilienceMesh(page, "demo-cedar-hollow", "Allow", { onShelterCard: async () => { await page.clock.fastForward("03:00"); } });
   assert.equal(result.status, "RISK_SIGNAL_PRESENT");
-  assert.equal(result.shelterOutcome, "NOT_SHOWN");
-  assert.match(result.shelterText, /ShelterFind was not asked in time\. The runtime's limit for one question \(90 seconds, including time on the approval cards\) ran out/);
   assert.match(await page.locator("#activity-list").textContent(), /Skipped ShelterFind: the composition deadline was reached/);
-  assert.equal((await env.servers.shelterfind.requests()).filter((r) => r.path.startsWith("/bridge/")).length, 0, "nothing was sent before the click");
-  assert.equal(await page.innerText("#risk-bar-stage"), "Shelters: press Ask below");
-  await page.click("#ask-shelterfind");
   await page.waitForFunction(() => document.querySelector("#rm-shelter-result")?.dataset.outcome === "RESULTS", null, { timeout: 30000 });
   assert.match(await fullText(page, "#rm-shelter-result"), /Oak Grove Community Center \(synthetic\)/);
-  assert.match(await page.innerText("#risk-bar-stage"), /3 open shelters found/);
+  assert.match(await page.locator("#activity-list").textContent(), /You allowed ShelterFind after the runtime's 90-second limit for this question had passed, so ResilienceMesh asked ShelterFind \(localhost:8083\) directly .* Only the place id was sent\./);
+  assert.equal(await page.isVisible("#ask-shelterfind"), false, "no second click was needed");
+  await page.waitForFunction(() => /3 open shelters found/.test(document.querySelector("#risk-bar-stage")?.textContent || ""), null, { timeout: 10000 });
+  assert.equal(await page.innerText("#agent-state-shelterfind"), "Answered");
+  const bridge = (await env.servers.shelterfind.requests()).filter((r) => r.path.startsWith("/bridge/"));
+  assert.ok(bridge.length > 0 && bridge.every((r) => r.method === "GET" && r.authorization === false && r.cookies.length === 0));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test("ResilienceMesh: a late Allow on FireScan still brings FireScan's answer, and the next partner is one click away", async () => {
+  const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
+  await page.clock.install();
+  await askResilienceMesh(page, "demo-laurel-flats", "Allow", { onCard: async () => { await page.clock.fastForward("03:00"); } });
+  assert.match(await page.locator("#activity-list").textContent(), /Skipped FireScan: the composition deadline was reached/);
+  await page.waitForFunction(() => document.querySelector("#rm-result")?.dataset.status === "NO_IDENTIFIED_RISK", null, { timeout: 30000 });
+  assert.match(await fullText(page, "#rm-result"), /Laurel Flats/);
+  assert.match(await page.locator("#activity-list").textContent(), /You allowed FireScan after the runtime's 90-second limit for this question had passed, so ResilienceMesh asked FireScan \(localhost:8081\) directly/);
+  assert.equal(await page.getAttribute("#risk-bar", "data-status"), "NO_IDENTIFIED_RISK");
+  // FireWeather: the assistant was told FireScan was skipped, so the card offers its own Ask
+  // button (or a late Allow brought the answer already).
+  await page.waitForFunction(() => document.querySelector("#ask-fireweather") || document.querySelector("#rm-weather-result")?.dataset.status === "RISK_SIGNAL_PRESENT", null, { timeout: 30000 });
+  if (await page.locator("#ask-fireweather").count()) await page.click("#ask-fireweather");
+  await page.waitForFunction(() => document.querySelector("#rm-weather-result")?.dataset.status === "RISK_SIGNAL_PRESENT", null, { timeout: 30000 });
+  assert.match(await page.innerText("#risk-bar-weather"), /Fire weather: Red Flag Warning until/);
+  assert.equal(await page.isVisible("#rm-shelters") && /Oak Grove/.test(await page.innerText("#rm-shelters")), false, "ShelterFind is never asked without a risk signal");
   assert.deepEqual(errors, []);
   await context.close();
 });

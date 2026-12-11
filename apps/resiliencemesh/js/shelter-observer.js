@@ -182,7 +182,9 @@ export class ShelterObserver {
     }
     if (this.declined) return { kind: "skipped", reason: "CONSENT_DECLINED", detail: "" };
     if (this.failure) return { kind: "skipped", reason: "SOURCE_UNAVAILABLE", detail: this.failure };
-    if (this.gated || riskStatus !== "RISK_SIGNAL_PRESENT") return { kind: "skipped", reason: "NOT_NEEDED", detail: riskStatus || "" };
+    // Follows FireScan's status now: a request turned away before FireScan answered (a late
+    // FireScan answer, ADR-031) is "not asked" once that answer calls for shelters.
+    if (riskStatus !== "RISK_SIGNAL_PRESENT") return { kind: "skipped", reason: "NOT_NEEDED", detail: riskStatus || "" };
     return { kind: "skipped", reason: "NOT_CONSULTED", detail: "" };
   }
 }

@@ -267,3 +267,7 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 - Owner report: pressing Allow after a few minutes gave "No answer". Cause: the official runtime's 90-second limit per question counts the time a card waits; a late Allow is recorded, then the call is skipped. The runtime stays unchanged.
 - Fix: the page sends the approved request itself through the partner's shared read (place id only, contract-validated). ShelterFind and FireWeather need no second click; after a late FireScan Allow, FireScan's answer arrives and the next card offers its Ask button.
 - Tests: 162 unit, 45 browser (two late-Allow tests using the page clock). Next: owner retries on the hosted site after the Worker rebuilds.
+
+## 2026-12-11: Key note under the ask box
+- Owner request: tell visitors, where they ask, that the demo needs no key and that a real AI uses their own provider. All four sites now show under the ask box: "The demo assistant is free and needs no key. For answers from a real AI, connect your own provider under ⚙ AI model: your key stays in your browser and is never sent to this site." The link opens the AI model settings.
+- Tests: 162 unit; overlay browser suite 5 (new test for the note and its link on all four sites). axe-core: 0 violations on every start page and overlay tab at 1280, 390 and 320 px.

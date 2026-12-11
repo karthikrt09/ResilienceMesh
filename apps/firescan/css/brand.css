@@ -439,6 +439,9 @@ select.input optgroup { color: #9fd8ff; background: #0b1b30; font-weight: 700; }
 
 .ask-extras { margin-top: 14px; }
 .ask-extras .quick-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* Under the ask box: the free demo needs no key; a visitor's own AI key stays in their browser. */
+.ask-extras .byok-note { margin: 6px 0 0; font-size: 0.82rem; }
+.ask-extras .byok-note .lead-link { font-size: inherit; }
 .fine-print { font-size: 0.8rem; color: var(--muted); margin: 12px 0 0; max-width: 54em; }
 .fine-print strong { color: #d3deec; }
 .trust-row { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 26px; color: #c8d5e6; font-size: 0.88rem; }

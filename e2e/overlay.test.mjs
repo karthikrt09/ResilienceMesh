@@ -31,7 +31,7 @@ for (const [site, tabs] of Object.entries(SITES)) {
     assert.equal(await page.isVisible(".ai-note"), false);
     assert.equal(await page.evaluate(() => document.querySelector("#info").open), false);
 
-    const link = page.locator(".lead-link");
+    const link = page.locator(".lead .lead-link");
     await link.click();
     assert.equal(await page.evaluate(() => document.querySelector("#info").open), true);
     assert.equal(await page.isVisible("#judge-note"), true);
@@ -64,6 +64,20 @@ for (const [site, tabs] of Object.entries(SITES)) {
     await context.close();
   });
 }
+
+test("every site: a note under the ask box says the demo needs no key and a visitor's own key stays in their browser", async () => {
+  for (const site of ["resiliencemesh", "firescan", "fireweather", "shelterfind"]) {
+    const { page, context, errors } = await openPage(env.browser, URLS[site]);
+    const note = page.locator(".ask-extras .byok-note");
+    assert.equal(await note.isVisible(), true, site);
+    assert.match(await note.innerText(), /The demo assistant is free and needs no key\. For answers from a real AI, connect your own provider under ⚙ AI model: your key stays in your browser and is never sent to this site\./, site);
+    await note.getByRole("button", { name: "⚙ AI model" }).click();
+    assert.equal(await page.evaluate(() => document.querySelector("#info").open), true, site);
+    assert.equal(await page.getAttribute("#tab-ai", "aria-selected"), "true", site);
+    assert.deepEqual(errors, [], site);
+    await context.close();
+  }
+});
 
 test("resiliencemesh: a #how link opens the overlay at How it works; the mesh shows each agent website's state", async () => {
   const { page, context, errors } = await openPage(env.browser, `${URLS.resiliencemesh}#how`);

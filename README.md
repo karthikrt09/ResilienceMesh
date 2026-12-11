@@ -45,7 +45,7 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
   - Drawn on USGS The National Map (public domain, no key).
 - **Privacy and safety by design.**
   - No login, no tracking, no GPS, no address search, and no real personal data.
-  - The default AI is a free, keyless demo mock. A visitor's own key stays in their browser and goes only to the provider they choose, never to another site (tested).
+  - The default AI is a free, keyless demo mock. A note under every ask box says so. A visitor's own key stays in their browser and goes only to the provider they choose, never to another site (tested). On a shared computer, **Delete setup** under ⚙ AI model removes it.
   - Each page sends a restrictive Content-Security-Policy.
   - Checked with axe-core (WCAG 2.1 AA) on all four sites at desktop and phone widths, and usable by keyboard.
 

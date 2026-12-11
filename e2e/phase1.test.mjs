@@ -214,7 +214,7 @@ test("ResilienceMesh on a phone: no sideways scrolling, and the result comes int
   assert.ok(bar && bar.y >= 0 && bar.y + bar.height < 450, `The whole risk bar is in the top half of the screen: ${JSON.stringify(bar)}`);
   const box = await page.locator("#rm-shelters").boundingBox();
   assert.ok(box && box.y < 844 && box.y + box.height > 0, "The shelters are not in view after the answer.");
-  assert.ok(box.y >= bar.y + bar.height - 4 && box.y < 500, "The answer opens at the start of the shelters, under the risk bar.");
+  assert.ok(box.y >= bar.y + bar.height - 4 && box.y < 500, `The answer opens at the start of the shelters, under the risk bar: ${JSON.stringify({ bar, box })}`);
   assert.deepEqual(errors, []);
   await context.close();
 });

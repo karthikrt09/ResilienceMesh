@@ -34,13 +34,16 @@
       <a class="logo" href="#main" aria-label="ResilienceMesh home"><svg aria-hidden="true"><use href="#rm-mark"/></svg><span>Resilience<span class="logo-accent">Mesh</span></span></a><span class="ca-badge" role="img" aria-label="California only" title="California only"><svg viewBox="0 0 14 16" aria-hidden="true" focusable="false"><path d="M1 .5h6v5.8l6 6.2v1.6l-1.2 1.6-3.2-.4-.6-1.6-3.2-2.2-1.6-2.8-.8-3.3L.6 3.2z" fill="currentColor"/></svg>CA</span>
       <ul class="nav-links">
         <li><a href="#how" data-open-tab="how">How it works</a></li>
-        <li><a id="firescan-link" href="https://firescan-demo.karthikrt-rt.workers.dev/" rel="noopener">FireScan ↗</a></li>
-        <li><a id="fireweather-link" href="https://fireweather-demo.karthikrt-rt.workers.dev/" rel="noopener">FireWeather ↗</a></li>
-        <li><a id="shelterfind-link" href="https://shelterfind-demo.karthikrt-rt.workers.dev/" rel="noopener">ShelterFind ↗</a></li>
+        <li><button type="button" id="open-about" class="nav-link" data-open-tab="about">ⓘ About</button></li>
+        <li><button type="button" id="open-ai-settings" class="nav-link" data-open-tab="ai">⚙ AI model</button></li>
+        <li class="nav-menu"><button type="button" id="agent-sites-toggle" class="nav-link" aria-expanded="false" aria-controls="agent-sites-menu">Agent sites <span aria-hidden="true">▾</span></button>
+          <ul id="agent-sites-menu" class="nav-menu-list" hidden>
+            <li><a id="firescan-link" href="https://firescan-demo.karthikrt-rt.workers.dev/" rel="noopener"><b>FireScan <span aria-hidden="true">↗</span></b><small>Official wildfire risk signals</small></a></li>
+            <li><a id="fireweather-link" href="https://fireweather-demo.karthikrt-rt.workers.dev/" rel="noopener"><b>FireWeather <span aria-hidden="true">↗</span></b><small>NWS fire-weather alerts</small></a></li>
+            <li><a id="shelterfind-link" href="https://shelterfind-demo.karthikrt-rt.workers.dev/" rel="noopener"><b>ShelterFind <span aria-hidden="true">↗</span></b><small>Open shelters</small></a></li>
+          </ul>
+        </li>
       </ul>
-      <span class="status-pill" title="Demo places use synthetic data; live mode (beta) reads official public data. Not an official warning service.">Demo · live data in beta</span>
-      <button type="button" id="open-about" class="btn btn-ghost btn-sm" data-open-tab="about">ⓘ About</button>
-      <button type="button" id="open-ai-settings" class="btn btn-ghost btn-sm" data-open-tab="ai">⚙ AI model</button>
     </nav>
   </header>
   <aside class="safety-banner" aria-label="Safety notice">

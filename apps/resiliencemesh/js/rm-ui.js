@@ -18,6 +18,7 @@ import { needsApproval, progressSteps } from "./progress.js";
 import { REASON_TEXT, formatTime, renderRiskResult, renderUnknown } from "./result-view.js";
 import { placeMapInResult, showRiskMap } from "./risk-map.js";
 import { renderActivity } from "./activity-log.js";
+import { setupNavMenu } from "./nav-menu.js";
 import { watchMarkupReplies, watchMockReplies } from "./chat-tidy.js";
 import { AskSuggest } from "./ask-suggest.js";
 import { ChatLayout } from "./chat-layout.js";
@@ -54,6 +55,8 @@ new InfoOverlay({
   openers: [...document.querySelectorAll("[data-open-tab]")],
   onOpen: (tab) => { if (tab === "ai" && aiSettings) aiSettings.open = true; },
 });
+
+setupNavMenu(document.getElementById("agent-sites-toggle"), document.getElementById("agent-sites-menu"));
 
 // Links to the partners come from config, so they follow the addresses ResilienceMesh calls.
 for (const link of document.querySelectorAll("#firescan-link, #network-firescan")) {

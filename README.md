@@ -127,6 +127,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | Calm start page: information overlay, mesh panel, California badge | Done (accessibility scan clean) |
 | Pinned risk bar and short verified cards | Done (accessibility scan clean) |
 | FireWeather: NWS fire-weather alerts when there is no evacuation signal; status bar for every answer | Done locally (accessibility scan clean); hosting needs the new `fireweather-demo` Worker |
+| A quieter one-line top menu, with the partner sites under "Agent sites" | Done (accessibility scan clean) |
 | 5. MobilityHub (stretch) | Planned |
 | 6. Release and submission | Planned |
 

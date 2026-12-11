@@ -271,3 +271,8 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 ## 2026-12-11: Key note under the ask box
 - Owner request: tell visitors, where they ask, that the demo needs no key and that a real AI uses their own provider. All four sites now show under the ask box: "The demo assistant is free and needs no key. For answers from a real AI, connect your own provider under ⚙ AI model: your key stays in your browser and is never sent to this site." The link opens the AI model settings.
 - Tests: 162 unit; overlay browser suite 5 (new test for the note and its link on all four sites). axe-core: 0 violations on every start page and overlay tab at 1280, 390 and 320 px.
+
+## 2026-12-11: A quieter top menu (ADR-032)
+- Owner request, mockup approved first: smaller one-line menu; How it works, About and AI model together; the three partner links under one "Agent sites" menu on ResilienceMesh; the "Demo" label removed on all four sites (the safety notice already says "Demonstration only").
+- Tests: 162 unit, 48 browser (two new: the one-row menu on every site, and the Agent sites menu by mouse and keyboard at 1280, 390 and 320 px). axe-core: 0 violations on all four start pages at 1280, 390 and 320 px, with the menu open and closed.
+- Next: owner checks the hosted sites after the Workers rebuild.

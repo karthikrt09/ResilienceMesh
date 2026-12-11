@@ -79,6 +79,58 @@ test("every site: a note under the ask box says the demo needs no key and a visi
   }
 });
 
+test("every site: one top menu row with About and AI model beside the page links, and no separate Demo label", async () => {
+  // ShelterFind's five items may wrap on a phone; the others keep one row there too.
+  for (const [site, width] of [["resiliencemesh", 1280], ["firescan", 1280], ["fireweather", 1280], ["shelterfind", 1280], ["resiliencemesh", 390], ["firescan", 390], ["fireweather", 390]]) {
+    const { page, context, errors } = await openPage(env.browser, URLS[site]);
+    await page.setViewportSize({ width, height: 800 });
+    assert.equal(await page.locator(".status-pill").count(), 0, site);
+    // About and AI model are menu items in the same list as the page links.
+    assert.equal(await page.locator(".nav-links #open-about").count(), 1, site);
+    assert.equal(await page.locator(".nav-links #open-ai-settings").count(), 1, site);
+    // Every menu item sits on one row: the same vertical centre.
+    const centres = await page.$$eval(".nav-links > li > a, .nav-links > li > button", (els) => els.map((el) => { const r = el.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+    assert.ok(Math.max(...centres) - Math.min(...centres) <= 2, `${site} ${width}: ${centres}`);
+    // Nothing scrolls sideways.
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, `${site} ${width}`);
+    await page.click("#open-ai-settings");
+    assert.equal(await page.getAttribute("#tab-ai", "aria-selected"), "true", site);
+    assert.deepEqual(errors, [], site);
+    await context.close();
+  }
+});
+
+test("resiliencemesh: the Agent sites menu lists the three partner sites and closes on Escape and a click elsewhere", async () => {
+  for (const width of [1280, 390, 320]) {
+    const { page, context, errors } = await openPage(env.browser, URLS.resiliencemesh);
+    await page.setViewportSize({ width, height: 800 });
+    const toggle = page.locator("#agent-sites-toggle");
+    const list = page.locator("#agent-sites-menu");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    assert.equal(await list.isVisible(), false);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+    assert.equal(await list.isVisible(), true);
+    assert.deepEqual(await list.locator("a b").allInnerTexts(), ["FireScan ↗", "FireWeather ↗", "ShelterFind ↗"]);
+    // The open list stays inside the screen.
+    const box = await list.boundingBox();
+    assert.ok(box.x >= 0 && box.x + box.width <= width, `${width}: ${JSON.stringify(box)}`);
+    // Escape closes it and returns focus to the button.
+    await page.keyboard.press("Escape");
+    assert.equal(await list.isVisible(), false);
+    assert.equal(await page.evaluate(() => document.activeElement.id), "agent-sites-toggle");
+    // Keyboard: Enter opens it, Tab reaches the first link; a click elsewhere closes it.
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Tab");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "firescan-link");
+    await page.mouse.click(5, 700);
+    assert.equal(await list.isVisible(), false);
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    assert.deepEqual(errors, [], String(width));
+    await context.close();
+  }
+});
+
 test("resiliencemesh: a #how link opens the overlay at How it works; the mesh shows each agent website's state", async () => {
   const { page, context, errors } = await openPage(env.browser, `${URLS.resiliencemesh}#how`);
   await page.waitForFunction(() => document.querySelector("#info").open);

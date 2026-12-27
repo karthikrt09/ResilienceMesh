@@ -8,9 +8,11 @@ A draft of the DevPost write-up and the video script. Paste each section into th
 
 ResilienceMesh
 
-## Tagline (short description)
+## Elevator pitch (tagline, 200 characters at most)
 
-One question about a California place: four independent agentic websites work together, with your approval at every step, to answer it with evidence about wildfire evacuation risk, fire weather and shelters.
+One question, four agentic websites: wildfire evacuation risk, fire weather and shelters for any California place, with your approval at every step.
+
+(148 characters; DevPost allows 200.)
 
 ## Links
 

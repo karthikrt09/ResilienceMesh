@@ -27,3 +27,5 @@ ResilienceMesh is an Open Agentic Web solution for California wildfire response.
 ## Claims discipline
 
 Clearly distinguish working features, real public data, deterministic fixtures, simulated actions, and future roadmap. Never imply official emergency authority or real reservation.
+
+The full DevPost write-up, screenshot list and the current video script (with FireWeather) are in `docs/17_DEVPOST_SUBMISSION.md`.

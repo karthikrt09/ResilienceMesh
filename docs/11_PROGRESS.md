@@ -282,3 +282,7 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 - `.gitignore` now covers `.env`, `.env.*` and `.dev.vars`; each site's `.assetsignore` now leaves out `.wrangler/`, where wrangler writes temporary files while it deploys (two such files had been published).
 - Failing builds explained: each push also ran a preview build. FireScan's preview root directory was empty (every FireScan preview failed since 10 Dec), and a push to `main` ran failing preview builds for all four. The owner turned preview builds off on all four Workers; production builds from `claude/magical-meitner-ewd5am` succeed.
 - Next: Phase 6 submission (write-up, screenshots, video under 2 minutes with the owner's own narration) before 11 Jan 2027, 8:00 am PT.
+
+## 2026-12-27: DevPost draft
+- `docs/17_DEVPOST_SUBMISSION.md`: name, tagline, links, the write-up sections, built-with tags, the Otari answer, screenshots and a timed video script under 2 minutes. README intro corrected to the current flow (ShelterFind on a risk signal, FireWeather otherwise).
+- Next: owner edits the text in their own words, records the video with their own narration, and submits before 11 Jan 2027, 8:00 am PT.

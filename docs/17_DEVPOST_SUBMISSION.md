@@ -16,7 +16,12 @@ One question, four agentic websites: wildfire evacuation risk, fire weather and 
 
 ## Thumbnail
 
-`docs/images/devpost-thumbnail.png`: 2400×1600 PNG (3:2, 1.3 MB), ResilienceMesh after Cedar Hollow on the hosted site with the demo assistant (no key).
+DevPost shows the thumbnail about 300 px wide, so a close-up reads better than the full page.
+
+- **Recommended:** `docs/images/devpost-thumbnail-mesh.png`, 1280×852 PNG (3:2): the Behind the scenes mesh after Cedar Hollow, with FireScan and ShelterFind lit up and "2 agents used".
+- Alternative: `docs/images/devpost-thumbnail.png`, 2400×1600 PNG (3:2): the full page after Cedar Hollow. Use it in the project gallery, where images show large.
+
+Both were captured on the hosted site with the demo assistant (no key).
 
 ## Links
 

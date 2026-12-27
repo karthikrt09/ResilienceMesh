@@ -1,5 +1,7 @@
 # ResilienceMesh logo
 
+Logos for the partner sites are in `firescan/`, `fireweather/` and `shelterfind/`, in the same six versions.
+
 The ResilienceMesh mark is a shield holding a mesh of connected nodes. The lettering is
 Montserrat Bold (SIL Open Font License 1.1), converted to shapes so the SVGs need no font.
 

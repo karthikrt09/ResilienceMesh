@@ -38,6 +38,10 @@ Both were captured on the hosted site with the demo assistant (no key).
 
 Paste the whole of `docs/devpost/about-the-project.md` into DevPost's **About the project** box. It uses DevPost's headings and Markdown (`##` headings, `**bold**`, `_italics_`, `[text](url)` links), in the first person. It contains no `$` signs, which DevPost would read as LaTeX math.
 
+## Additional tools or services (optional field)
+
+Paste `docs/devpost/additional-tools.md` into "Description of any additional tools or services you built while creating your Project".
+
 ## Where the links go
 
 - **Try it out links** (a separate DevPost field, usually on the Additional info step): one URL per box, ResilienceMesh first, then FireScan, FireWeather, ShelterFind and the GitHub repository. If the form has a **Site URL** question, put ResilienceMesh there. The judges' check reads the first site link it finds and skips GitHub, YouTube and DevPost links.

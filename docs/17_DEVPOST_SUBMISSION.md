@@ -14,6 +14,10 @@ One question, four agentic websites: wildfire evacuation risk, fire weather and 
 
 (148 characters; DevPost allows 200.)
 
+## Thumbnail
+
+`docs/images/devpost-thumbnail.png`: 2400×1600 PNG (3:2, 1.3 MB), ResilienceMesh after Cedar Hollow on the hosted site with the demo assistant (no key).
+
 ## Links
 
 - **Site URL (put this first; the judges' check reads the first site link):** https://resiliencemesh.karthikrt-rt.workers.dev/

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ResilienceMesh: Judge's guide</title>
+<style>
+  @font-face { font-family: "Montserrat"; font-weight: 400; src: url("../../shared/fonts/montserrat-latin-400-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Montserrat"; font-weight: 600; src: url("../../shared/fonts/montserrat-latin-600-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Montserrat"; font-weight: 700; src: url("../../shared/fonts/montserrat-latin-700-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Montserrat"; font-weight: 800; src: url("../../shared/fonts/montserrat-latin-800-normal.woff2") format("woff2"); }
+  @page { size: Letter; margin: 0.55in 0.6in; }
+  :root { --ink: #0b1d33; --muted: #4a5d73; --line: #d5dee8; --blue: #0a7fc2; --red: #b3261e; --teal: #0f7a6a; --gold: #a86b00; --violet: #6b3fb3; }
+  * { box-sizing: border-box; }
+  body { font-family: "Montserrat", system-ui, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.4; margin: 0; }
+  h1 { font-size: 22pt; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+  h1 .accent { color: var(--blue); }
+  h2 { font-size: 12.5pt; font-weight: 800; margin: 12pt 0 5pt; padding-bottom: 3pt; border-bottom: 1.5pt solid var(--ink); }
+  p { margin: 0 0 6pt; }
+  .sub { font-size: 11pt; color: var(--muted); margin: 3pt 0 8pt; }
+  .safety { border: 1pt solid #e0a84a; background: #fff6e6; border-radius: 6pt; padding: 6pt 9pt; font-size: 9pt; }
+  .safety strong { color: #8a5200; }
+  table { width: 100%; border-collapse: collapse; font-size: 9.3pt; }
+  th, td { text-align: left; vertical-align: top; padding: 4pt 6pt; border-bottom: 0.75pt solid var(--line); }
+  th { font-weight: 700; color: var(--muted); font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.04em; }
+  td:first-child { font-weight: 700; white-space: nowrap; }
+  a { color: var(--blue); text-decoration: none; }
+  code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 8.6pt; background: #eef3f8; padding: 0 3pt; border-radius: 3pt; }
+  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  ol.steps > li { counter-increment: s; position: relative; padding: 0 0 5pt 24pt; }
+  ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 16pt; height: 16pt; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 8.5pt; display: grid; place-items: center; }
+  .t { font-weight: 700; }
+  .k { display: inline-block; font-weight: 700; font-size: 8.5pt; border: 0.75pt solid var(--ink); border-radius: 4pt; padding: 0 4pt; }
+  .tag { display: inline-block; font-size: 7.8pt; font-weight: 700; border-radius: 9pt; padding: 0.5pt 6pt; color: #fff; }
+  .tag.red { background: var(--red); } .tag.teal { background: var(--teal); } .tag.grey { background: #5b6673; } .tag.gold { background: var(--gold); } .tag.violet { background: var(--violet); }
+  .tip { font-size: 8.8pt; color: var(--muted); margin-top: 2pt; }
+  .page-break { break-before: page; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; }
+  ul { margin: 0; padding-left: 13pt; } li { margin-bottom: 3pt; }
+  .pass { font-weight: 800; color: var(--teal); }
+  .diagram { width: 100%; height: auto; display: block; margin: 2pt 0 2pt; }
+  .foot { margin-top: 12pt; font-size: 8pt; color: var(--muted); border-top: 0.75pt solid var(--line); padding-top: 5pt; }
+</style>
+</head>
+<body>
+
+<h1>Resilience<span class="accent">Mesh</span>: Judge's guide</h1>
+<p class="sub">California wildfire help from four independent agentic websites that work together, with the visitor's approval at every step.</p>
+<p class="safety"><strong>Demonstration only.</strong> Not an official emergency or warning service. Demo places are fictional and their data is synthetic. Shelter data is always synthetic, and holds are simulated: nothing real is reserved.</p>
+
+<h2>Links</h2>
+<table>
+  <tr><th>Site</th><th>What it does</th><th>Address</th></tr>
+  <tr><td>ResilienceMesh</td><td>The coordinator: one chat that asks the partner sites</td><td><a href="https://resiliencemesh.karthikrt-rt.workers.dev/">resiliencemesh.karthikrt-rt.workers.dev</a></td></tr>
+  <tr><td>FireScan</td><td>Official evacuation risk signals for any California place</td><td><a href="https://firescan-demo.karthikrt-rt.workers.dev/">firescan-demo.karthikrt-rt.workers.dev</a></td></tr>
+  <tr><td>FireWeather</td><td>NWS Red Flag Warnings and Fire Weather Watches</td><td><a href="https://fireweather-demo.karthikrt-rt.workers.dev/">fireweather-demo.karthikrt-rt.workers.dev</a></td></tr>
+  <tr><td>ShelterFind</td><td>Open shelters (synthetic) and the simulated hold</td><td><a href="https://shelterfind-demo.karthikrt-rt.workers.dev/">shelterfind-demo.karthikrt-rt.workers.dev</a></td></tr>
+  <tr><td>Code</td><td>Open source, Apache-2.0</td><td><a href="https://github.com/karthikrt09/ResilienceMesh">github.com/karthikrt09/ResilienceMesh</a></td></tr>
+</table>
+<p class="tip">No login and no AI key needed: a built-in demo assistant runs by default. Use a desktop browser and allow pop-ups for ShelterFind (step 2).</p>
+
+<h2>A 3-minute test path</h2>
+<ol class="steps">
+  <li><span class="t">Risk signal, then shelters.</span> Open ResilienceMesh and press <span class="k">Cedar Hollow · demo</span> under the ask box. A consent card names FireScan and the exact request: press <span class="k">Allow</span>. FireScan reports an Evacuation Warning and a <span class="tag red">red bar</span> pins on top. A second card asks to search ShelterFind: press <span class="k">Allow</span> to see open shelters, with "space unknown" and "old figure" shown honestly.</li>
+  <li><span class="t">An approved, simulated action.</span> Under the shelters, press <span class="k">Review a simulated hold</span>. The Action Review shows where the request goes, its exact arguments and the data sent. Press <span class="k">Approve and open ShelterFind</span>, then <span class="k">Place simulated hold</span> in ShelterFind's own window. The receipt appears on ResilienceMesh, and ShelterFind lists the hold with an audit log.
+    <div class="tip">ShelterFind allows one simulated hold per shelter in each browser. A second try is refused under its rules; use a private window to try again.</div></li>
+  <li><span class="t">No risk, so fire weather.</span> Press <span class="k">Laurel Flats · demo</span> and <span class="k">Allow</span>. FireScan finds no order or warning, and the <span class="tag teal">teal bar</span> says "not an all-clear". This time the next card asks FireWeather, not ShelterFind: <span class="k">Allow</span> shows a Red Flag Warning as a <span class="tag gold">gold line</span>.</li>
+  <li><span class="t">Unknown is never safe.</span> Type <code>demo</code> in the ask box and pick <span class="k">Dry Creek Bend</span> (stale source) or <span class="k">Granite Gap</span> (outside coverage): the <span class="tag grey">grey bar</span> says "Unknown never means safe".</li>
+  <li><span class="t">Live data and the partners on their own.</span> Ask about a real place such as <span class="k">Paradise · live</span> to check official sources and see the map. Open FireScan, FireWeather or ShelterFind directly: each works for a person on its own. <span class="k">Activity log</span> (right panel) lists every step.</li>
+</ol>
+
+<div class="page-break"></div>
+
+<h2>How the four sites connect</h2>
+<svg class="diagram" viewBox="0 0 640 250" role="img" aria-label="ResilienceMesh asks FireScan first, then ShelterFind on a risk signal or FireWeather otherwise; each call needs the visitor's Allow. Any other agentic site can call the partners too.">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0b1d33"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a99aa"/></marker>
+  </defs>
+  <g font-family="Montserrat, sans-serif">
+    <rect x="18" y="92" width="110" height="56" rx="10" fill="#eef3f8" stroke="#0b1d33"/>
+    <text x="73" y="116" text-anchor="middle" font-size="12" font-weight="700">Visitor</text>
+    <text x="73" y="133" text-anchor="middle" font-size="9.5" fill="#4a5d73">asks one question</text>
+    <line x1="128" y1="120" x2="196" y2="120" stroke="#0b1d33" stroke-width="1.6" marker-end="url(#a)"/>
+    <rect x="198" y="84" width="150" height="72" rx="12" fill="#0b1d33"/>
+    <text x="273" y="114" text-anchor="middle" font-size="13" font-weight="800" fill="#fff">ResilienceMesh</text>
+    <text x="273" y="131" text-anchor="middle" font-size="9.5" fill="#cfe3f5">coordinator, runs in</text>
+    <text x="273" y="144" text-anchor="middle" font-size="9.5" fill="#cfe3f5">the visitor's browser</text>
+    <rect x="436" y="14" width="196" height="54" rx="10" fill="#fff" stroke="#c4531a" stroke-width="1.5"/>
+    <text x="534" y="37" text-anchor="middle" font-size="12" font-weight="700">FireScan</text>
+    <text x="534" y="54" text-anchor="middle" font-size="9.5" fill="#4a5d73">always first</text>
+    <rect x="436" y="96" width="196" height="54" rx="10" fill="#fff" stroke="#0f7a6a" stroke-width="1.5"/>
+    <text x="534" y="119" text-anchor="middle" font-size="12" font-weight="700">ShelterFind</text>
+    <text x="534" y="136" text-anchor="middle" font-size="9.5" fill="#4a5d73">only on RISK_SIGNAL_PRESENT</text>
+    <rect x="436" y="178" width="196" height="54" rx="10" fill="#fff" stroke="#a86b00" stroke-width="1.5"/>
+    <text x="534" y="201" text-anchor="middle" font-size="12" font-weight="700">FireWeather</text>
+    <text x="534" y="218" text-anchor="middle" font-size="9" fill="#4a5d73">on NO_IDENTIFIED_RISK or UNKNOWN</text>
+    <path d="M348,100 C395,70 400,45 434,41" fill="none" stroke="#0b1d33" stroke-width="1.6" marker-end="url(#a)"/>
+    <line x1="348" y1="122" x2="434" y2="122" stroke="#0b1d33" stroke-width="1.6" marker-end="url(#a)"/>
+    <path d="M348,142 C395,172 400,198 434,203" fill="none" stroke="#0b1d33" stroke-width="1.6" marker-end="url(#a)"/>
+    <g font-size="9" font-weight="700" fill="#6b3fb3">
+      <rect x="362" y="52" width="52" height="16" rx="8" fill="#efe7fb"/><text x="388" y="63.5" text-anchor="middle">Allow</text>
+      <rect x="362" y="114" width="52" height="16" rx="8" fill="#efe7fb"/><text x="388" y="125.5" text-anchor="middle">Allow</text>
+      <rect x="362" y="176" width="52" height="16" rx="8" fill="#efe7fb"/><text x="388" y="187.5" text-anchor="middle">Allow</text>
+    </g>
+    <rect x="198" y="196" width="150" height="40" rx="10" fill="#fff" stroke="#8a99aa" stroke-dasharray="4 3"/>
+    <text x="273" y="213" text-anchor="middle" font-size="10" font-weight="700" fill="#4a5d73">Any other agentic site</text>
+    <text x="273" y="227" text-anchor="middle" font-size="9" fill="#4a5d73">can call the partners too</text>
+    <path d="M348,214 C395,214 395,90 434,62" fill="none" stroke="#8a99aa" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#g)"/>
+  </g>
+</svg>
+<p>Each site publishes its agent network (<code>agent-manifest.json</code> and a <code>.network.json</code>) and runs it with the <strong>official Open Agentic Web runtime, copied unchanged</strong>. ResilienceMesh lists the partners by their network URLs. The partners share read-only actions through their action bridges. The page itself enforces the order: ShelterFind is never contacted without a risk signal, and FireWeather never with one.</p>
+
+<h2>Official conformance check</h2>
+<p>The official <code>conformance/check_site.mjs</code> from the challenge repository, which judges run on every submission, ends with <span class="pass">Result: PASS</span> on all four hosted sites: ResilienceMesh, FireScan, FireWeather and ShelterFind.</p>
+
+<div class="two">
+<div>
+<h2>Live, demo and simulated</h2>
+<table>
+  <tr><th>Part</th><th>Data</th></tr>
+  <tr><td>Demo places</td><td><span class="tag violet">synthetic</span> fictional, repeatable: the judging path</td></tr>
+  <tr><td>Real places</td><td><span class="tag teal">live</span> CAL FIRE and Cal OES evacuation zones, NIFC incidents, NWS alerts</td></tr>
+  <tr><td>Shelters</td><td><span class="tag violet">synthetic</span> always; real places point to official lists and 211</td></tr>
+  <tr><td>Hold</td><td><span class="tag grey">simulated</span> kept in the browser; no shelter is told</td></tr>
+  <tr><td>AI</td><td>Demo assistant by default; a visitor's own key is optional</td></tr>
+</table>
+</div>
+<div>
+<h2>Safety and privacy</h2>
+<ul>
+  <li>Three statuses only: <code>RISK_SIGNAL_PRESENT</code>, <code>NO_IDENTIFIED_RISK</code>, <code>UNKNOWN</code>. Unknown never means safe; distance to a fire never sets a risk.</li>
+  <li>Every answer shows its sources, update and retrieval times, and live or demo mode.</li>
+  <li>Consent before every site-to-site call; Action Review plus a second confirmation before the simulated hold.</li>
+  <li>No login, tracking, GPS or personal data. A visitor's AI key stays in their browser and is never sent to the sites (tested).</li>
+  <li>Restrictive Content-Security-Policy; WCAG 2.1 AA checks with axe-core at desktop and phone widths.</li>
+</ul>
+</div>
+</div>
+
+<p class="foot">ResilienceMesh, an entry in the Open Agentic Web Challenge. Code and decisions: github.com/karthikrt09/ResilienceMesh (README, docs/10_DECISIONS.md). Not affiliated with CAL FIRE, Cal OES, NIFC, the National Weather Service or any agency.</p>
+</body>
+</html>

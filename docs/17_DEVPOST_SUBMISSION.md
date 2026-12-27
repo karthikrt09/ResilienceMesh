@@ -42,6 +42,12 @@ Paste the whole of `docs/devpost/about-the-project.md` into DevPost's **About th
 
 Paste `docs/devpost/additional-tools.md` into "Description of any additional tools or services you built while creating your Project".
 
+## Additional info (for judges)
+
+- **Upload a File:** `docs/devpost/ResilienceMesh-judges-guide.pdf` (2 pages: links, a 3-minute test path, how the sites connect, the conformance result, live/demo/simulated, safety). Source: `docs/devpost/judges-guide.html`, printed to PDF with Chromium.
+- **URL to your open agentic web site:** https://resiliencemesh.karthikrt-rt.workers.dev/
+- **URL to additional tools or services:** https://github.com/karthikrt09/ResilienceMesh
+
 ## Where the links go
 
 - **Try it out links** (a separate DevPost field, usually on the Additional info step): one URL per box, ResilienceMesh first, then FireScan, FireWeather, ShelterFind and the GitHub repository. If the form has a **Site URL** question, put ResilienceMesh there. The judges' check reads the first site link it finds and skips GitHub, YouTube and DevPost links.

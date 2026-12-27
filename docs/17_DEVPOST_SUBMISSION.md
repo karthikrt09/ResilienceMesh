@@ -44,7 +44,7 @@ Paste `docs/devpost/additional-tools.md` into "Description of any additional too
 
 ## Additional info (for judges)
 
-- **Upload a File:** `docs/devpost/ResilienceMesh-judges-guide.pdf` (2 pages: links, a 3-minute test path, how the sites connect, the conformance result, live/demo/simulated, safety). Source: `docs/devpost/judges-guide.html`, printed to PDF with Chromium.
+- **Upload a File:** `docs/devpost/ResilienceMesh-judges-guide.pdf` (2 pages: links, a 3-minute test path, how the sites connect, the conformance result, live/demo/simulated, safety). Source: `docs/devpost/judges-guide.html`, printed to PDF with Chromium using standard fonts (Liberation Sans), which Acrobat opens; the site's web font made a PDF that Acrobat refused.
 - **URL to your open agentic web site:** https://resiliencemesh.karthikrt-rt.workers.dev/
 - **URL to additional tools or services:** https://github.com/karthikrt09/ResilienceMesh
 

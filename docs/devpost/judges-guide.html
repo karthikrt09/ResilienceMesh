@@ -4,14 +4,10 @@
 <meta charset="utf-8">
 <title>ResilienceMesh: Judge's guide</title>
 <style>
-  @font-face { font-family: "Montserrat"; font-weight: 400; src: url("../../shared/fonts/montserrat-latin-400-normal.woff2") format("woff2"); }
-  @font-face { font-family: "Montserrat"; font-weight: 600; src: url("../../shared/fonts/montserrat-latin-600-normal.woff2") format("woff2"); }
-  @font-face { font-family: "Montserrat"; font-weight: 700; src: url("../../shared/fonts/montserrat-latin-700-normal.woff2") format("woff2"); }
-  @font-face { font-family: "Montserrat"; font-weight: 800; src: url("../../shared/fonts/montserrat-latin-800-normal.woff2") format("woff2"); }
   @page { size: Letter; margin: 0.55in 0.6in; }
   :root { --ink: #0b1d33; --muted: #4a5d73; --line: #d5dee8; --blue: #0a7fc2; --red: #b3261e; --teal: #0f7a6a; --gold: #a86b00; --violet: #6b3fb3; }
   * { box-sizing: border-box; }
-  body { font-family: "Montserrat", system-ui, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.4; margin: 0; }
+  body { font-family: "Liberation Sans", Arial, sans-serif; color: var(--ink); font-size: 9.6pt; line-height: 1.4; margin: 0; }
   h1 { font-size: 22pt; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
   h1 .accent { color: var(--blue); }
   h2 { font-size: 12.5pt; font-weight: 800; margin: 12pt 0 5pt; padding-bottom: 3pt; border-bottom: 1.5pt solid var(--ink); }
@@ -24,7 +20,7 @@
   th { font-weight: 700; color: var(--muted); font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.04em; }
   td:first-child { font-weight: 700; white-space: nowrap; }
   a { color: var(--blue); text-decoration: none; }
-  code { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; font-size: 8.6pt; background: #eef3f8; padding: 0 3pt; border-radius: 3pt; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; background: #eef3f8; padding: 0 3pt; border-radius: 3pt; }
   ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; }
   ol.steps > li { counter-increment: s; position: relative; padding: 0 0 5pt 24pt; }
   ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 16pt; height: 16pt; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 8.5pt; display: grid; place-items: center; }
@@ -76,7 +72,7 @@
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0b1d33"/></marker>
     <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a99aa"/></marker>
   </defs>
-  <g font-family="Montserrat, sans-serif">
+  <g font-family="Liberation Sans, Arial, sans-serif">
     <rect x="18" y="92" width="110" height="56" rx="10" fill="#eef3f8" stroke="#0b1d33"/>
     <text x="73" y="116" text-anchor="middle" font-size="12" font-weight="700">Visitor</text>
     <text x="73" y="133" text-anchor="middle" font-size="9.5" fill="#4a5d73">asks one question</text>

@@ -65,7 +65,7 @@ CORS/runtime considerations: three origins exercise the spec's "second origin" i
 Update (2026-12-04): the owner created the projects as **Cloudflare Workers** with Git builds (Workers & Pages → Create), not as Pages projects. Each site folder now has:
 - `wrangler.jsonc`: an assets-only Worker named `<app>-demo`, with no script, serving the folder as-is (`assets.directory: "."`);
 - `.assetsignore`: keeps `wrangler.jsonc`, `.assetsignore` and `tests/` off the site.
-Workers static assets apply the same `_headers` file. `wrangler deploy --dry-run` confirms that `.well-known/` is published. Per Worker, in Cloudflare: Settings → Build → Root directory `apps/<app>`, Deploy command `npx wrangler deploy`, and branch control set to the branch that holds the sites.
+Workers static assets apply the same `_headers` file. `wrangler deploy --dry-run` confirms that `.well-known/` is published. Per Worker, in Cloudflare: Settings → Build → Root directory `apps/<app>`, Deploy command `npx wrangler deploy`, and branch control set to the branch that holds the sites. Builds for preview branches are off (2026-12-27): only the production branch builds, so a push to `main` starts no failing preview builds.
 
 ## ADR-008: Inference (LLM router) and the "no mandatory LLM" rule
 Status: Option A accepted for Phase 1 (2026-12-04; owner instruction "Use browser://mock as the default Phase 1 router"). Option B (paid proxy) still needs an owner decision.

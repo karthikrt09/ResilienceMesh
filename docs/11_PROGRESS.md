@@ -276,3 +276,9 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 - Owner request, mockup approved first: smaller one-line menu; How it works, About and AI model together; the three partner links under one "Agent sites" menu on ResilienceMesh; the "Demo" label removed on all four sites (the safety notice already says "Demonstration only").
 - Tests: 162 unit, 48 browser (two new: the one-row menu on every site, and the Agent sites menu by mouse and keyboard at 1280, 390 and 320 px). axe-core: 0 violations on all four start pages at 1280, 390 and 320 px, with the menu open and closed.
 - Next: owner checks the hosted sites after the Workers rebuild.
+
+## 2026-12-27: Repository public; clean Cloudflare builds
+- The judges' conformance check (`conformance/check_site.mjs`, official repo) passes on all four hosted sites (run by the owner). The repository history was scanned again (no keys or secret files), `main` was brought up to date, and the owner made the repository public.
+- `.gitignore` now covers `.env`, `.env.*` and `.dev.vars`; each site's `.assetsignore` now leaves out `.wrangler/`, where wrangler writes temporary files while it deploys (two such files had been published).
+- Failing builds explained: each push also ran a preview build. FireScan's preview root directory was empty (every FireScan preview failed since 10 Dec), and a push to `main` ran failing preview builds for all four. The owner turned preview builds off on all four Workers; production builds from `claude/magical-meitner-ewd5am` succeed.
+- Next: Phase 6 submission (write-up, screenshots, video under 2 minutes with the owner's own narration) before 11 Jan 2027, 8:00 am PT.

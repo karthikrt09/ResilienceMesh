@@ -119,7 +119,7 @@ How to work:
 {partner_rules}
 {presentation_rules}
 """,
-            "tools": ["https://firescan-demo.karthikrt-rt.workers.dev/firescan", "https://fireweather-demo.karthikrt-rt.workers.dev/fireweather", "https://shelterfind-demo.karthikrt-rt.workers.dev/shelterfind", "safety_guide"]
+            "tools": ["website_get_selected_location", "website_get_official_guidance", "https://firescan-demo.karthikrt-rt.workers.dev/firescan", "https://fireweather-demo.karthikrt-rt.workers.dev/fireweather", "https://shelterfind-demo.karthikrt-rt.workers.dev/shelterfind", "safety_guide"]
         },
         {
             "name": "safety_guide",
@@ -143,7 +143,7 @@ How to work:
 - Call website_get_official_guidance and return its emergency line, notice and resources.
 - Return the facts and any missing details as short plain text. Do not ask the visitor questions yourself: where the rules above say to tell or ask the visitor, say it in your answer.
 """,
-            "tools": []
+            "tools": ["website_get_official_guidance"]
         }
     ]
 }

@@ -21,7 +21,7 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
   - A consent card names FireScan's address and the exact request, and nothing is sent until the visitor presses **Allow**.
   - FireScan's network then runs in the visitor's browser, on the visitor's model and key.
   - When FireScan reports no identified risk, or cannot tell (`UNKNOWN`), a card asks to check FireWeather: is a Red Flag Warning or Fire Weather Watch in force, so a fire could start and spread fast? Its answer is a gold card and one gold line in the bar on top. It never changes the evacuation status.
-  - Only when FireScan reports `RISK_SIGNAL_PRESENT` does a card instead ask to search ShelterFind. ShelterFind is never contacted without a risk signal, and FireWeather never with one (the page enforces this, not just the AI). If a model skips a partner, the card offers an **Ask** button that asks that partner directly after your click. If you press **Allow** after the runtime's 90-second limit per question has run out, ResilienceMesh sends that approved request itself, so a slow answer never loses it.
+  - Only when FireScan reports `RISK_SIGNAL_PRESENT` does a card instead ask to search ShelterFind. ShelterFind is never contacted without a risk signal, and FireWeather never with one (the page enforces this, not just the AI). If a model skips a partner, the card offers an **Ask** button that asks that partner directly after your click. Time you spend on a card does not count against the runtime's 90-second limit per question, so a slow Allow still gets its answer.
   - FireScan, FireWeather and ShelterFind share read-only capabilities with other sites through their action bridges. A separate test site uses FireScan's too.
 - **Three honest answers.**
   - `RISK_SIGNAL_PRESENT`, `NO_IDENTIFIED_RISK` or `UNKNOWN`.
@@ -54,7 +54,7 @@ ResilienceMesh is an entry in the [Open Agentic Web Challenge](https://cognizant
 | Requirement | Where |
 |---|---|
 | Public JSON describing the agent network | `apps/<site>/agent-manifest.json`, `apps/<site>/<site>.network.json` (CORS `*`) |
-| Browser runtime | `apps/<site>/runtime/`: the official runtime, copied unchanged (checked by `node tools/sync.mjs --check`) |
+| Browser runtime | `apps/<site>/runtime/`: the official runtime (commit `b747a43`, 29 Dec 2026), copied unchanged (checked by `node tools/sync.mjs --check`) |
 | Interface for users and agents | Each site's page and chat; shared reads in `apps/firescan/bridge/`, `apps/fireweather/bridge/` and `apps/shelterfind/bridge/`, and ShelterFind's one approved write (`hold_demo_space`) |
 | AI model and key settings | The runtime's settings panel, under ⚙ AI model in the information overlay |
 | Calls between sites | `resiliencemesh.hocon` lists FireScan's, FireWeather's and ShelterFind's network URLs; `allowed_peers` names their origins |
@@ -125,6 +125,7 @@ This runs lint, the sync and official build checks, the unit and conformance tes
 | 4. Action review and a simulated, approved action | Done (verified on the hosted sites; accessibility scan clean; demo under 90 seconds) |
 | Chat-first redesign: one ask box, results in the chat, Behind the scenes panel | Done (verified on the hosted sites; accessibility scan clean) |
 | Calm start page: information overlay, mesh panel, California badge | Done (accessibility scan clean) |
+| Current official runtime (29 Dec 2026), each agent lists its website tools | Done (all tests pass) |
 | Pinned risk bar and short verified cards | Done (accessibility scan clean) |
 | FireWeather: NWS fire-weather alerts when there is no evacuation signal; status bar for every answer | Done locally (accessibility scan clean); hosting needs the new `fireweather-demo` Worker |
 | A quieter one-line top menu, with the partner sites under "Agent sites" | Done (accessibility scan clean) |

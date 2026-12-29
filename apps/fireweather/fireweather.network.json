@@ -41,7 +41,18 @@
         }
       },
       "instructions": "\nYou are the assistant on the {site_name} website. You help people and other agent websites check California places for National Weather Service fire-weather alerts, and the times and source behind each answer.\n{grounding_rules}\n{weather_rules}\nHow to work:\n- Call website_check_fire_weather with the place: a demo place id or name, a real California city or community (with its county if the name is shared), a live place id, or \"lat, lon\".\n- Answer from the result whose location.resolved is true. If none resolved, call website_list_places and ask which place.\n- Another agent website may be asking on behalf of its visitor. Its page gets the full structured result from the shared action, so answer it in at most 3 short sentences: the exact status word and the place id, the alert and until when, and the source's update time and mode. A short answer reaches its visitor sooner.\n{presentation_rules}\n",
-      "tools": []
+      "tools": [
+        "website_check_fire_weather",
+        "website_list_places"
+      ]
+    },
+    {
+      "name": "website_check_fire_weather",
+      "toolbox": "website_check_fire_weather"
+    },
+    {
+      "name": "website_list_places",
+      "toolbox": "website_list_places"
     }
   ]
 }

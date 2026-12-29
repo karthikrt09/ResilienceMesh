@@ -94,7 +94,7 @@ How to work:
 - Another agent website may be asking on behalf of its visitor. Its page gets the full structured result from the shared action, so answer it in at most 3 short sentences: the exact status word and the place id, the alert and until when, and the source's update time and mode. A short answer reaches its visitor sooner.
 {presentation_rules}
 """,
-            "tools": []
+            "tools": ["website_check_fire_weather", "website_list_places"]
         }
     ]
 }

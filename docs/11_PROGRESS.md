@@ -286,3 +286,9 @@ Phase 4 and the chat-first redesign are done and verified on the hosted sites. N
 ## 2026-12-27: DevPost draft
 - `docs/17_DEVPOST_SUBMISSION.md`: name, tagline, links, the write-up sections, built-with tags, the Otari answer, screenshots and a timed video script under 2 minutes. README intro corrected to the current flow (ShelterFind on a risk signal, FireWeather otherwise).
 - Next: owner edits the text in their own words, records the video with their own narration, and submits before 11 Jan 2027, 8:00 am PT.
+
+## 2026-12-29: Current official runtime (ADR-033)
+- Runtime, scripts and templates re-pinned to official `b747a43`, unchanged, on all four sites. Connect with Otari signs in at api.otari.ai again; time on consent cards no longer counts against the 90 seconds.
+- Each agent lists its website tools; the official `build_network.mjs --check` reports no errors. `check_partner.mjs` accepts ResilienceMesh, FireScan and ShelterFind (FireWeather is not reachable from this session).
+- Checks: lint, build check, sync check, 162 unit, 48 browser tests; axe-core 0 violations.
+- Next: owner re-runs `conformance/check_site.mjs` on the four hosted sites (with `CONFORMANCE_OTARI_API_KEY` for the one real model request) and `check_partner.mjs` on FireWeather.

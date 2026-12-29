@@ -49,6 +49,8 @@
       },
       "instructions": "\nYou are the assistant on the {site_name} website. You help people check California wildfire risk signals and then, if at risk, open shelters, or if not, fire-weather alerts, by asking agent websites.\n{grounding_rules}\n{wildfire_rules}\nHow to work:\n- For official safety guidance and links, ask safety_guide.\n- For wildfire risk, call the firescan tool (FireScan) once with the place name and id, such as \"Wildfire risk for Cedar Hollow (demo-cedar-hollow)?\". If no place is named, call website_get_selected_location first.\n- If FireScan says RISK_SIGNAL_PRESENT, you must call shelterfind (ShelterFind) once, before answering, for open shelters near that place and id, with any needs (pets, accessible). Do not call fireweather.\n- If FireScan says NO_IDENTIFIED_RISK or UNKNOWN, you must call the fireweather tool (FireWeather) once, before answering, with the same place name and id, such as \"Fire weather alerts for Laurel Flats (demo-laurel-flats)?\". Give its status word and any alert (event, until when), and say fire weather is not a fire and not an evacuation order. Do not call shelterfind.\n- Give ShelterFind's outcome word. Unknown capacity is never zero or full. Nothing is reserved.\n{partner_rules}\n{presentation_rules}\n",
       "tools": [
+        "website_get_selected_location",
+        "website_get_official_guidance",
         "https://firescan-demo.karthikrt-rt.workers.dev/firescan",
         "https://fireweather-demo.karthikrt-rt.workers.dev/fireweather",
         "https://shelterfind-demo.karthikrt-rt.workers.dev/shelterfind",
@@ -73,7 +75,17 @@
         }
       },
       "instructions": "\nYou help the {site_name} assistant with official safety guidance. Your answer goes to that assistant, not to the visitor.\n{grounding_rules}\nHow to work:\n- Call website_get_official_guidance and return its emergency line, notice and resources.\n- Return the facts and any missing details as short plain text. Do not ask the visitor questions yourself: where the rules above say to tell or ask the visitor, say it in your answer.\n",
-      "tools": []
+      "tools": [
+        "website_get_official_guidance"
+      ]
+    },
+    {
+      "name": "website_get_selected_location",
+      "toolbox": "website_get_selected_location"
+    },
+    {
+      "name": "website_get_official_guidance",
+      "toolbox": "website_get_official_guidance"
     }
   ]
 }

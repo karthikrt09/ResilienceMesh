@@ -96,7 +96,7 @@ How to work:
 - Another agent website may be asking on behalf of its visitor. Its page gets the full structured result from the shared action, so answer it in at most 3 short sentences: the exact outcome word and the location id, how many open shelters and which capacities are unknown or stale, and the list's update time and mode. A short answer reaches its visitor sooner.
 {presentation_rules}
 """,
-            "tools": []
+            "tools": ["website_find_open_shelters", "website_get_shelter_details", "website_check_published_capacity", "website_list_demo_locations"]
         }
     ]
 }
